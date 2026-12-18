@@ -8,6 +8,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
   <style>
     :root {
       --bg-grad: linear-gradient(145deg, #0b1120 0%, #0f172a 55%, #172554 100%);
@@ -92,6 +93,24 @@
       border-color: transparent;
     }
 
+    /* Rank Badge Styles (Mobile Legends style) */
+    .rank-master { background: linear-gradient(135deg, #475569, #94a3b8); color: #f8fafc; border: 1px solid rgba(226,232,240,0.45); }
+    .rank-epic { background: linear-gradient(135deg, #065f46, #10b981); color: #ecfdf5; border: 1px solid rgba(110,231,183,0.5); }
+    .rank-legend { background: linear-gradient(135deg, #92400e, #f59e0b); color: #fffbeb; border: 1px solid rgba(253,230,138,0.65); }
+    .rank-mythic { background: linear-gradient(135deg, #5b21b6, #a855f7); color: #f5f3ff; border: 1px solid rgba(216,180,254,0.65); box-shadow: 0 0 10px rgba(168,85,247,0.4); }
+    .rank-glory { background: linear-gradient(135deg, #9f1239, #f43f5e, #fb7185); color: #fff1f2; border: 1px solid rgba(253,164,175,0.75); box-shadow: 0 0 12px rgba(244,63,94,0.5); }
+    .rank-immortal {
+      background: linear-gradient(135deg, #06b6d4, #f59e0b, #ec4899);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.85);
+      box-shadow: 0 0 16px rgba(251,191,36,0.7), 0 0 24px rgba(56,189,248,0.45);
+      animation: immortalGlow 2.2s ease-in-out infinite alternate;
+    }
+    @keyframes immortalGlow {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.25); }
+    }
+
     @keyframes monsterFloat {
       0%, 100% { transform: translateY(0px) scale(1); }
       50% { transform: translateY(-9px) scale(1.02); }
@@ -114,11 +133,32 @@
       100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25); opacity: 0; }
     }
     @keyframes hitShake {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-8px); }
-      40% { transform: translateX(8px); }
-      60% { transform: translateX(-5px); }
-      80% { transform: translateX(5px); }
+      0%, 100% { transform: translateX(0); filter: brightness(1); }
+      20% { transform: translateX(-10px); filter: brightness(2) sepia(1) hue-rotate(-50deg) saturate(4); }
+      40% { transform: translateX(10px); filter: brightness(1.6) sepia(1) hue-rotate(-50deg) saturate(3); }
+      60% { transform: translateX(-6px); filter: brightness(1.3); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes lungeRight {
+      0% { transform: translateX(0) scale(1); }
+      35% { transform: translateX(42vw) scale(1.12); }
+      60% { transform: translateX(36vw) scale(1.06); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes lungeLeft {
+      0% { transform: translateX(0) scale(1); }
+      35% { transform: translateX(-42vw) scale(1.12); }
+      60% { transform: translateX(-36vw) scale(1.06); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes dmgPop {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
+      25% { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -58px) scale(0.95); }
+    }
+    @keyframes blockRipple {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
     }
 
     .monster-idle { animation: monsterFloat 3.4s ease-in-out infinite; }
@@ -151,12 +191,90 @@
       position: fixed; pointer-events: none; z-index: 9999; user-select: none;
       animation: sparkFloat 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-    .shake-now { animation: hitShake 0.4s ease; }
+    .shake-now { animation: hitShake 0.42s ease !important; }
+    .lunge-right-now { animation: lungeRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important; z-index: 30; }
+    .lunge-left-now { animation: lungeLeft 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important; z-index: 30; }
+    .dmg-popup {
+      position: absolute; left: 50%; top: 18%;
+      font-weight: 900; font-size: 1.45rem;
+      pointer-events: none; white-space: nowrap; z-index: 40;
+      text-shadow: 0 3px 12px rgba(0,0,0,0.85);
+      animation: dmgPop 0.95s ease-out forwards;
+    }
+    .block-ring {
+      position: absolute; left: 50%; top: 45%;
+      width: 120px; height: 120px; border-radius: 9999px;
+      border: 4px solid #facc15;
+      pointer-events: none; z-index: 35;
+      animation: blockRipple 0.6s ease-out forwards;
+    }
+    /* Fantasy World Sanctuary Background */
+    .fantasy-world-bg {
+      background:
+        radial-gradient(ellipse at 50% 18%, rgba(56, 189, 248, 0.22), transparent 55%),
+        radial-gradient(ellipse at 18% 34%, rgba(168, 85, 247, 0.20), transparent 50%),
+        radial-gradient(ellipse at 82% 28%, rgba(251, 191, 36, 0.14), transparent 46%),
+        linear-gradient(180deg, #050914 0%, #0d1630 42%, #13203d 70%, #070d1a 100%);
+    }
+    @keyframes moteDrift {
+      0%, 100% { transform: translate(0, 0) scale(0.9); opacity: 0.25; }
+      50% { transform: translate(10px, -22px) scale(1.25); opacity: 0.85; }
+    }
+    @keyframes islandFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-9px); }
+    }
+    @keyframes torchFlicker {
+      0%, 100% { transform: scale(1) translateY(0); opacity: 0.9; }
+      33% { transform: scale(1.08, 0.95) translateY(-1px); opacity: 1; }
+      66% { transform: scale(0.94, 1.07) translateY(-2px); opacity: 0.78; }
+    }
+    @keyframes arenaShakeScreen {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-7px, 4px); }
+      40% { transform: translate(7px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(4px, 3px); }
+    }
+    @keyframes flashOverlay {
+      0% { opacity: 0.55; }
+      100% { opacity: 0; }
+    }
+    .island-float { animation: islandFloat 6.5s ease-in-out infinite; }
+    .island-float-slow { animation: islandFloat 8.8s ease-in-out infinite; }
+    .torch-glow { animation: torchFlicker 0.9s ease-in-out infinite; transform-origin: center bottom; }
+    .arena-screen-shake { animation: arenaShakeScreen 0.34s ease !important; }
+    .arena-flash-active { animation: flashOverlay 0.28s ease-out forwards; }
+
+    /* Gladiator Colosseum Background */
+    .arena-bg-pattern {
+      background:
+        radial-gradient(ellipse at 50% 24%, rgba(251, 191, 36, 0.22), transparent 52%),
+        radial-gradient(ellipse at 50% 78%, rgba(217, 119, 6, 0.32), transparent 56%),
+        radial-gradient(circle at 12% 38%, rgba(249, 115, 22, 0.20), transparent 38%),
+        radial-gradient(circle at 88% 38%, rgba(249, 115, 22, 0.20), transparent 38%),
+        linear-gradient(180deg, #100b0a 0%, #241612 36%, #3f2818 68%, #1c120d 100%);
+    }
+    .hero-card-selected {
+      border-color: rgba(56, 189, 248, 0.95) !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(0, 0, 0, 0.4);
+      background: rgba(14, 116, 144, 0.28) !important;
+    }
+    @keyframes radioPulse {
+      0%, 100% { transform: scaleY(0.4); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar { width: 3px; height: 12px; border-radius: 99px; background: #38bdf8; transform-origin: bottom; animation: radioPulse 0.8s ease-in-out infinite; }
+    .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.4s; }
+    .eq-paused .eq-bar { animation: none; transform: scaleY(0.28); opacity: 0.5; }
+
+
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="grid-bg">
+<body class="grid-bg relative">
 
   <!-- Toast Notification -->
   <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] pointer-events-none hidden max-w-[92vw]">
@@ -177,8 +295,367 @@
     </div>
   </div>
 
-  <!-- Roaming Flying Monsters Layer -->
-  <div id="roaming-layer" class="fixed inset-0 pointer-events-none z-20 overflow-hidden"></div>
+  <!-- FANTASY WORLD SANCTUARY BACKGROUND (Behind everything, pointer-events-none) -->
+  <div id="fantasy-bg" class="fixed inset-0 pointer-events-none z-0 overflow-hidden fantasy-world-bg">
+    <img id="custom-fantasy-bg-img" alt="" class="hidden absolute inset-0 w-full h-full object-cover z-[1]" />
+    <div id="custom-fantasy-bg-dim" class="hidden absolute inset-0 bg-slate-950/35 z-[2]"></div>
+    <!-- Stars & Moon -->
+    <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" class="w-full h-full opacity-90">
+      <defs>
+        <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/>
+          <stop offset="45%" stop-color="#7dd3fc" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="mtFar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e2952" stop-opacity="0.88"/>
+          <stop offset="100%" stop-color="#0b1228" stop-opacity="0.98"/>
+        </linearGradient>
+        <linearGradient id="mtNear" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#13223b" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="#060c18" stop-opacity="1"/>
+        </linearGradient>
+        <linearGradient id="islandGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1d3557"/>
+          <stop offset="100%" stop-color="#0b132b"/>
+        </linearGradient>
+      </defs>
+      <!-- Ambient Moon -->
+      <circle cx="635" cy="112" r="95" fill="url(#moonGlow)"/>
+      <circle cx="635" cy="112" r="32" fill="#e0f2fe" opacity="0.9"/>
+      <circle cx="648" cy="106" r="27" fill="#0d1630" opacity="0.88"/>
+      <!-- Twinkling Stars -->
+      <g fill="#e0f2fe" opacity="0.65">
+        <circle cx="95" cy="60" r="1.5"/><circle cx="180" cy="40" r="1"/><circle cx="290" cy="85" r="1.8"/>
+        <circle cx="410" cy="48" r="1.3"/><circle cx="510" cy="92" r="1.5"/><circle cx="725" cy="56" r="1.8"/>
+        <circle cx="70" cy="155" r="1.2"/><circle cx="340" cy="135" r="1"/><circle cx="560" cy="160" r="1.4"/>
+      </g>
+      <!-- Floating Fantasy Islands -->
+      <g class="island-float">
+        <polygon points="105,195 215,195 190,235 152,258 122,226" fill="url(#islandGrad)" opacity="0.72"/>
+        <rect x="132" y="160" width="8" height="36" fill="#38bdf8" opacity="0.35"/>
+        <polygon points="136,142 128,162 144,162" fill="#7dd3fc" opacity="0.55"/>
+        <ellipse cx="160" cy="195" rx="56" ry="7" fill="#34d399" opacity="0.22"/>
+      </g>
+      <g class="island-float-slow">
+        <polygon points="585,235 690,235 668,268 632,292 604,262" fill="url(#islandGrad)" opacity="0.68"/>
+        <polygon points="622,205 636,178 650,205" fill="#c084fc" opacity="0.45"/>
+        <ellipse cx="638" cy="235" rx="52" ry="6" fill="#a855f7" opacity="0.22"/>
+      </g>
+      <!-- Distant Misty Mountains -->
+      <path d="M0,415 L120,305 L240,382 L365,280 L495,375 L625,298 L735,365 L800,320 L800,600 L0,600 Z" fill="url(#mtFar)"/>
+      <!-- Ancient Ruins Silhouette -->
+      <g fill="#0f1b33" opacity="0.88">
+        <rect x="78" y="348" width="14" height="72"/>
+        <rect x="116" y="348" width="14" height="72"/>
+        <rect x="70" y="338" width="68" height="12" rx="2"/>
+        <rect x="665" y="362" width="14" height="70"/>
+        <rect x="700" y="352" width="14" height="80"/>
+        <rect x="658" y="344" width="64" height="12" rx="2"/>
+      </g>
+      <!-- Near Mountains & Sanctuary Horizon -->
+      <path d="M0,475 L155,418 L310,468 L440,412 L610,462 L800,408 L800,600 L0,600 Z" fill="url(#mtNear)"/>
+      <ellipse cx="400" cy="540" rx="340" ry="70" fill="#0ea5e9" opacity="0.08"/>
+    </svg>
+    <!-- Glowing Mana Motes -->
+    <div id="fantasy-motes" class="absolute inset-0 pointer-events-none"></div>
+  </div>
+
+  <!-- FISH LAYER (Paling bawah, di belakang menu & agak transparan) -->
+  <div id="fish-layer" class="fixed inset-0 pointer-events-none z-[5] overflow-hidden opacity-40"></div>
+  <!-- ROAMING FLYING MONSTERS (Paling atas, di depan menu) -->
+  <div id="roaming-layer" class="absolute top-0 left-0 w-full min-h-screen pointer-events-none z-[45] overflow-hidden"></div>
+
+  <!-- FULLSCREEN ARENA BATTLE OVERLAY -->
+  <div id="arena-fullscreen" class="hidden fixed inset-0 z-[70] w-screen h-[100dvh] arena-bg-pattern flex flex-col justify-between overflow-hidden">
+    <!-- Top Battle Header -->
+    <div class="px-4 py-3 flex items-center justify-between bg-slate-950/75 border-b border-white/10 backdrop-blur-md shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0">
+          Ronde <span id="fs-round">1</span>/5
+        </span>
+        <span class="text-[11px] font-bold text-slate-300 truncate" id="fs-room-lbl"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-xs font-extrabold text-amber-300">Pot <span id="fs-pot">0</span> 🪙</span>
+        <button id="fs-exit-btn" type="button" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-200 border border-white/15">Keluar</button>
+      </div>
+    </div>
+
+    <!-- Impact Flash Overlay -->
+    <div id="fs-screen-flash" class="pointer-events-none fixed inset-0 z-[75] bg-white opacity-0"></div>
+
+    <!-- Center Clash Banner -->
+    <div id="fs-clash-banner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-stone-950/90 border border-amber-400/80 text-xs sm:text-sm font-black tracking-wide text-amber-300 shadow-2xl whitespace-nowrap"></div>
+
+    <!-- Main Fullscreen Stage: Gladiator Colosseum -->
+    <div id="fs-arena-stage" class="relative flex-1 flex items-center justify-around px-3 sm:px-10 overflow-hidden min-h-0">
+      <!-- Gladiator Colosseum Architecture SVG -->
+      <svg viewBox="0 0 800 420" preserveAspectRatio="xMidYMax slice" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-95">
+        <defs>
+          <radialGradient id="colSpotlight" cx="50%" cy="62%" r="55%">
+            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.28"/>
+            <stop offset="55%" stop-color="#b45309" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#0c0a09" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="sandFloor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#92623a"/>
+            <stop offset="45%" stop-color="#784b2a"/>
+            <stop offset="100%" stop-color="#3b2314"/>
+          </linearGradient>
+          <linearGradient id="stoneWall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2e211b"/>
+            <stop offset="100%" stop-color="#17100c"/>
+          </linearGradient>
+        </defs>
+        <!-- Upper Colosseum Tiers -->
+        <rect x="0" y="0" width="800" height="270" fill="url(#stoneWall)" opacity="0.65"/>
+        <!-- Arched Windows / Spectator Galleries -->
+        <g fill="#0c0705" opacity="0.72">
+          <path d="M40,125 L40,80 A28,28 0 0,1 96,80 L96,125 Z"/>
+          <path d="M126,120 L126,75 A28,28 0 0,1 182,75 L182,120 Z"/>
+          <path d="M212,115 L212,70 A28,28 0 0,1 268,70 L268,115 Z"/>
+          <path d="M298,112 L298,67 A28,28 0 0,1 354,67 L354,112 Z"/>
+          <path d="M446,112 L446,67 A28,28 0 0,1 502,67 L502,112 Z"/>
+          <path d="M532,115 L532,70 A28,28 0 0,1 588,70 L588,115 Z"/>
+          <path d="M618,120 L618,75 A28,28 0 0,1 674,75 L674,120 Z"/>
+          <path d="M704,125 L704,80 A28,28 0 0,1 760,80 L760,125 Z"/>
+        </g>
+        <!-- Lower Stone Wall -->
+        <path d="M0,255 Q400,210 800,255 L800,295 Q400,250 0,295 Z" fill="#3a2820" opacity="0.95"/>
+        <path d="M0,255 Q400,210 800,255" fill="none" stroke="#a16207" stroke-width="2" opacity="0.45"/>
+        <!-- Torch Pillars Left & Right -->
+        <rect x="64" y="155" width="18" height="118" fill="#443026"/>
+        <rect x="718" y="155" width="18" height="118" fill="#443026"/>
+        <g class="torch-glow">
+          <circle cx="73" cy="145" r="24" fill="#f97316" opacity="0.28"/>
+          <polygon points="73,122 64,152 82,152" fill="#f97316"/>
+          <polygon points="73,132 68,152 78,152" fill="#fde047"/>
+        </g>
+        <g class="torch-glow">
+          <circle cx="727" cy="145" r="24" fill="#f97316" opacity="0.28"/>
+          <polygon points="727,122 718,152 736,152" fill="#f97316"/>
+          <polygon points="727,132 722,152 732,152" fill="#fde047"/>
+        </g>
+        <!-- Gladiator Sand Floor -->
+        <path d="M0,275 Q400,235 800,275 L800,420 L0,420 Z" fill="url(#sandFloor)"/>
+        <!-- Inscribed Battle Ring -->
+        <ellipse cx="400" cy="342" rx="310" ry="52" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="10 8" opacity="0.32"/>
+        <ellipse cx="400" cy="342" rx="180" ry="30" fill="none" stroke="#f59e0b" stroke-width="1.5" opacity="0.28"/>
+        <rect x="0" y="0" width="800" height="420" fill="url(#colSpotlight)"/>
+      </svg>
+
+      <!-- High-Craft Canvas VFX Overlay (Explosions, Branching Lightning, Sparks, Shields) -->
+      <canvas id="arena-vfx-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-30"></canvas>
+
+      <!-- Player Fighter (Left) - Small HP bar attached INSIDE sprite so it FOLLOWS the hero -->
+      <div id="fs-left-wrap" class="relative flex flex-col items-center justify-center w-[46%] max-w-[300px] z-20">
+        <div id="fs-left-fx" class="absolute inset-0 pointer-events-none z-40"></div>
+        <div id="fs-left-sprite" class="relative w-24 h-24 sm:w-36 sm:h-36 flex items-center justify-center will-change-transform">
+          <div id="fs-left-aura" class="hidden"></div>
+          <img id="fs-left-aura-img" alt="" class="hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 object-contain pointer-events-none" />
+          <img id="fs-left-img" alt="Monster Kamu" class="hidden w-full h-full object-contain drop-shadow-[0_14px_30px_rgba(56,189,248,0.45)] relative z-10" />
+          <div id="fs-left-fallback" class="text-[4rem] sm:text-[5.5rem] leading-none relative z-10 drop-shadow-2xl">🦎</div>
+          <div id="fs-left-halo-css" class="hidden z-20"></div>
+          <img id="fs-left-halo-img" alt="" class="hidden absolute left-1/2 top-0 object-contain pointer-events-none z-20" />
+          <div id="fs-left-wpn-txt" class="hidden z-20"></div>
+          <img id="fs-left-wpn-img" alt="" class="hidden absolute object-contain pointer-events-none z-20" />
+          <!-- Compact HP Bar Following Hero -->
+          <div class="absolute -bottom-7 left-1/2 -translate-x-1/2 w-[92px] sm:w-[116px] pointer-events-none z-30">
+            <div class="flex items-center justify-between gap-1 mb-0.5 px-0.5">
+              <span id="fs-p-name" class="text-[9px] font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] truncate">Kamu</span>
+              <span id="fs-p-rank" class="text-[7px] font-black px-1 py-[1px] rounded-full uppercase rank-master shrink-0 leading-none">Master</span>
+            </div>
+            <div class="w-full h-2 bg-slate-950/90 rounded-full overflow-hidden border border-emerald-400/60 shadow-lg">
+              <div id="fs-p-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-300" style="width:100%"></div>
+            </div>
+            <p id="fs-p-hp-txt" class="text-[8px] font-extrabold text-emerald-200 text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] leading-tight mt-0.5">100 / 100</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- VS Divider (subtle so arena feels spacious) -->
+      <div class="text-lg sm:text-2xl font-black italic text-amber-400/80 drop-shadow-[0_0_16px_rgba(251,191,36,0.6)] select-none shrink-0 z-10">
+        VS
+      </div>
+
+      <!-- Opponent Fighter (Right) - Small HP bar attached INSIDE sprite so it FOLLOWS the hero -->
+      <div id="fs-right-wrap" class="relative flex flex-col items-center justify-center w-[46%] max-w-[300px] z-20">
+        <div id="fs-right-fx" class="absolute inset-0 pointer-events-none z-40"></div>
+        <div id="fs-right-sprite" class="relative w-24 h-24 sm:w-36 sm:h-36 flex items-center justify-center will-change-transform">
+          <img id="fs-right-img" alt="Monster Lawan" class="hidden w-full h-full object-contain -scale-x-100 drop-shadow-[0_14px_30px_rgba(244,63,94,0.45)] relative z-10" />
+          <div id="fs-right-fallback" class="text-[4rem] sm:text-[5.5rem] leading-none relative z-10 drop-shadow-2xl -scale-x-100">🐉</div>
+          <!-- Compact HP Bar Following Opponent -->
+          <div class="absolute -bottom-7 left-1/2 -translate-x-1/2 w-[92px] sm:w-[116px] pointer-events-none z-30">
+            <div class="flex items-center justify-between gap-1 mb-0.5 px-0.5">
+              <span id="fs-b-name" class="text-[9px] font-extrabold text-rose-100 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] truncate">Lawan</span>
+              <span id="fs-b-rank" class="text-[7px] font-black px-1 py-[1px] rounded-full uppercase rank-master shrink-0 leading-none">Master</span>
+            </div>
+            <div class="w-full h-2 bg-slate-950/90 rounded-full overflow-hidden border border-rose-400/60 shadow-lg">
+              <div id="fs-b-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-orange-400 transition-all duration-300" style="width:100%"></div>
+            </div>
+            <p id="fs-b-hp-txt" class="text-[8px] font-extrabold text-rose-200 text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] leading-tight mt-0.5">100 / 100</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Drawer (Auto-collapses during clash animation for massive arena view) -->
+    <div id="fs-controls-drawer" class="bg-slate-950/88 border-t border-white/15 px-3 py-2 space-y-1.5 backdrop-blur-md shrink-0 transition-all duration-300">
+      <div class="max-w-lg mx-auto space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <p class="text-[10px] font-bold text-rose-300 mb-1">4 Slot SERANGAN (Api / Petir):</p>
+            <div id="fs-slots-atk" class="grid grid-cols-4 gap-1.5"></div>
+          </div>
+          <div>
+            <p class="text-[10px] font-bold text-amber-300 mb-1">4 Slot BERTAHAN (Api / Petir):</p>
+            <div id="fs-slots-def" class="grid grid-cols-4 gap-1.5"></div>
+          </div>
+        </div>
+
+        <button id="fs-lock-btn" type="button" class="accent-btn w-full py-2.5 rounded-2xl text-xs font-extrabold tracking-wide">
+          🔒 KUNCI STRATEGI & SERANG
+        </button>
+        <p id="fs-wait-status" class="hidden text-[11px] font-bold text-amber-300 text-center">⏳ Menunggu lawan mengunci strategi...</p>
+
+        <div id="fs-log" class="bg-slate-900/75 border border-white/10 rounded-xl px-2.5 py-1.5 text-[9px] text-slate-300 max-h-14 overflow-y-auto space-y-0.5">
+          <p class="text-slate-400 text-center">Atur 4 serang & 4 bertahan lalu tekan Kunci Strategi!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Radio Background Player (Tetap nyala saat layar mati via Media Session API) -->
+  <audio id="radio-audio" preload="none" playsinline></audio>
+  <div id="radio-drawer" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[90] w-[94vw] max-w-md glass-card rounded-3xl p-3.5 border border-sky-400/40 shadow-2xl space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div id="radio-eq" class="eq-paused flex items-end gap-[2px] h-3.5 shrink-0">
+          <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+        </div>
+        <div class="min-w-0">
+          <p id="radio-station-title" class="text-xs font-extrabold text-white truncate">Nightride FM</p>
+          <p id="radio-status-lbl" class="text-[9px] text-slate-400 truncate">Siap putar • Tetap nyala saat layar mati</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="radio-prev-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-xs text-white border border-white/10">⏮</button>
+        <button id="radio-play-btn" type="button" class="w-9 h-8 rounded-xl accent-btn text-xs font-black">▶</button>
+        <button id="radio-next-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-xs text-white border border-white/10">⏭</button>
+        <button id="radio-close-btn" type="button" class="w-7 h-8 rounded-xl bg-slate-800/80 text-xs text-slate-400">✕</button>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="text-[10px] text-slate-400">🔈</span>
+      <input id="radio-vol" type="range" min="0" max="1" step="0.05" value="0.7" class="flex-1 accent-sky-400" />
+      <select id="radio-select" class="bg-slate-900 border border-white/15 rounded-xl px-2 py-1 text-[10px] text-white max-w-[165px]"></select>
+    </div>
+    <div class="flex gap-1.5">
+      <input id="radio-custom-url" type="url" placeholder="Atau tempel URL stream radio HTTPS..." class="flex-1 bg-slate-950/90 border border-white/15 rounded-xl px-2.5 py-1.5 text-[10px] text-sky-200 focus:outline-none" />
+      <button id="radio-custom-save" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-[10px] font-bold text-white shrink-0">Putar</button>
+    </div>
+  </div>
+
+
+  <!-- FLOATING CORNER MENU TRIGGER (Home stays completely empty & clean!) -->
+  <button id="open-menu-btn" type="button" title="Buka Menu"
+    class="fixed top-3 right-3 z-[60] w-10 h-10 rounded-2xl glass-card border border-white/20 text-white text-base font-bold flex items-center justify-center shadow-2xl active:scale-95 transition">
+    ☰
+  </button>
+
+  <!-- SLIDE-UP / OVERLAY MENU DRAWER -->
+  <div id="menu-drawer" class="hidden fixed inset-0 z-[85] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="glass-card rounded-3xl w-full max-w-sm p-4 space-y-3 border border-white/20 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-black text-white">APEX <span class="accent-text">HUB</span></h3>
+          <span class="text-[9px] font-bold text-slate-400">Menu</span>
+        </div>
+        <button id="close-menu-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-menu-go="home" class="py-3 rounded-2xl bg-slate-900/80 border border-white/10 text-[11px] font-bold text-white flex flex-col items-center gap-1">🌌<span>Beranda</span></button>
+        <button type="button" data-menu-go="monster" class="py-3 rounded-2xl bg-slate-900/80 border border-white/10 text-[11px] font-bold text-white flex flex-col items-center gap-1">🧬<span>Pet</span></button>
+        <button type="button" data-menu-go="shop" class="py-3 rounded-2xl bg-slate-900/80 border border-white/10 text-[11px] font-bold text-white flex flex-col items-center gap-1">🛒<span>Item</span></button>
+        <button type="button" data-menu-go="evo" class="py-3 rounded-2xl bg-slate-900/80 border border-white/10 text-[11px] font-bold text-white flex flex-col items-center gap-1">📜<span>Evolusi</span></button>
+        <button type="button" data-menu-go="arena" class="py-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-[11px] font-bold text-rose-200 flex flex-col items-center gap-1">⚔️<span>Arena</span></button>
+        <button type="button" data-menu-go="admin" class="py-3 rounded-2xl bg-slate-900/80 border border-white/10 text-[11px] font-bold text-white flex flex-col items-center gap-1">⚙️<span>Kelola</span></button>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button id="menu-radio-btn" type="button" class="py-2.5 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-[11px] font-extrabold text-sky-200">📻 Radio</button>
+        <button id="menu-stream-btn" type="button" class="py-2.5 rounded-2xl bg-violet-500/20 border border-violet-400/40 text-[11px] font-extrabold text-violet-200">📺 Stream</button>
+        <button id="menu-fish-btn" type="button" class="py-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-extrabold text-emerald-200">🐟 Ikan: ON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE STREAMING / ONLINE VIDEO PLAYER MODAL -->
+  <div id="stream-modal" class="hidden fixed inset-0 z-[95] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="glass-card rounded-3xl w-full max-w-lg p-4 space-y-3 border border-violet-400/35 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-extrabold text-white">📺 Nonton Streaming Online</h3>
+          <p class="text-[10px] text-slate-400">Pemutar Langsung HLS (.m3u8) & Video MP4/WebM HTTPS • Auto-Reconnect</p>
+        </div>
+        <button id="stream-close-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold shrink-0">✕</button>
+      </div>
+
+      <!-- Video Viewport (Native <video> Fullscreen button — zero overlay obstruction) -->
+      <div id="stream-viewport" class="relative w-full aspect-video rounded-2xl bg-black border border-white/10 flex items-center justify-center">
+        <video id="stream-video" controls playsinline webkit-playsinline controlsList="nofullscreen-disabled" class="hidden w-full h-full object-contain rounded-2xl"></video>
+        <!-- Direct HTML5 video only (YouTube embed removed) -->
+        <p id="stream-placeholder" class="text-[11px] text-slate-500 text-center px-4">Pilih channel tersimpan atau tempel link streaming HTTPS di bawah.</p>
+      </div>
+      <p id="stream-status-lbl" class="text-[10px] text-slate-400 text-center"></p>
+
+      <!-- URL Input + Save to Favorites -->
+      <div class="space-y-1.5">
+        <div class="flex gap-1.5">
+          <input id="stream-name-input" type="text" placeholder="Nama channel (opsional)" class="w-32 bg-slate-950/90 border border-white/15 rounded-xl px-2.5 py-2 text-[11px] text-white focus:outline-none" />
+          <input id="stream-url-input" type="url" placeholder="https://.../stream.m3u8 atau video .mp4" class="flex-1 bg-slate-950/90 border border-white/15 rounded-xl px-2.5 py-2 text-[11px] text-sky-200 focus:outline-none" />
+        </div>
+        <div class="flex gap-2">
+          <button id="stream-play-btn" type="button" class="accent-btn flex-1 py-2 rounded-xl text-xs font-extrabold">▶ Putar Sekarang</button>
+          <button id="stream-save-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-xs font-bold text-white">+ Simpan</button>
+        </div>
+      </div>
+
+      <!-- IPTV Playlist Importer (Ribuan Channel Publik Gratis) -->
+      <div class="bg-slate-900/75 border border-white/10 rounded-2xl p-2.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[10px] font-extrabold text-sky-300">🌍 Muat Playlist IPTV Publik (.m3u)</p>
+          <label class="flex items-center gap-1 text-[9px] font-bold text-emerald-300 cursor-pointer">
+            <input id="iptv-autoskip-chk" type="checkbox" checked class="accent-emerald-500" />
+            Auto-Skip Rusak
+          </label>
+        </div>
+        <div class="flex gap-1 overflow-x-auto hide-scrollbar pb-0.5">
+          <button type="button" data-iptv-src="https://iptv-org.github.io/iptv/countries/id.m3u" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-[9px] font-bold text-rose-200">🇮🇩 Indonesia</button>
+          <button type="button" data-iptv-src="https://iptv-org.github.io/iptv/countries/jp.m3u" class="shrink-0 px-2.5 py-1 rounded-lg bg-pink-500/20 border border-pink-400/40 text-[9px] font-bold text-pink-200">🇯🇵 Jepang</button>
+          <button type="button" data-iptv-src="https://iptv-org.github.io/iptv/categories/news.m3u" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-white/10 text-[9px] font-bold text-slate-200">📰 Berita</button>
+          <button type="button" data-iptv-src="https://iptv-org.github.io/iptv/categories/sports.m3u" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-white/10 text-[9px] font-bold text-slate-200">⚽ Olahraga</button>
+          <button type="button" data-iptv-src="https://iptv-org.github.io/iptv/categories/movies.m3u" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-white/10 text-[9px] font-bold text-slate-200">🎬 Film</button>
+          <button type="button" data-iptv-src="https://iptv-org.github.io/iptv/categories/music.m3u" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-white/10 text-[9px] font-bold text-slate-200">🎵 Musik</button>
+          <button type="button" data-iptv-src="https://iptv-org.github.io/iptv/categories/animation.m3u" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-white/10 text-[9px] font-bold text-slate-200">🎌 Animasi</button>
+          <button type="button" data-iptv-src="https://iptv-org.github.io/iptv/index.m3u" class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-[9px] font-bold text-sky-200">🌐 Semua Dunia</button>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="iptv-search-input" type="search" placeholder="Cari channel... (mis: CNN, Berita, Music)" class="flex-1 bg-slate-950/90 border border-white/15 rounded-xl px-2.5 py-1.5 text-[10px] text-white focus:outline-none" />
+          <button id="iptv-skip-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-600/90 text-[10px] font-bold text-white shrink-0">⏭ Skip</button>
+        </div>
+        <p id="iptv-count-lbl" class="text-[9px] text-slate-400">Klik salah satu kategori di atas untuk memuat daftar channel.</p>
+        <div id="iptv-channel-list" class="space-y-1 max-h-40 overflow-y-auto"></div>
+      </div>
+
+      <!-- Saved Channels -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-bold text-slate-300">Channel Favorit Tersimpan:</p>
+        <div id="stream-fav-list" class="space-y-1.5 max-h-28 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Lock Screen -->
   <div id="lock-screen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
@@ -222,11 +699,14 @@
   <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="glass-card rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <div>
+        <div class="min-w-0">
           <p class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Profil Lengkap Monster</p>
-          <h3 id="modal-monster-title" class="text-lg font-extrabold text-white leading-tight">Apex Dragon</h3>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="modal-monster-title" class="text-lg font-extrabold text-white leading-tight truncate">Drago Ignis</h3>
+            <span id="modal-monster-rank" class="text-[9px] font-black px-2 py-0.5 rounded-full uppercase rank-master">Master</span>
+          </div>
         </div>
-        <button type="button" data-close="detail-modal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+        <button type="button" data-close="detail-modal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center shrink-0">✕</button>
       </div>
       <div class="flex gap-2">
         <input id="rename-input" type="text" maxlength="22" placeholder="Ganti nama monster..."
@@ -239,14 +719,14 @@
         <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5"><p class="text-[10px] text-slate-400">Umur</p><p id="stat-age" class="text-sm font-extrabold text-white mt-0.5">1 hari</p></div>
         <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5"><p class="text-[10px] text-slate-400">Emosi</p><p id="stat-emotion" class="text-sm font-extrabold accent-text mt-0.5">Semangat</p></div>
         <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5"><p class="text-[10px] text-slate-400">Tahap Evolusi</p><p id="stat-stage" class="text-sm font-extrabold text-white mt-0.5">Lv.1</p></div>
-        <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5"><p class="text-[10px] text-slate-400">Status</p><p id="stat-element" class="text-sm font-extrabold text-emerald-400 mt-0.5">Siap Duel</p></div>
+        <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5"><p class="text-[10px] text-slate-400">Total Power</p><p id="stat-power" class="text-sm font-extrabold text-amber-400 mt-0.5">130</p></div>
       </div>
       <div class="bg-slate-900/70 border border-white/10 rounded-2xl p-3 space-y-2">
-        <p class="text-[11px] font-bold text-slate-200">Statistik Tempur Arena</p>
+        <p class="text-[11px] font-bold text-slate-200">Statistik Tempur Arena (Termasuk Bonus Item)</p>
         <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="bg-slate-800/70 rounded-xl py-2"><p class="text-[10px] text-slate-400">HP Max</p><p id="stat-hp" class="text-sm font-extrabold text-emerald-400">100</p></div>
-          <div class="bg-slate-800/70 rounded-xl py-2"><p class="text-[10px] text-slate-400">ATK</p><p id="stat-atk" class="text-sm font-extrabold text-rose-400">18</p></div>
-          <div class="bg-slate-800/70 rounded-xl py-2"><p class="text-[10px] text-slate-400">DEF</p><p id="stat-def" class="text-sm font-extrabold text-sky-400">12</p></div>
+          <div class="bg-slate-800/70 rounded-xl py-2"><p class="text-[10px] text-slate-400">HP Max</p><p id="stat-hp" class="text-sm font-extrabold text-emerald-400">100</p><p id="stat-hp-bonus" class="text-[9px] text-emerald-300/80">+0 item</p></div>
+          <div class="bg-slate-800/70 rounded-xl py-2"><p class="text-[10px] text-slate-400">ATK</p><p id="stat-atk" class="text-sm font-extrabold text-rose-400">18</p><p id="stat-atk-bonus" class="text-[9px] text-rose-300/80">+0 item</p></div>
+          <div class="bg-slate-800/70 rounded-xl py-2"><p class="text-[10px] text-slate-400">DEF</p><p id="stat-def" class="text-sm font-extrabold text-sky-400">12</p><p id="stat-def-bonus" class="text-[9px] text-sky-300/80">+0 item</p></div>
         </div>
         <p id="stat-winloss" class="text-[10px] text-slate-400 text-center">Rekor Arena: 0 Menang • 0 Kalah</p>
       </div>
@@ -296,7 +776,7 @@
   </div>
 
   <!-- Sticky Header -->
-  <header class="sticky top-0 z-30 glass-card border-t-0 border-x-0 px-3.5 py-2.5">
+  <header id="app-header" class="hidden sticky top-0 z-30 glass-card border-t-0 border-x-0 px-3.5 py-2.5">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
@@ -312,6 +792,8 @@
 
       <div class="flex items-center gap-1 shrink-0">
         <button id="notif-btn" type="button" title="Notifikasi Duel ON/OFF" class="w-8 h-8 rounded-xl bg-slate-800/90 border border-white/10 text-xs flex items-center justify-center">🔔</button>
+        <button id="stream-header-btn" type="button" title="Nonton Streaming" class="w-8 h-8 rounded-xl bg-slate-800/90 border border-white/10 text-xs flex items-center justify-center">📺</button>
+        <button id="radio-toggle-btn" type="button" title="Radio (tetap nyala saat layar mati)" class="w-8 h-8 rounded-xl bg-slate-800/90 border border-white/10 text-xs flex items-center justify-center relative">📻<span id="radio-live-dot" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400 absolute top-1 right-1 animate-pulse"></span></button>
         <button id="sfx-btn" type="button" title="Suara Efek" class="w-8 h-8 rounded-xl bg-slate-800/90 border border-white/10 text-xs flex items-center justify-center">🔊</button>
         <button id="open-pin-btn" type="button" title="Pengaturan PIN" class="w-8 h-8 rounded-xl bg-slate-800/90 border border-white/10 text-xs flex items-center justify-center">🔑</button>
         <button id="lock-now-btn" type="button" title="Kunci Layar" class="w-8 h-8 rounded-xl bg-slate-800/90 border border-white/10 text-xs flex items-center justify-center">🔒</button>
@@ -325,7 +807,7 @@
     </div>
   </header>
 
-  <main class="relative z-20 max-w-lg mx-auto px-3.5 pt-3.5 space-y-4">
+  <main id="app-main" class="hidden relative z-20 max-w-lg mx-auto px-3.5 pt-3.5 space-y-4">
     <!-- Navigation Tabs -->
     <nav id="main-nav" class="grid grid-cols-5 gap-1 glass-card p-1.5 rounded-2xl">
       <button type="button" data-tab="monster" class="nav-tab active py-2 rounded-xl text-[10px] font-bold transition border border-transparent">🧬 Pet</button>
@@ -340,11 +822,11 @@
       <div class="glass-card rounded-3xl p-4 space-y-3 relative overflow-hidden">
         <div class="flex items-start justify-between gap-2">
           <button id="open-detail-btn" type="button" class="text-left group min-w-0">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
               <h2 id="hero-monster-name" class="text-xl font-extrabold text-white group-hover:text-sky-300 transition underline decoration-white/25 underline-offset-4 truncate">
                 Drago Ignis
               </h2>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full accent-bg-soft accent-text shrink-0">Info ▸</span>
+              <span id="hero-rank-badge" class="text-[9px] font-black px-2 py-0.5 rounded-full uppercase rank-master shrink-0">Master</span>
             </div>
             <p id="hero-stage-badge" class="text-[11px] text-slate-400 font-semibold mt-0.5">Lv.1 Hatchling • Umur 1 hari</p>
           </button>
@@ -368,9 +850,9 @@
           <div id="layer-weapon-txt" class="hidden z-20"></div>
           <img id="layer-weapon-img" alt="" class="hidden absolute pointer-events-none object-contain z-20" />
 
-          <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-semibold text-slate-400">
+          <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-semibold text-slate-300">
             <span id="stage-metrics">4.2 kg • 38 cm</span>
-            <span>Klik nama untuk detail</span>
+            <span id="stage-power" class="text-amber-300 font-extrabold">⚔️ 130 PWR</span>
           </div>
         </div>
 
@@ -413,6 +895,27 @@
         <div id="streak-dots" class="grid grid-cols-7 gap-1.5 text-center"></div>
       </div>
 
+      <!-- Galeri Monster Ringkas (dengan Label Rank & Indikator Kekuatan) -->
+      <div class="glass-card rounded-3xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xs font-extrabold text-white">🏆 Galeri Monster (<span id="gallery-count">0</span>/1000)</h3>
+            <p class="text-[10px] text-slate-400">Rank Immortal terbuka setelah 1.000 monster diupload.</p>
+          </div>
+          <button type="button" data-jump-tab="admin" class="text-[10px] font-bold accent-text">+ Upload</button>
+        </div>
+        <div id="home-gallery-grid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- Equipped Preview -->
+      <div class="glass-card rounded-3xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-white">🎒 Item Aktif (Bonus HP & Kekuatan)</h3>
+          <button type="button" data-jump-tab="shop" class="text-[10px] font-bold accent-text">Atur ▸</button>
+        </div>
+        <div id="home-equipped-pills" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+      </div>
+
       <!-- Theme Switcher for Mobile -->
       <div class="sm:hidden glass-card rounded-2xl p-3 flex items-center justify-between">
         <span class="text-[11px] font-bold text-slate-300">Tema Warna</span>
@@ -423,15 +926,6 @@
           <button type="button" data-theme="theme-amber" class="w-5 h-5 rounded-full bg-amber-400 ring-2 ring-white/20"></button>
         </div>
       </div>
-
-      <!-- Equipped Preview -->
-      <div class="glass-card rounded-3xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold text-white">🎒 Item Aktif di Monster</h3>
-          <button type="button" data-jump-tab="shop" class="text-[10px] font-bold accent-text">Atur ▸</button>
-        </div>
-        <div id="home-equipped-pills" class="flex flex-wrap gap-1.5 text-[10px]"></div>
-      </div>
     </section>
 
     <!-- TAB 2: SHOP & COSMETICS -->
@@ -440,7 +934,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-extrabold text-white">🛒 Toko Item Luar Tubuh</h2>
-            <p class="text-[10px] text-slate-400">Otomatis menempel & bisa dilepas-pasang kapan saja.</p>
+            <p class="text-[10px] text-slate-400">Setiap item menambah HP Max & Kekuatan (ATK/DEF).</p>
           </div>
           <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">🪙 <span id="shop-coins">150</span></span>
         </div>
@@ -465,20 +959,28 @@
       </div>
     </section>
 
-    <!-- TAB 4: ARENA DUEL (Bot & Online Multi-Website) -->
+    <!-- TAB 4: ARENA DUEL LOBBY -->
     <section id="tab-arena" class="hidden space-y-4">
       <div class="glass-card rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-extrabold text-white">⚔️ Arena Duel Elemen</h2>
-            <p class="text-[10px] text-slate-400">4 Serang + 4 Bertahan • 5 Ronde • Api vs Air</p>
+            <h2 class="text-sm font-extrabold text-white">🏛️ Arena Gladiator Fullscreen</h2>
+            <p class="text-[10px] text-slate-400">4 Serang + 4 Bertahan • 5 Ronde • 🔥 Api vs ⚡ Petir</p>
           </div>
           <span class="text-[9px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10">
             ID: <span id="player-key-label">OWNER</span>
           </span>
         </div>
 
-        <!-- Mode Selector -->
+        <!-- Hero Selection Picker before Duel -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-extrabold text-sky-300">🛡️ Pilih Hero untuk Duel:</label>
+            <span id="duel-hero-chosen-lbl" class="text-[10px] font-bold text-amber-300 truncate max-w-[160px]">Drago Ignis</span>
+          </div>
+          <div id="duel-hero-picker" class="flex gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
+        </div>
+
         <div class="grid grid-cols-2 gap-1.5">
           <button id="mode-bot-btn" type="button" class="py-2 rounded-xl text-[11px] font-bold accent-btn">🤖 Lawan Bot</button>
           <button id="mode-pvp-btn" type="button" class="py-2 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 border border-white/10">🌐 Lawan Online</button>
@@ -498,7 +1000,9 @@
               <button type="button" data-bet="60" class="bet-btn py-2 rounded-xl text-xs font-bold bg-slate-800 border border-white/10 text-slate-200">60 🪙</button>
             </div>
           </div>
-          <button id="arena-start-bot-btn" type="button" class="accent-btn w-full py-3 rounded-2xl text-xs font-extrabold">MULAI DUEL BOT</button>
+          <button id="arena-start-bot-btn" type="button" class="accent-btn w-full py-3 rounded-2xl text-xs font-extrabold tracking-wide">
+            ⚔️ MASUK ARENA FULLSCREEN
+          </button>
         </div>
 
         <!-- PVP ONLINE LOBBY -->
@@ -520,40 +1024,6 @@
           </div>
           <div id="pvp-open-rooms" class="space-y-1.5"></div>
         </div>
-
-        <!-- ACTIVE BATTLE -->
-        <div id="arena-battle" class="hidden space-y-3">
-          <div class="flex items-center justify-between text-[11px] font-bold">
-            <span class="accent-text">Ronde <span id="battle-round">1</span>/5 <span id="battle-room-lbl" class="text-slate-400"></span></span>
-            <span class="text-amber-300">Pot: <span id="battle-pot">0</span> 🪙</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5 space-y-1">
-              <div class="flex justify-between text-[10px] font-bold"><span id="battle-p-name" class="text-white truncate">Kamu</span><span id="battle-p-hp-txt" class="text-emerald-400">100</span></div>
-              <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="battle-p-hp" class="h-full bg-emerald-400 transition-all duration-300" style="width:100%"></div></div>
-            </div>
-            <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5 space-y-1">
-              <div class="flex justify-between text-[10px] font-bold"><span id="battle-b-name" class="text-rose-300 truncate">Lawan</span><span id="battle-b-hp-txt" class="text-rose-400">100</span></div>
-              <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="battle-b-hp" class="h-full bg-rose-500 transition-all duration-300" style="width:100%"></div></div>
-            </div>
-          </div>
-          <div class="space-y-2">
-            <div>
-              <p class="text-[10px] font-bold text-rose-300 mb-1">4 Slot SERANGAN (ketuk ganti Api/Air):</p>
-              <div id="slots-atk" class="grid grid-cols-4 gap-1.5"></div>
-            </div>
-            <div>
-              <p class="text-[10px] font-bold text-sky-300 mb-1">4 Slot BERTAHAN (ketuk ganti Api/Air):</p>
-              <div id="slots-def" class="grid grid-cols-4 gap-1.5"></div>
-            </div>
-          </div>
-          <div class="flex gap-2">
-            <button id="battle-lock-btn" type="button" class="flex-1 accent-btn py-2.5 rounded-2xl text-xs font-extrabold">🔒 KUNCI STRATEGI</button>
-            <button id="battle-leave-btn" type="button" class="px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-slate-800 text-slate-300 border border-white/10">Keluar</button>
-          </div>
-          <p id="battle-wait-status" class="hidden text-[11px] font-bold text-amber-300 text-center">⏳ Menunggu lawan mengunci strategi...</p>
-          <div id="battle-log" class="bg-slate-950/70 border border-white/10 rounded-2xl p-3 text-[11px] space-y-1 max-h-44 overflow-y-auto text-slate-300"></div>
-        </div>
       </div>
 
       <!-- Reflex Mini Game -->
@@ -573,32 +1043,56 @@
 
     <!-- TAB 5: ADMIN / MANAGE MONSTERS & ITEMS UPLOAD -->
     <section id="tab-admin" class="hidden space-y-4">
-      <div id="admin-locked-card" class="glass-card rounded-3xl p-5 text-center space-y-3">
+      <div id="admin-locked-card" class="hidden glass-card rounded-3xl p-5 text-center space-y-3">
         <p class="text-2xl">🔐</p>
         <h2 class="text-sm font-extrabold text-white">Panel Kelola Monster & Item</h2>
-        <p class="text-xs text-slate-400">Upload GIF monster baru, atur monster terbang, dan upload item (PNG/WebP/GIF) langsung dari sini tanpa edit kode.</p>
+        <p class="text-xs text-slate-400">Upload GIF monster baru (otomatis dapat nama unik & rank langka), atur monster terbang, dan upload item.</p>
         <button id="unlock-admin-btn" type="button" class="accent-btn px-5 py-2.5 rounded-2xl text-xs font-bold">Buka dengan PIN Admin</button>
       </div>
 
-      <div id="admin-panel" class="hidden space-y-4">
-        <!-- Roaming Flying Count Control -->
+      <div id="admin-panel" class="space-y-4">
+                <!-- Custom Fantasy Background Upload -->
+        <div class="glass-card rounded-3xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-white">🌌 Background Beranda (JPG / PNG / WebP / GIF)</h3>
+              <p class="text-[10px] text-slate-400">Upload gambar sendiri atau tempel URL HTTPS. Kosongkan untuk kembali ke fantasi bawaan.</p>
+            </div>
+          </div>
+          <input id="bg-file-input" type="file" accept="image/*" class="w-full text-[11px] text-slate-300 bg-slate-900 border border-slate-700 rounded-xl p-2 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sky-500 file:text-white file:text-[10px] file:font-bold" />
+          <div class="flex gap-1.5">
+            <input id="bg-url-input" type="url" placeholder="Atau tempel URL gambar https://..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-[11px] text-sky-200 focus:outline-none" />
+            <button id="bg-url-save-btn" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-[10px] font-bold text-white shrink-0">Pasang</button>
+          </div>
+          <div class="flex gap-2">
+            <button id="bg-upload-btn" type="button" class="accent-btn flex-1 py-2 rounded-xl text-xs font-extrabold">🚀 Upload & Pasang Background</button>
+            <button id="bg-reset-btn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-[10px] font-bold text-slate-300">Reset</button>
+          </div>
+          <p id="bg-status-lbl" class="text-[10px] text-slate-400"></p>
+        </div>
+
+        <!-- Upload Monster -->
+        <!-- Roaming Controls -->
         <div class="glass-card rounded-3xl p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-xs font-extrabold text-white">🛸 Pengaturan Monster Terbang</h3>
-              <p class="text-[10px] text-slate-400">Atur berapa banyak monster yang berkeliaran di layar.</p>
+              <h3 class="text-xs font-extrabold text-white">🛸 Monster Terbang (Paling Atas Layar)</h3>
+              <p class="text-[10px] text-slate-400">Atur jumlah monster & ikan warna-warni.</p>
             </div>
             <span class="text-xs font-extrabold accent-text"><span id="fly-count-lbl">1</span> Aktif</span>
           </div>
           <input id="fly-count-slider" type="range" min="0" max="6" step="1" value="1" class="w-full accent-sky-400" />
-          <p class="text-[10px] text-slate-400">Setel ke <b>0</b> jika ingin layar tenang. Pilih monster mana saja yang terbang lewat tombol <b>Terbang</b> di daftar koleksi di bawah.</p>
+          <div class="flex items-center justify-between text-[10px] pt-1">
+            <span class="text-slate-300 font-semibold">🐟 5 Ikan Warna-Warni</span>
+            <button id="toggle-fish-btn" type="button" class="px-3 py-1 rounded-xl font-bold bg-emerald-600 text-white">ON</button>
+          </div>
         </div>
 
         <!-- Upload New Monster -->
         <div class="glass-card rounded-3xl p-4 space-y-3">
           <div>
             <h3 class="text-xs font-extrabold text-white">➕ Upload Monster Baru (GIF / PNG / WebP)</h3>
-            <p class="text-[10px] text-slate-400 mt-0.5">Nama unik otomatis diberikan saat diupload — tinggal pilih file & atur stat!</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">Nama unik & label rank (Master → Glory, Immortal di 1.000 monster) otomatis diberikan!</p>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
@@ -624,7 +1118,7 @@
 
         <!-- Monster Collection List -->
         <div class="glass-card rounded-3xl p-4 space-y-2.5">
-          <h3 class="text-xs font-extrabold text-white">📚 Koleksi Monster (<span id="admin-m-count">0</span>)</h3>
+          <h3 class="text-xs font-extrabold text-white">📚 Koleksi & Galeri Monster (<span id="admin-m-count">0</span>)</h3>
           <div id="admin-monster-list" class="space-y-2"></div>
         </div>
 
@@ -634,9 +1128,9 @@
           <div class="grid grid-cols-2 gap-2">
             <input id="up-i-name" type="text" placeholder="Nama item" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
             <select id="up-i-cat" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white">
-              <option value="aura">Aura (Belakang)</option>
-              <option value="halo">Halo / Ring (Atas)</option>
-              <option value="weapon">Senjata (Samping)</option>
+              <option value="aura">Aura (+HP & +ATK)</option>
+              <option value="halo">Halo / Ring (+HP & +DEF)</option>
+              <option value="weapon">Senjata (+ATK & +HP)</option>
             </select>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -672,11 +1166,12 @@
 
   <script>
     // =========================================================
-    // SUPABASE ARENA CONFIGURATION (Terpisah dari project Sea)
+    // SUPABASE ARENA CONFIGURATION
     // =========================================================
     const SUPABASE_URL = 'https://zkbmjtoagsnkezbtzabd.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_zTbjtBv9jYUVCoX8YGI-8Q_bubkRmHq';
     const BUCKET = 'arena-media';
+    const FISH_GIF_URL = 'https://zkbmjtoagsnkezbtzabd.supabase.co/storage/v1/object/public/arena-media/file_000000002a2082079a255edf3dfe624c.gif';
     const db = (window.supabase && SUPABASE_URL && SUPABASE_KEY)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
@@ -687,6 +1182,40 @@
     const PARAM_PLAYER = (urlParams.get('player') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     const PARAM_THEME = (urlParams.get('theme') || '').trim().toLowerCase();
 
+    // Rank / Label System (Mobile Legends style — Immortal locked until 1000 monsters!)
+    const RANK_META = {
+      master:   { label: 'Master',   cls: 'rank-master',   bonus: 0,  order: 1 },
+      epic:     { label: 'Epic',     cls: 'rank-epic',     bonus: 12, order: 2 },
+      legend:   { label: 'Legend',   cls: 'rank-legend',   bonus: 28, order: 3 },
+      mythic:   { label: 'Mythic',   cls: 'rank-mythic',   bonus: 48, order: 4 },
+      glory:    { label: 'Glory',    cls: 'rank-glory',    bonus: 72, order: 5 },
+      immortal: { label: 'Immortal', cls: 'rank-immortal', bonus: 110, order: 6 }
+    };
+
+    function getRankMeta(raw) {
+      const k = String(raw || 'master').toLowerCase();
+      return RANK_META[k] || RANK_META.master;
+    }
+
+    function rollMonsterRank(totalAfterUpload) {
+      // Immortal ONLY unlocks at >= 1000 uploaded monsters!
+      if (totalAfterUpload >= 1000 && Math.random() < 0.015) return 'immortal';
+      const r = Math.random() * 100;
+      if (r < 48) return 'master';   // 48%
+      if (r < 76) return 'epic';     // 28%
+      if (r < 90) return 'legend';   // 14%
+      if (r < 97) return 'mythic';   // 7%
+      return 'glory';                // 3%
+    }
+
+    function computeMonsterPower(m) {
+      const hp = Number(m.hp || 100);
+      const atk = Number(m.atk || 18);
+      const def = Number(m.def || 12);
+      const rk = getRankMeta(m.bot_tier);
+      return Math.round(hp * 0.7 + atk * 2.2 + def * 1.8 + rk.bonus);
+    }
+
     const EVOLUTION_STAGES = [
       { level: 1, label: 'Hatchling', minExp: 0,   icon: '🦎', baseWeight: 4.2,  baseHeight: 38,  hp: 100, atk: 18, def: 12, desc: 'Monster muda yang baru menetas.' },
       { level: 2, label: 'Striker',   minExp: 100, icon: '🦖', baseWeight: 18.5, baseHeight: 92,  hp: 125, atk: 24, def: 16, desc: 'Tumbuh lebih cepat dan kuat.' },
@@ -694,17 +1223,18 @@
       { level: 4, label: 'Apex Lord', minExp: 520, icon: '🦅', baseWeight: 95.0, baseHeight: 220, hp: 195, atk: 40, def: 30, desc: 'Tahap evolusi puncak.' }
     ];
 
+    // Built-in items NOW GRANT HP & ATK/DEF bonuses!
     const BUILTIN_ITEMS = [
-      { id: 'aura_cyan',    category: 'aura',   name: 'Aura Petir Cyan',  price: 40,  icon: '💠', desc: 'Aura energi listrik biru di belakang tubuh.', cssBg: 'radial-gradient(circle, rgba(56,189,248,0.55) 0%, rgba(14,165,233,0.18) 48%, transparent 72%)', ringColor: 'rgba(56,189,248,0.55)' },
-      { id: 'aura_crimson', category: 'aura',   name: 'Aura Api Merah',   price: 65,  icon: '🔥', desc: 'Energi bara merah membara.', cssBg: 'radial-gradient(circle, rgba(248,113,113,0.6) 0%, rgba(234,88,12,0.22) 50%, transparent 72%)', ringColor: 'rgba(249,115,22,0.55)' },
-      { id: 'aura_gold',    category: 'aura',   name: 'Aura Emas Kosmik', price: 120, icon: '🌟', desc: 'Aura legendaris emas berputar.', cssBg: 'radial-gradient(circle, rgba(251,191,36,0.65) 0%, rgba(245,158,11,0.24) 52%, transparent 74%)', ringColor: 'rgba(251,191,36,0.75)' },
-      { id: 'halo_neon',    category: 'halo',   name: 'Halo Ring Neon',   price: 50,  icon: '⭕', desc: 'Ring cahaya di atas kepala.', borderColor: '#38bdf8', glow: '0 0 18px rgba(56,189,248,0.85), inset 0 0 10px rgba(56,189,248,0.65)' },
-      { id: 'halo_gold',    category: 'halo',   name: 'Halo Sovereign',   price: 140, icon: '👑', desc: 'Ring emas juara Arena.', borderColor: '#fbbf24', glow: '0 0 24px rgba(251,191,36,0.95), inset 0 0 14px rgba(254,240,138,0.75)' },
-      { id: 'wpn_blade',    category: 'weapon', name: 'Pedang Plasma',    price: 60,  icon: '🗡️', desc: 'Senjata melayang di samping monster.' },
-      { id: 'wpn_shield',   category: 'weapon', name: 'Perisai Holo',     price: 75,  icon: '🛡️', desc: 'Perisai holo mengambang di samping.' }
+      { id: 'aura_cyan',    category: 'aura',   name: 'Aura Petir Cyan',  price: 40,  hpBonus: 18, atkBonus: 5,  defBonus: 2, icon: '💠', desc: 'Energi listrik biru di belakang tubuh.', cssBg: 'radial-gradient(circle, rgba(56,189,248,0.55) 0%, rgba(14,165,233,0.18) 48%, transparent 72%)', ringColor: 'rgba(56,189,248,0.55)' },
+      { id: 'aura_crimson', category: 'aura',   name: 'Aura Api Merah',   price: 65,  hpBonus: 26, atkBonus: 7,  defBonus: 3, icon: '🔥', desc: 'Energi bara merah membara.', cssBg: 'radial-gradient(circle, rgba(248,113,113,0.6) 0%, rgba(234,88,12,0.22) 50%, transparent 72%)', ringColor: 'rgba(249,115,22,0.55)' },
+      { id: 'aura_gold',    category: 'aura',   name: 'Aura Emas Kosmik', price: 120, hpBonus: 40, atkBonus: 12, defBonus: 6, icon: '🌟', desc: 'Aura legendaris emas berputar.', cssBg: 'radial-gradient(circle, rgba(251,191,36,0.65) 0%, rgba(245,158,11,0.24) 52%, transparent 74%)', ringColor: 'rgba(251,191,36,0.75)' },
+      { id: 'halo_neon',    category: 'halo',   name: 'Halo Ring Neon',   price: 50,  hpBonus: 15, atkBonus: 2,  defBonus: 6, icon: '⭕', desc: 'Ring cahaya di atas kepala.', borderColor: '#38bdf8', glow: '0 0 18px rgba(56,189,248,0.85), inset 0 0 10px rgba(56,189,248,0.65)' },
+      { id: 'halo_gold',    category: 'halo',   name: 'Halo Sovereign',   price: 140, hpBonus: 32, atkBonus: 5,  defBonus: 12, icon: '👑', desc: 'Ring emas juara Arena.', borderColor: '#fbbf24', glow: '0 0 24px rgba(251,191,36,0.95), inset 0 0 14px rgba(254,240,138,0.75)' },
+      { id: 'wpn_blade',    category: 'weapon', name: 'Pedang Plasma',    price: 60,  hpBonus: 8,  atkBonus: 10, defBonus: 2, icon: '🗡️', desc: 'Senjata melayang di samping monster.' },
+      { id: 'wpn_shield',   category: 'weapon', name: 'Perisai Holo',     price: 75,  hpBonus: 28, atkBonus: 2,  defBonus: 10, icon: '🛡️', desc: 'Perisai holo mengambang di samping.' }
     ];
 
-    const FALLBACK_BOT = { id: 'bot_shadow', name: 'Shadow Slime', element: 'water', hp: 100, atk: 16, def: 10, gif_url: '', is_bot: true, bot_tier: 'easy' };
+    const FALLBACK_BOT = { id: 'bot_shadow', name: 'Shadow Slime', hp: 100, atk: 16, def: 10, gif_url: '', is_bot: true, bot_tier: 'master' };
 
     const STORAGE_KEY = 'apex_hub_v1';
     const DEFAULT_STATE = {
@@ -713,9 +1243,9 @@
       theme: '',
       sfx: true,
       notif: true,
+      fishOn: true,
       playerKey: 'OWNER',
       monsterName: 'Drago Ignis',
-      element: 'fire',
       activeMonsterId: null,
       adoptedAt: new Date().toISOString(),
       exp: 0,
@@ -763,14 +1293,14 @@
 
     let cloudMonsters = [];
     let cloudItems = [];
-    let adminUnlocked = false;
+    let adminUnlocked = true;
     let currentShopCat = 'all';
     let toastTimer = null;
     let audioCtx = null;
     let pendingChallengeRoom = null;
-    let activeMatchSub = null;
     let activePvpMatch = null;
     let battle = null;
+    let isAnimatingRound = false;
     let selectedBet = 30;
     let playerHistoryMoves = [];
 
@@ -788,19 +1318,19 @@
       toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
     }
 
-    function playSfx(freq) {
+    function playSfx(freq, type = 'triangle', dur = 0.18) {
       if (!state.sfx) return;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = 'triangle';
+        osc.type = type;
         osc.frequency.setValueAtTime(freq || 440, audioCtx.currentTime);
         gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
         osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.18);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
       } catch (e) {}
     }
 
@@ -819,20 +1349,42 @@
     }
 
     function getAllShopItems() {
-      const dynamic = cloudItems.map(ci => ({
-        id: 'cloud_' + ci.id,
-        rawId: ci.id,
-        category: ci.category,
-        name: ci.name,
-        price: ci.price || 50,
-        image_url: ci.image_url,
-        offset_x: Number(ci.offset_x || 0),
-        offset_y: Number(ci.offset_y || 0),
-        scale: Number(ci.scale || 1.0),
-        desc: `Item ${ci.category} custom (PNG/WebP/GIF).`,
-        isCloud: true
-      }));
+      const dynamic = cloudItems.map(ci => {
+        const price = Number(ci.price || 50);
+        const tierBoost = Math.max(1, Math.round(price / 25));
+        const hpBonus = ci.category === 'aura' ? 14 + tierBoost * 5 : (ci.category === 'halo' ? 12 + tierBoost * 4 : 6 + tierBoost * 2);
+        const atkBonus = ci.category === 'weapon' ? 6 + tierBoost * 3 : (ci.category === 'aura' ? 4 + tierBoost * 2 : 2 + tierBoost);
+        const defBonus = ci.category === 'halo' ? 5 + tierBoost * 2 : 2 + tierBoost;
+        return {
+          id: 'cloud_' + ci.id,
+          rawId: ci.id,
+          category: ci.category,
+          name: ci.name,
+          price,
+          hpBonus, atkBonus, defBonus,
+          image_url: ci.image_url,
+          offset_x: Number(ci.offset_x || 0),
+          offset_y: Number(ci.offset_y || 0),
+          scale: Number(ci.scale || 1.0),
+          desc: `Item ${ci.category} custom.`,
+          isCloud: true
+        };
+      });
       return [...BUILTIN_ITEMS, ...dynamic];
+    }
+
+    function getItemBonuses() {
+      const all = getAllShopItems();
+      let hp = 0, atk = 0, def = 0;
+      ['aura', 'halo', 'weapon'].forEach(cat => {
+        const eq = all.find(i => i.id === state.equipped[cat]);
+        if (eq) {
+          hp += Number(eq.hpBonus || 0);
+          atk += Number(eq.atkBonus || 0);
+          def += Number(eq.defBonus || 0);
+        }
+      });
+      return { hp, atk, def };
     }
 
     function getStageObj(lv) { return EVOLUTION_STAGES.find(s => s.level === lv) || EVOLUTION_STAGES[0]; }
@@ -842,15 +1394,22 @@
     function getCurrentMetrics() {
       const st = getStageObj(state.stageLevel);
       const cm = getActiveCloudMonster();
-      const baseHp = cm ? Number(cm.hp || 100) : st.hp;
-      const baseAtk = cm ? Number(cm.atk || 18) : st.atk;
-      const baseDef = cm ? Number(cm.def || 12) : st.def;
+      const itemB = getItemBonuses();
+      const baseHp = (cm ? Number(cm.hp || 100) : st.hp) + (state.stageLevel - 1) * 15;
+      const baseAtk = (cm ? Number(cm.atk || 18) : st.atk) + Math.floor(state.weightBonus * 0.4);
+      const baseDef = (cm ? Number(cm.def || 12) : st.def) + Math.floor(state.heightBonus * 0.25);
+      const rankKey = cm ? (cm.bot_tier || 'master') : 'master';
+      const rk = getRankMeta(rankKey);
+      const hp = baseHp + itemB.hp;
+      const atk = baseAtk + itemB.atk;
+      const def = baseDef + itemB.def;
+      const power = Math.round(hp * 0.7 + atk * 2.2 + def * 1.8 + rk.bonus);
       return {
         weight: Number((st.baseWeight + state.weightBonus).toFixed(1)),
         height: Math.round(st.baseHeight + state.heightBonus),
-        hp: baseHp + (state.stageLevel - 1) * 15,
-        atk: baseAtk + Math.floor(state.weightBonus * 0.4),
-        def: baseDef + Math.floor(state.heightBonus * 0.25)
+        hp, atk, def,
+        hpBonus: itemB.hp, atkBonus: itemB.atk, defBonus: itemB.def,
+        power, rankKey, rankLabel: rk.label, rankCls: rk.cls
       };
     }
 
@@ -883,6 +1442,127 @@
       renderAll();
     }
 
+    // ---- 5 COLORFUL SWIMMING FISH ENGINE ----
+    const fishPack = [
+      { x: 40,  y: 160, vx: 1.5,  vy: 0.9,  size: 50, filter: 'hue-rotate(0deg) saturate(1.5)' },
+      { x: 220, y: 310, vx: -1.7, vy: -0.8, size: 44, filter: 'hue-rotate(115deg) saturate(1.9)' },
+      { x: 110, y: 500, vx: 1.3,  vy: -1.1, size: 42, filter: 'hue-rotate(195deg) saturate(1.8)' },
+      { x: 260, y: 230, vx: -1.4, vy: 1.0,  size: 46, filter: 'hue-rotate(270deg) saturate(1.9)' },
+      { x: 75,  y: 410, vx: 1.8,  vy: 0.7,  size: 40, filter: 'hue-rotate(52deg) saturate(2.1)' }
+    ];
+    let fishInterval = null;
+
+    function rebuildFishLayer() {
+      const layer = document.getElementById('fish-layer');
+      if (!layer) return;
+      if (fishInterval) { clearInterval(fishInterval); fishInterval = null; }
+      if (!state.fishOn || IS_ARENA_ONLY) { layer.innerHTML = ''; return; }
+      layer.innerHTML = fishPack.map((f, i) => `
+        <img id="swim-fish-${i}" src="${FISH_GIF_URL}" alt=""
+          style="width:${f.size}px;height:${f.size}px;left:${f.x}px;top:${f.y}px;filter:${f.filter};"
+          class="absolute object-contain opacity-85 pointer-events-none" />`).join('');
+      fishInterval = setInterval(() => {
+        if (document.hidden) return;
+        const maxX = Math.max(40, window.innerWidth - 56);
+        const maxY = Math.max(120, window.innerHeight - 64);
+        fishPack.forEach((f, i) => {
+          f.x += f.vx; f.y += f.vy;
+          if (f.x <= 4 || f.x >= maxX) f.vx *= -1;
+          if (f.y <= 56 || f.y >= maxY) f.vy *= -1;
+          if (Math.random() < 0.018) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 1.0 + Math.random() * 1.1;
+            f.vx = Math.cos(ang) * spd;
+            f.vy = Math.sin(ang) * spd;
+          }
+          const el = document.getElementById('swim-fish-' + i);
+          if (el) {
+            const deg = (Math.atan2(f.vy, f.vx) * 180) / Math.PI;
+            const tf = f.vx < 0 ? `scaleX(-1) rotate(${(180 - deg).toFixed(1)}deg)` : `scaleX(1) rotate(${deg.toFixed(1)}deg)`;
+            el.style.left = f.x + 'px';
+            el.style.top = f.y + 'px';
+            el.style.transform = tf;
+          }
+        });
+      }, 45);
+    }
+
+    // ---- ROAMING FLYING MONSTERS (TOPMOST z-[45]) ----
+    let flyingEntities = [];
+    let flyingInterval = null;
+
+    function rebuildRoamingMonsters() {
+      const layer = document.getElementById('roaming-layer');
+      if (!layer) return;
+      if (flyingInterval) { clearInterval(flyingInterval); flyingInterval = null; }
+      const limit = Number(state.maxFlying || 0);
+      layer.style.height = Math.max(document.documentElement.scrollHeight, window.innerHeight) + 'px';
+      if (limit <= 0 || IS_ARENA_ONLY) { flyingEntities = []; layer.innerHTML = ''; return; }
+      const chosen = cloudMonsters.filter(m => m.is_flying && m.gif_url).slice(0, limit);
+      const randBetween = (a, b) => a + Math.random() * (b - a);
+      const pickWaypoint = (f) => {
+        const maxX = Math.max(40, window.innerWidth - 76);
+        const maxY = Math.max(120, window.innerHeight - 90);
+        // Explore FAR away calmly (0.22..0.48), MID (0.48..0.76), or NEAR (0.76..1.0)
+        const rZone = Math.random();
+        f.tz = rZone < 0.42 ? randBetween(0.22, 0.48) : (rZone < 0.78 ? randBetween(0.48, 0.76) : randBetween(0.76, 1.0));
+        f.tx = randBetween(8, maxX);
+        f.ty = randBetween(34, maxY);
+        f.ease = randBetween(0.008, 0.026);
+        f.zEase = randBetween(0.0035, 0.011);
+        f.wobbleAmp = randBetween(0.2, 1.05);
+        f.wobbleFreq = randBetween(0.0008, 0.0022);
+        f.nextPickAt = performance.now() + randBetween(2800, 8200);
+      };
+      flyingEntities = chosen.map((m) => {
+        const f = {
+          id: m.id, name: m.name, gif: m.gif_url,
+          x: randBetween(20, Math.max(80, window.innerWidth - 80)),
+          y: randBetween(50, Math.max(160, window.innerHeight - 140)),
+          z: randBetween(0.26, 0.96),
+          facing: Math.random() < 0.5 ? 1 : -1,
+          phase: Math.random() * Math.PI * 2,
+          tx: 0, ty: 0, tz: 0.55, ease: 0.015, zEase: 0.006,
+          wobbleAmp: 0.5, wobbleFreq: 0.0014, nextPickAt: 0
+        };
+        pickWaypoint(f);
+        return f;
+      });
+      layer.innerHTML = flyingEntities.map((f, i) => `
+        <img id="fly-m-${i}" src="${escapeHtml(f.gif)}" alt="${escapeHtml(f.name)}"
+          style="left:${f.x}px;top:${f.y}px;width:68px;height:68px;transform-origin:center center;"
+          class="absolute object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)] pointer-events-none will-change-transform" />`).join('');
+      if (!flyingEntities.length) return;
+      flyingInterval = setInterval(() => {
+        if (document.hidden) return;
+        const now = performance.now();
+        flyingEntities.forEach((f, i) => {
+          const dx = f.tx - f.x;
+          const dy = f.ty - f.y;
+          const dz = f.tz - f.z;
+          const dist = Math.hypot(dx, dy);
+          if (now >= f.nextPickAt || (dist < 18 && Math.abs(dz) < 0.04)) {
+            pickWaypoint(f);
+          }
+          const swayX = Math.sin(now * f.wobbleFreq + f.phase) * f.wobbleAmp;
+          const swayY = Math.cos(now * f.wobbleFreq * 1.17 + f.phase) * f.wobbleAmp;
+          f.x += dx * f.ease + swayX;
+          f.y += dy * f.ease + swayY;
+          f.z += dz * f.zEase;
+          f.z = Math.max(0.22, Math.min(1.0, f.z));
+          if (Math.abs(dx) > 12) f.facing = dx >= 0 ? 1 : -1;
+          const el = document.getElementById('fly-m-' + i);
+          if (el) {
+            el.style.left = f.x.toFixed(1) + 'px';
+            el.style.top = f.y.toFixed(1) + 'px';
+            el.style.opacity = (0.38 + f.z * 0.62).toFixed(2);
+            el.style.zIndex = String(Math.round(f.z * 25));
+            el.style.transform = `scale(${f.z.toFixed(3)}) scaleX(${f.facing})`;
+          }
+        });
+      }, 40);
+    }
+
     // ---- Supabase Sync ----
     async function loadCloudData() {
       const dot = document.getElementById('cloud-status-dot');
@@ -897,10 +1577,9 @@
         if (!state.activeMonsterId && cloudMonsters.length > 0) {
           state.activeMonsterId = cloudMonsters[0].id;
           state.monsterName = cloudMonsters[0].name;
-          state.element = cloudMonsters[0].element || 'fire';
           saveState();
         }
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        dot.className = (!mRes.error && !iRes.error) ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-amber-400';
       } catch (e) {
         dot.className = 'w-2 h-2 rounded-full bg-rose-500';
       }
@@ -948,57 +1627,6 @@
         .subscribe();
     }
 
-    // ---- Roaming Flying Monsters ----
-    let flyingEntities = [];
-    let flyingInterval = null;
-
-    function rebuildRoamingMonsters() {
-      const layer = document.getElementById('roaming-layer');
-      if (!layer) return;
-      const limit = Number(state.maxFlying || 0);
-      if (limit <= 0 || IS_ARENA_ONLY) {
-        flyingEntities = [];
-        layer.innerHTML = '';
-        return;
-      }
-      const chosen = cloudMonsters.filter(m => m.is_flying && m.gif_url).slice(0, limit);
-      flyingEntities = chosen.map((m, i) => ({
-        id: m.id,
-        name: m.name,
-        gif: m.gif_url,
-        x: 30 + (i * 80) % Math.max(120, window.innerWidth - 90),
-        y: 120 + (i * 110) % Math.max(200, window.innerHeight - 200),
-        vx: (i % 2 === 0 ? 1 : -1) * (1.2 + Math.random() * 0.9),
-        vy: (Math.random() < 0.5 ? 1 : -1) * (0.9 + Math.random() * 0.8)
-      }));
-      layer.innerHTML = flyingEntities.map((f, i) => `
-        <img id="fly-m-${i}" src="${escapeHtml(f.gif)}" alt="${escapeHtml(f.name)}"
-          style="left:${f.x}px;top:${f.y}px;width:62px;height:62px;"
-          class="absolute object-contain opacity-90 drop-shadow-lg pointer-events-none" />`).join('');
-      if (flyingInterval) clearInterval(flyingInterval);
-      if (!flyingEntities.length) return;
-      flyingInterval = setInterval(() => {
-        if (document.hidden) return;
-        const maxX = Math.max(40, window.innerWidth - 68);
-        const maxY = Math.max(120, window.innerHeight - 78);
-        flyingEntities.forEach((f, i) => {
-          f.x += f.vx; f.y += f.vy;
-          if (f.x <= 6 || f.x >= maxX) f.vx *= -1;
-          if (f.y <= 72 || f.y >= maxY) f.vy *= -1;
-          if (Math.random() < 0.02) {
-            f.vx = (Math.random() < 0.5 ? -1 : 1) * (1.0 + Math.random() * 1.1);
-            f.vy = (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.9);
-          }
-          const el = document.getElementById('fly-m-' + i);
-          if (el) {
-            el.style.left = f.x + 'px';
-            el.style.top = f.y + 'px';
-            el.style.transform = `scaleX(${f.vx >= 0 ? 1 : -1})`;
-          }
-        });
-      }, 45);
-    }
-
     // ---- Render Functions ----
     function renderHeader() {
       document.getElementById('hdr-coins').textContent = state.coins;
@@ -1009,6 +1637,110 @@
       document.getElementById('player-key-label').textContent = state.playerKey;
     }
 
+    function applyCosmeticsToStage(prefix, isHero) {
+      const items = getAllShopItems();
+      const aura = items.find(i => i.id === state.equipped.aura);
+      const halo = items.find(i => i.id === state.equipped.halo);
+      const wpn  = items.find(i => i.id === state.equipped.weapon);
+
+      if (isHero) {
+        const aBack = document.getElementById('layer-aura');
+        const aRing = document.getElementById('layer-aura-ring');
+        const aImg = document.getElementById('layer-aura-img');
+        aBack.className = 'hidden'; aRing.className = 'hidden'; aImg.className = 'hidden';
+        if (aura) {
+          if (aura.isCloud && aura.image_url) {
+            aImg.src = aura.image_url;
+            aImg.style.width = Math.round(180 * aura.scale) + 'px';
+            aImg.style.height = Math.round(180 * aura.scale) + 'px';
+            aImg.style.transform = `translate(calc(-50% + ${aura.offset_x}px), calc(-50% + ${aura.offset_y}px))`;
+            aImg.className = 'absolute left-1/2 top-1/2 pointer-events-none object-contain z-0 opacity-90';
+          } else {
+            aBack.className = 'aura-back'; aBack.style.background = aura.cssBg;
+            aRing.className = 'aura-ring'; aRing.style.borderColor = aura.ringColor;
+          }
+        }
+        const hCss = document.getElementById('layer-halo-css');
+        const hImg = document.getElementById('layer-halo-img');
+        hCss.className = 'hidden'; hImg.className = 'hidden';
+        if (halo) {
+          if (halo.isCloud && halo.image_url) {
+            hImg.src = halo.image_url;
+            hImg.style.width = Math.round(78 * halo.scale) + 'px';
+            hImg.style.height = Math.round(78 * halo.scale) + 'px';
+            hImg.style.transform = `translate(calc(-50% + ${halo.offset_x}px), ${halo.offset_y}px)`;
+            hImg.className = 'absolute left-1/2 top-2 pointer-events-none object-contain z-20';
+          } else {
+            hCss.className = 'halo-css z-20';
+            hCss.style.border = `5px solid ${halo.borderColor}`;
+            hCss.style.boxShadow = halo.glow;
+          }
+        }
+        const wTxt = document.getElementById('layer-weapon-txt');
+        const wImg = document.getElementById('layer-weapon-img');
+        wTxt.className = 'hidden'; wImg.className = 'hidden';
+        if (wpn) {
+          if (wpn.isCloud && wpn.image_url) {
+            wImg.src = wpn.image_url;
+            wImg.style.width = Math.round(74 * wpn.scale) + 'px';
+            wImg.style.height = Math.round(74 * wpn.scale) + 'px';
+            wImg.style.right = `calc(10% - ${wpn.offset_x}px)`;
+            wImg.style.top = `calc(32% + ${wpn.offset_y}px)`;
+            wImg.className = 'weapon-float object-contain z-20';
+          } else {
+            wTxt.className = 'weapon-float text-[2.4rem] z-20';
+            wTxt.textContent = wpn.icon;
+          }
+        }
+      } else {
+        // Fullscreen arena left fighter cosmetics
+        const fa = document.getElementById('fs-left-aura');
+        const fai = document.getElementById('fs-left-aura-img');
+        fa.className = 'hidden'; fai.className = 'hidden';
+        if (aura) {
+          if (aura.isCloud && aura.image_url) {
+            fai.src = aura.image_url;
+            fai.style.width = Math.round(150 * aura.scale) + 'px';
+            fai.style.height = Math.round(150 * aura.scale) + 'px';
+            fai.className = 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 object-contain pointer-events-none opacity-85 z-0';
+          } else {
+            fa.className = 'aura-back'; fa.style.width = '145px'; fa.style.height = '145px'; fa.style.background = aura.cssBg;
+          }
+        }
+        const fh = document.getElementById('fs-left-halo-css');
+        const fhi = document.getElementById('fs-left-halo-img');
+        fh.className = 'hidden'; fhi.className = 'hidden';
+        if (halo) {
+          if (halo.isCloud && halo.image_url) {
+            fhi.src = halo.image_url;
+            fhi.style.width = Math.round(56 * halo.scale) + 'px';
+            fhi.style.height = Math.round(56 * halo.scale) + 'px';
+            fhi.style.transform = 'translateX(-50%)';
+            fhi.className = 'absolute left-1/2 top-0 object-contain pointer-events-none z-20';
+          } else {
+            fh.className = 'halo-css z-20'; fh.style.width = '60px'; fh.style.height = '60px'; fh.style.top = '0px';
+            fh.style.border = `4px solid ${halo.borderColor}`; fh.style.boxShadow = halo.glow;
+          }
+        }
+        const fw = document.getElementById('fs-left-wpn-txt');
+        const fwi = document.getElementById('fs-left-wpn-img');
+        fw.className = 'hidden'; fwi.className = 'hidden';
+        if (wpn) {
+          if (wpn.isCloud && wpn.image_url) {
+            fwi.src = wpn.image_url;
+            fwi.style.width = Math.round(54 * wpn.scale) + 'px';
+            fwi.style.height = Math.round(54 * wpn.scale) + 'px';
+            fwi.style.right = '-14px'; fwi.style.top = '28%';
+            fwi.className = 'weapon-float object-contain z-20';
+          } else {
+            fw.className = 'weapon-float text-3xl z-20';
+            fw.style.right = '-12px'; fw.style.top = '26%';
+            fw.textContent = wpn.icon;
+          }
+        }
+      }
+    }
+
     function renderMonsterStage() {
       const st = getStageObj(state.stageLevel);
       const cm = getActiveCloudMonster();
@@ -1017,6 +1749,10 @@
       const next = getNextStage();
 
       document.getElementById('hero-monster-name').textContent = state.monsterName;
+      const rBadge = document.getElementById('hero-rank-badge');
+      rBadge.textContent = metrics.rankLabel;
+      rBadge.className = `text-[9px] font-black px-2 py-0.5 rounded-full uppercase shrink-0 ${metrics.rankCls}`;
+
       document.getElementById('hero-stage-badge').textContent = `Lv.${st.level} ${st.label} • Umur ${getAgeDays()} hari`;
       const ep = document.getElementById('hero-emotion-pill');
       ep.textContent = `${emo.icon} ${emo.label}`;
@@ -1035,6 +1771,7 @@
       }
 
       document.getElementById('stage-metrics').textContent = `${metrics.weight} kg • ${metrics.height} cm`;
+      document.getElementById('stage-power').textContent = `⚔️ ${metrics.power} PWR`;
       document.getElementById('bar-hunger-lbl').textContent = `${state.hunger}%`;
       document.getElementById('bar-hunger').style.width = `${state.hunger}%`;
       if (next) {
@@ -1046,67 +1783,42 @@
         document.getElementById('bar-exp').style.width = '100%';
       }
 
-      const items = getAllShopItems();
-      // Aura
-      const aura = items.find(i => i.id === state.equipped.aura);
-      const aBack = document.getElementById('layer-aura');
-      const aRing = document.getElementById('layer-aura-ring');
-      const aImg = document.getElementById('layer-aura-img');
-      aBack.className = 'hidden'; aRing.className = 'hidden'; aImg.className = 'hidden';
-      if (aura) {
-        if (aura.isCloud && aura.image_url) {
-          aImg.src = aura.image_url;
-          aImg.style.width = Math.round(180 * aura.scale) + 'px';
-          aImg.style.height = Math.round(180 * aura.scale) + 'px';
-          aImg.style.transform = `translate(calc(-50% + ${aura.offset_x}px), calc(-50% + ${aura.offset_y}px))`;
-          aImg.className = 'absolute left-1/2 top-1/2 pointer-events-none object-contain z-0 opacity-90';
-        } else {
-          aBack.className = 'aura-back'; aBack.style.background = aura.cssBg;
-          aRing.className = 'aura-ring'; aRing.style.borderColor = aura.ringColor;
-        }
-      }
-      // Halo
-      const halo = items.find(i => i.id === state.equipped.halo);
-      const hCss = document.getElementById('layer-halo-css');
-      const hImg = document.getElementById('layer-halo-img');
-      hCss.className = 'hidden'; hImg.className = 'hidden';
-      if (halo) {
-        if (halo.isCloud && halo.image_url) {
-          hImg.src = halo.image_url;
-          hImg.style.width = Math.round(78 * halo.scale) + 'px';
-          hImg.style.height = Math.round(78 * halo.scale) + 'px';
-          hImg.style.transform = `translate(calc(-50% + ${halo.offset_x}px), ${halo.offset_y}px)`;
-          hImg.className = 'absolute left-1/2 top-2 pointer-events-none object-contain z-20';
-        } else {
-          hCss.className = 'halo-css z-20';
-          hCss.style.border = `5px solid ${halo.borderColor}`;
-          hCss.style.boxShadow = halo.glow;
-        }
-      }
-      // Weapon
-      const wpn = items.find(i => i.id === state.equipped.weapon);
-      const wTxt = document.getElementById('layer-weapon-txt');
-      const wImg = document.getElementById('layer-weapon-img');
-      wTxt.className = 'hidden'; wImg.className = 'hidden';
-      if (wpn) {
-        if (wpn.isCloud && wpn.image_url) {
-          wImg.src = wpn.image_url;
-          wImg.style.width = Math.round(74 * wpn.scale) + 'px';
-          wImg.style.height = Math.round(74 * wpn.scale) + 'px';
-          wImg.style.right = `calc(10% - ${wpn.offset_x}px)`;
-          wImg.style.top = `calc(32% + ${wpn.offset_y}px)`;
-          wImg.className = 'weapon-float object-contain z-20';
-        } else {
-          wTxt.className = 'weapon-float text-[2.4rem] z-20';
-          wTxt.textContent = wpn.icon;
-        }
-      }
+      applyCosmeticsToStage('hero', true);
 
+      const items = getAllShopItems();
       const pills = ['aura', 'halo', 'weapon'].map(c => {
         const eq = items.find(i => i.id === state.equipped[c]);
-        return eq ? `<span class="px-2.5 py-1 rounded-full accent-bg-soft accent-text font-bold border border-white/10">${eq.isCloud ? '✨' : eq.icon} ${escapeHtml(eq.name)}</span>` : '';
+        return eq ? `<span class="px-2.5 py-1 rounded-full accent-bg-soft accent-text font-bold border border-white/10">${eq.isCloud ? '✨' : eq.icon} ${escapeHtml(eq.name)} <span class="text-emerald-300">+${eq.hpBonus}HP</span></span>` : '';
       }).filter(Boolean);
       document.getElementById('home-equipped-pills').innerHTML = pills.length ? pills.join('') : '<span class="text-slate-400">Belum ada item aktif.</span>';
+    }
+
+    function renderHomeGallery() {
+      document.getElementById('gallery-count').textContent = cloudMonsters.length;
+      const box = document.getElementById('home-gallery-grid');
+      if (!cloudMonsters.length) {
+        box.innerHTML = '<p class="col-span-2 text-[11px] text-slate-500 text-center py-2">Belum ada monster di galeri.</p>';
+        return;
+      }
+      box.innerHTML = cloudMonsters.map(m => {
+        const rk = getRankMeta(m.bot_tier);
+        const pwr = computeMonsterPower(m);
+        const pct = Math.min(100, Math.max(12, Math.round((pwr / 260) * 100)));
+        const isActive = state.activeMonsterId === m.id;
+        return `<button type="button" data-set-hero="${m.id}" class="text-left bg-slate-900/80 border ${isActive ? 'border-sky-400/70' : 'border-white/10'} rounded-2xl p-2.5 space-y-1.5 transition hover:border-sky-400/50">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[8px] font-black px-1.5 py-0.5 rounded-full uppercase ${rk.cls}">${rk.label}</span>
+            <span class="text-[9px] font-bold text-amber-300">${pwr} PWR</span>
+          </div>
+          <div class="h-14 flex items-center justify-center bg-slate-950/50 rounded-xl overflow-hidden">
+            <img src="${escapeHtml(m.gif_url)}" alt="${escapeHtml(m.name)}" class="w-12 h-12 object-contain" />
+          </div>
+          <p class="text-[11px] font-extrabold text-white truncate">${escapeHtml(m.name)}</p>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full accent-btn" style="width:${pct}%"></div>
+          </div>
+        </button>`;
+      }).join('');
     }
 
     function renderCheckin() {
@@ -1149,7 +1861,7 @@
                 <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${catTag}</span>
                 ${equipped ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">Aktif</span>' : ''}
               </div>
-              <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(it.desc)}</p>
+              <p class="text-[10px] text-emerald-300 font-bold mt-0.5">+${it.hpBonus} HP • +${it.atkBonus} ATK • +${it.defBonus} DEF</p>
             </div>
           </div>${btn}</div>`;
       }).join('');
@@ -1181,9 +1893,10 @@
     function renderBotSelect() {
       const bots = cloudMonsters.filter(m => m.is_bot);
       const list = bots.length ? bots : [FALLBACK_BOT];
-      document.getElementById('bot-select').innerHTML = list.map(b =>
-        `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)} (HP ${b.hp || 100})</option>`
-      ).join('');
+      document.getElementById('bot-select').innerHTML = `<option value="RANDOM">🎲 Acak (Random Lawan Setiap Duel)</option>` + list.map(b => {
+        const rk = getRankMeta(b.bot_tier);
+        return `<option value="${escapeHtml(b.id)}">[${rk.label}] ${escapeHtml(b.name)} (HP ${b.hp || 100} • ${computeMonsterPower(b)} PWR)</option>`;
+      }).join('');
     }
 
     function renderDetailModal() {
@@ -1192,16 +1905,22 @@
       const emo = getEmotion();
       const next = getNextStage();
       document.getElementById('modal-monster-title').textContent = state.monsterName;
+      const mr = document.getElementById('modal-monster-rank');
+      mr.textContent = m.rankLabel;
+      mr.className = `text-[9px] font-black px-2 py-0.5 rounded-full uppercase ${m.rankCls}`;
       document.getElementById('rename-input').value = state.monsterName;
       document.getElementById('stat-weight').textContent = `${m.weight} kg`;
       document.getElementById('stat-height').textContent = `${m.height} cm`;
       document.getElementById('stat-age').textContent = `${getAgeDays()} hari`;
       document.getElementById('stat-emotion').textContent = `${emo.icon} ${emo.label}`;
       document.getElementById('stat-stage').textContent = `Lv.${st.level} ${st.label}`;
-      document.getElementById('stat-element').textContent = 'Siap Duel';
+      document.getElementById('stat-power').textContent = `${m.power} PWR`;
       document.getElementById('stat-hp').textContent = m.hp;
+      document.getElementById('stat-hp-bonus').textContent = `+${m.hpBonus} item`;
       document.getElementById('stat-atk').textContent = m.atk;
+      document.getElementById('stat-atk-bonus').textContent = `+${m.atkBonus} item`;
       document.getElementById('stat-def').textContent = m.def;
+      document.getElementById('stat-def-bonus').textContent = `+${m.defBonus} item`;
       document.getElementById('stat-winloss').textContent = `Rekor Arena: ${state.wins} Menang • ${state.losses} Kalah`;
 
       const items = getAllShopItems();
@@ -1209,7 +1928,7 @@
         const lbl = cat === 'aura' ? 'Aura' : (cat === 'halo' ? 'Halo' : 'Senjata');
         const it = items.find(x => x.id === state.equipped[cat]);
         if (!it) return `<div class="flex justify-between py-1 text-slate-500"><span>${lbl}</span><span>Kosong</span></div>`;
-        return `<div class="flex justify-between items-center py-1"><span class="text-slate-200 font-semibold">${escapeHtml(it.name)} (${lbl})</span><button type="button" data-unequip="${cat}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30">Lepas</button></div>`;
+        return `<div class="flex justify-between items-center py-1"><span class="text-slate-200 font-semibold">${escapeHtml(it.name)} <span class="text-[10px] text-emerald-300">(+${it.hpBonus}HP +${it.atkBonus}ATK)</span></span><button type="button" data-unequip="${cat}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30">Lepas</button></div>`;
       }).join('');
 
       if (next) {
@@ -1227,26 +1946,47 @@
     function renderAdminLists() {
       document.getElementById('fly-count-slider').value = state.maxFlying;
       document.getElementById('fly-count-lbl').textContent = state.maxFlying;
+      const fb = document.getElementById('toggle-fish-btn');
+      fb.textContent = state.fishOn ? 'ON' : 'OFF';
+      fb.className = `px-3 py-1 rounded-xl font-bold ${state.fishOn ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'}`;
+      const mfb = document.getElementById('menu-fish-btn');
+      if (mfb) {
+        mfb.textContent = state.fishOn ? '🐟 Ikan: ON' : '🐟 Ikan: OFF';
+        mfb.className = `py-2.5 rounded-2xl border text-[11px] font-extrabold ${state.fishOn ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-slate-800/90 border-white/10 text-slate-400'}`;
+      }
+
       document.getElementById('admin-m-count').textContent = cloudMonsters.length;
       document.getElementById('admin-i-count').textContent = cloudItems.length;
 
       document.getElementById('admin-monster-list').innerHTML = cloudMonsters.length
-        ? cloudMonsters.map(m => `
-          <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <img src="${escapeHtml(m.gif_url)}" class="w-10 h-10 object-contain rounded-lg bg-slate-950/60 shrink-0" alt="" />
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-white truncate">${escapeHtml(m.name)}</p>
-                <p class="text-[9px] text-slate-400">HP ${m.hp} • ATK ${m.atk} • DEF ${m.def}</p>
+        ? cloudMonsters.map(m => {
+          const rk = getRankMeta(m.bot_tier);
+          const pwr = computeMonsterPower(m);
+          const pct = Math.min(100, Math.max(12, Math.round((pwr / 260) * 100)));
+          return `<div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <img src="${escapeHtml(m.gif_url)}" class="w-11 h-11 object-contain rounded-lg bg-slate-950/60 shrink-0" alt="" />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="text-xs font-bold text-white truncate">${escapeHtml(m.name)}</p>
+                    <span class="text-[8px] font-black px-1.5 py-0.5 rounded-full uppercase ${rk.cls}">${rk.label}</span>
+                  </div>
+                  <p class="text-[9px] text-slate-400">HP ${m.hp} • ATK ${m.atk} • DEF ${m.def} • <span class="text-amber-300 font-bold">${pwr} PWR</span></p>
+                </div>
+              </div>
+              <div class="flex gap-1 shrink-0">
+                <button type="button" data-set-hero="${m.id}" title="Jadikan Monster Utama" class="px-2 py-1 rounded-lg text-[9px] font-bold ${state.activeMonsterId===m.id?'bg-sky-500 text-white':'bg-slate-800 text-slate-300'}">Utama</button>
+                <button type="button" data-toggle-fly="${m.id}" title="Terbang ON/OFF" class="px-2 py-1 rounded-lg text-[9px] font-bold ${m.is_flying?'bg-emerald-600 text-white':'bg-slate-800 text-slate-400'}">🛸</button>
+                <button type="button" data-toggle-bot="${m.id}" title="Bot ON/OFF" class="px-2 py-1 rounded-lg text-[9px] font-bold ${m.is_bot?'bg-amber-600 text-white':'bg-slate-800 text-slate-400'}">🤖</button>
+                <button type="button" data-del-monster="${m.id}" class="px-2 py-1 rounded-lg text-[9px] font-bold bg-rose-500/20 text-rose-300">🗑</button>
               </div>
             </div>
-            <div class="flex gap-1 shrink-0">
-              <button type="button" data-set-hero="${m.id}" title="Jadikan Monster Utama" class="px-2 py-1 rounded-lg text-[9px] font-bold ${state.activeMonsterId===m.id?'bg-sky-500 text-white':'bg-slate-800 text-slate-300'}">Utama</button>
-              <button type="button" data-toggle-fly="${m.id}" title="Terbang ON/OFF" class="px-2 py-1 rounded-lg text-[9px] font-bold ${m.is_flying?'bg-emerald-600 text-white':'bg-slate-800 text-slate-400'}">🛸</button>
-              <button type="button" data-toggle-bot="${m.id}" title="Bot ON/OFF" class="px-2 py-1 rounded-lg text-[9px] font-bold ${m.is_bot?'bg-amber-600 text-white':'bg-slate-800 text-slate-400'}">🤖</button>
-              <button type="button" data-del-monster="${m.id}" class="px-2 py-1 rounded-lg text-[9px] font-bold bg-rose-500/20 text-rose-300">🗑</button>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full accent-btn" style="width:${pct}%"></div>
             </div>
-          </div>`).join('')
+          </div>`;
+        }).join('')
         : '<p class="text-[11px] text-slate-500 text-center py-2">Belum ada monster diupload. Upload 1 dulu di form atas!</p>';
 
       document.getElementById('admin-item-list').innerHTML = cloudItems.length
@@ -1267,10 +2007,12 @@
     function renderAll() {
       renderHeader();
       renderMonsterStage();
+      renderHomeGallery();
       renderCheckin();
       renderShop();
       renderEvoArchive();
       renderBotSelect();
+      renderDuelHeroPicker();
       renderAdminLists();
       if (!document.getElementById('detail-modal').classList.contains('hidden')) renderDetailModal();
       const shareInp = document.getElementById('share-arena-url');
@@ -1283,6 +2025,12 @@
     }
 
     function switchTab(tab) {
+      const hdr = document.getElementById('app-header');
+      const main = document.getElementById('app-main');
+      const isEmptyHome = tab === 'home';
+      if (hdr) hdr.classList.toggle('hidden', isEmptyHome);
+      if (main) main.classList.toggle('hidden', isEmptyHome);
+      if (isEmptyHome) return;
       document.querySelectorAll('.nav-tab').forEach(b => {
         b.classList.toggle('active', b.dataset.tab === tab);
         b.classList.toggle('text-slate-300', b.dataset.tab !== tab);
@@ -1293,128 +2041,586 @@
       if (tab === 'arena') loadOpenRooms();
     }
 
-    // ---- Arena Battle Logic (Bot & PvP Realtime) ----
+    // ---- FULLSCREEN ARENA BATTLE (🔥 Api vs ⚡ Petir) ----
     function renderArenaSlots() {
       if (!battle) return;
-      const mk = (el, t, i) => `<button type="button" data-slot-type="${t}" data-slot-idx="${i}" class="py-2 rounded-xl border text-xs font-extrabold ${el==='fire'?'bg-rose-500/25 border-rose-400/60 text-rose-200':'bg-sky-500/25 border-sky-400/60 text-sky-200'}">${el==='fire'?'🔥 Api':'💧 Air'}</button>`;
-      document.getElementById('slots-atk').innerHTML = battle.atk.map((e, i) => mk(e, 'atk', i)).join('');
-      document.getElementById('slots-def').innerHTML = battle.def.map((e, i) => mk(e, 'def', i)).join('');
+      const mk = (el, t, i) => `<button type="button" data-slot-type="${t}" data-slot-idx="${i}" ${isAnimatingRound?'disabled':''} class="py-2 rounded-xl border text-[11px] font-extrabold transition ${el==='fire'?'bg-rose-500/25 border-rose-400/70 text-rose-200':'bg-yellow-400/20 border-yellow-300/75 text-yellow-200'}">${el==='fire'?'🔥 Api':'⚡ Petir'}</button>`;
+      document.getElementById('fs-slots-atk').innerHTML = battle.atk.map((e, i) => mk(e, 'atk', i)).join('');
+      document.getElementById('fs-slots-def').innerHTML = battle.def.map((e, i) => mk(e, 'def', i)).join('');
     }
 
     function updateBattleHpUI() {
       if (!battle) return;
-      document.getElementById('battle-p-hp').style.width = Math.max(0, Math.round((battle.pHp / battle.pMax) * 100)) + '%';
-      document.getElementById('battle-b-hp').style.width = Math.max(0, Math.round((battle.bHp / battle.bMax) * 100)) + '%';
-      document.getElementById('battle-p-hp-txt').textContent = Math.max(0, battle.pHp);
-      document.getElementById('battle-b-hp-txt').textContent = Math.max(0, battle.bHp);
+      const pPct = Math.max(0, Math.round((battle.pHp / battle.pMax) * 100));
+      const bPct = Math.max(0, Math.round((battle.bHp / battle.bMax) * 100));
+      document.getElementById('fs-p-hp-bar').style.width = pPct + '%';
+      document.getElementById('fs-b-hp-bar').style.width = bPct + '%';
+      document.getElementById('fs-p-hp-txt').textContent = `${Math.max(0, battle.pHp)} / ${battle.pMax}`;
+      document.getElementById('fs-b-hp-txt').textContent = `${Math.max(0, battle.bHp)} / ${battle.bMax}`;
     }
 
-    function enterBattleUI(isPvp, roomCode) {
-      document.getElementById('arena-bot-lobby').classList.add('hidden');
-      document.getElementById('arena-pvp-lobby').classList.add('hidden');
-      document.getElementById('arena-battle').classList.remove('hidden');
-      document.getElementById('battle-room-lbl').textContent = isPvp && roomCode ? `• Room ${roomCode}` : '';
-      document.getElementById('battle-wait-status').classList.add('hidden');
-      document.getElementById('battle-lock-btn').disabled = false;
-      document.getElementById('battle-round').textContent = battle.round;
-      document.getElementById('battle-pot').textContent = battle.pot;
-      document.getElementById('battle-p-name').textContent = state.monsterName;
-      document.getElementById('battle-b-name').textContent = battle.oppName;
-      document.getElementById('battle-log').innerHTML = '<p class="text-slate-400 text-center">Atur 4 serang & 4 bertahan lalu tekan Kunci Strategi!</p>';
+    // ---- Fantasy Background Mana Motes ----
+    function initFantasyMotes() {
+      const wrap = document.getElementById('fantasy-motes');
+      if (!wrap) return;
+      let s = '';
+      for (let i = 0; i < 18; i++) {
+        const left = (Math.random() * 96).toFixed(1);
+        const top = (Math.random() * 88).toFixed(1);
+        const sz = (2 + Math.random() * 3.5).toFixed(1);
+        const dur = (4.5 + Math.random() * 5).toFixed(1);
+        const del = (Math.random() * 4).toFixed(1);
+        const col = i % 3 === 0 ? '#7dd3fc' : (i % 3 === 1 ? '#fde68a' : '#d8b4fe');
+        s += `<span style="position:absolute;left:${left}%;top:${top}%;width:${sz}px;height:${sz}px;border-radius:99px;background:${col};box-shadow:0 0 8px ${col};animation:moteDrift ${dur}s ease-in-out ${del}s infinite;"></span>`;
+      }
+      wrap.innerHTML = s;
+    }
+
+    // ---- Duel Hero Picker ----
+    function renderDuelHeroPicker() {
+      const picker = document.getElementById('duel-hero-picker');
+      const lbl = document.getElementById('duel-hero-chosen-lbl');
+      if (!picker) return;
+      const myM = getCurrentMetrics();
+      const activeId = state.activeMonsterId || 'starter-local';
+      const candidates = cloudMonsters.length
+        ? cloudMonsters
+        : [{ id: 'starter-local', name: state.monsterName, gif_url: '', bot_tier: 'master', hp: myM.hp, atk: myM.atk, def: myM.def }];
+
+      const chosenObj = candidates.find(m => m.id === activeId) || candidates[0];
+      if (lbl && chosenObj) lbl.textContent = chosenObj.name;
+
+      picker.innerHTML = candidates.map(m => {
+        const rk = getRankMeta(m.bot_tier);
+        const isSel = chosenObj && chosenObj.id === m.id;
+        const pwr = computeMonsterPower(m);
+        return `<button type="button" data-pick-duel-hero="${escapeHtml(m.id)}"
+          class="shrink-0 w-24 rounded-2xl p-2 bg-slate-900/80 border border-white/10 text-left space-y-1 transition ${isSel ? 'hero-card-selected' : ''}">
+          <div class="w-full h-12 rounded-xl bg-slate-950/60 flex items-center justify-center overflow-hidden">
+            ${m.gif_url ? `<img src="${escapeHtml(m.gif_url)}" class="w-11 h-11 object-contain" alt="" />` : `<span class="text-2xl">${getStageObj(state.stageLevel).icon}</span>`}
+          </div>
+          <p class="text-[10px] font-extrabold text-white truncate">${escapeHtml(m.name)}</p>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[7px] font-black px-1 py-0.5 rounded-full uppercase ${rk.cls}">${rk.label}</span>
+            <span class="text-[8px] font-bold text-amber-300">${pwr}</span>
+          </div>
+        </button>`;
+      }).join('');
+    }
+
+    // ---- HIGH-CRAFT CANVAS VFX ENGINE (Explosions, Lightning Bolts, Shields) ----
+    let vfxCtx = null;
+    let vfxParticles = [];
+    let vfxRings = [];
+    let vfxBolts = [];
+    let vfxRaf = null;
+    let arenaMotionRaf = null;
+    let fighterMotion = {
+      left:  { ox: 0, oy: 0, oz: 0.9, tx: 0, ty: 0, tz: 0.9, rot: 0, scale: 0.9, nextThink: 0, overrideUntil: 0 },
+      right: { ox: 0, oy: 0, oz: 0.9, tx: 0, ty: 0, tz: 0.9, rot: 0, scale: 0.9, nextThink: 0, overrideUntil: 0 }
+    };
+
+    function resizeVfxCanvas() {
+      const cv = document.getElementById('arena-vfx-canvas');
+      if (!cv) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = cv.getBoundingClientRect();
+      cv.width = Math.max(1, Math.floor(rect.width * dpr));
+      cv.height = Math.max(1, Math.floor(rect.height * dpr));
+      vfxCtx = cv.getContext('2d');
+      vfxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function getSpriteCenterInStage(side) {
+      const stage = document.getElementById('fs-arena-stage');
+      const sp = document.getElementById(side === 'left' ? 'fs-left-sprite' : 'fs-right-sprite');
+      if (!stage || !sp) return { x: side === 'left' ? 120 : 280, y: 180 };
+      const sr = stage.getBoundingClientRect();
+      const fr = sp.getBoundingClientRect();
+      return { x: fr.left - sr.left + fr.width / 2, y: fr.top - sr.top + fr.height / 2 };
+    }
+
+    function triggerScreenFlash(color = 'rgba(255,255,255,0.6)') {
+      const fl = document.getElementById('fs-screen-flash');
+      if (!fl) return;
+      fl.style.background = color;
+      fl.classList.remove('arena-flash-active');
+      void fl.offsetWidth;
+      fl.classList.add('arena-flash-active');
+    }
+
+    function triggerArenaShake() {
+      const stage = document.getElementById('fs-arena-stage');
+      if (!stage) return;
+      stage.classList.remove('arena-screen-shake');
+      void stage.offsetWidth;
+      stage.classList.add('arena-screen-shake');
+    }
+
+    function spawnFireExplosion(x, y, heavy = false) {
+      const count = heavy ? 46 : 30;
+      vfxRings.push({ x, y, r: 8, maxR: heavy ? 135 : 95, life: 1, decay: 0.045, color: '#fef08a', lw: heavy ? 8 : 5 });
+      vfxRings.push({ x, y, r: 4, maxR: heavy ? 95 : 68, life: 1, decay: 0.06, color: '#f97316', lw: heavy ? 12 : 8 });
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (heavy ? 3.5 : 2.2) + Math.random() * (heavy ? 8.5 : 6.2);
+        const isSmoke = i < Math.floor(count * 0.25);
+        vfxParticles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - (isSmoke ? 1.8 : 0.6),
+          size: isSmoke ? (12 + Math.random() * 14) : (2.5 + Math.random() * 5.5),
+          life: 1,
+          decay: isSmoke ? 0.022 : (0.028 + Math.random() * 0.025),
+          color: isSmoke ? 'rgba(40,28,22,0.75)' : (Math.random() < 0.4 ? '#fef08a' : (Math.random() < 0.7 ? '#fb923c' : '#ef4444')),
+          type: isSmoke ? 'smoke' : 'ember',
+          drag: isSmoke ? 0.96 : 0.93,
+          gravity: isSmoke ? -0.05 : 0.14
+        });
+      }
+      triggerScreenFlash(heavy ? 'rgba(251,146,60,0.48)' : 'rgba(253,186,116,0.28)');
+      triggerArenaShake();
+    }
+
+    function buildBoltPath(x1, y1, x2, y2, segs = 10, jitter = 28) {
+      const pts = [{ x: x1, y: y1 }];
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        pts.push({
+          x: x1 + (x2 - x1) * t + (Math.random() - 0.5) * jitter,
+          y: y1 + (y2 - y1) * t + (Math.random() - 0.5) * jitter
+        });
+      }
+      pts.push({ x: x2, y: y2 });
+      return pts;
+    }
+
+    function spawnLightningStrike(x1, y1, x2, y2, heavy = false) {
+      vfxBolts.push({ pts: buildBoltPath(x1, y1, x2, y2, 11, heavy ? 42 : 28), life: 1, width: heavy ? 5 : 3.5 });
+      vfxBolts.push({ pts: buildBoltPath(x1, y1, x2, y2, 8, 52), life: 0.9, width: 2 });
+      if (heavy) {
+        // Extra sky bolt straight down onto target
+        vfxBolts.push({ pts: buildBoltPath(x2 + (Math.random() - 0.5) * 40, 0, x2, y2, 12, 34), life: 1, width: 6 });
+      }
+      vfxRings.push({ x: x2, y: y2, r: 8, maxR: heavy ? 120 : 82, life: 1, decay: 0.055, color: '#7dd3fc', lw: 5 });
+      const count = heavy ? 36 : 24;
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 3 + Math.random() * 8;
+        vfxParticles.push({
+          x: x2, y: y2,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          size: 2 + Math.random() * 3.2, life: 1, decay: 0.045 + Math.random() * 0.02,
+          color: Math.random() < 0.5 ? '#e0f2fe' : '#38bdf8',
+          type: 'spark', drag: 0.91, gravity: 0.06
+        });
+      }
+      triggerScreenFlash(heavy ? 'rgba(125,211,252,0.52)' : 'rgba(186,230,253,0.28)');
+      triggerArenaShake();
+    }
+
+    function spawnShieldBlockVfx(x, y) {
+      vfxRings.push({ x, y, r: 24, maxR: 88, life: 1, decay: 0.05, color: '#fde047', lw: 4, isHex: true });
+      for (let i = 0; i < 16; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2.5 + Math.random() * 4.8;
+        vfxParticles.push({
+          x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          size: 2 + Math.random() * 2.5, life: 1, decay: 0.045,
+          color: '#fef08a', type: 'spark', drag: 0.92, gravity: 0.1
+        });
+      }
+    }
+
+    function startVfxLoop() {
+      resizeVfxCanvas();
+      if (vfxRaf) cancelAnimationFrame(vfxRaf);
+      const loop = () => {
+        const fs = document.getElementById('arena-fullscreen');
+        if (!fs || fs.classList.contains('hidden')) { vfxRaf = null; return; }
+        if (vfxCtx) {
+          const cv = document.getElementById('arena-vfx-canvas');
+          const w = cv.clientWidth, h = cv.clientHeight;
+          vfxCtx.clearRect(0, 0, w, h);
+
+          // Draw expanding shock rings & hex shields
+          for (let i = vfxRings.length - 1; i >= 0; i--) {
+            const rg = vfxRings[i];
+            rg.r += (rg.maxR - rg.r) * 0.22;
+            rg.life -= rg.decay;
+            if (rg.life <= 0) { vfxRings.splice(i, 1); continue; }
+            vfxCtx.save();
+            vfxCtx.globalAlpha = Math.max(0, rg.life);
+            vfxCtx.strokeStyle = rg.color;
+            vfxCtx.lineWidth = rg.lw * rg.life;
+            vfxCtx.beginPath();
+            if (rg.isHex) {
+              for (let k = 0; k < 6; k++) {
+                const a = (Math.PI / 3) * k - Math.PI / 6;
+                const px = rg.x + Math.cos(a) * rg.r;
+                const py = rg.y + Math.sin(a) * rg.r;
+                if (k === 0) vfxCtx.moveTo(px, py); else vfxCtx.lineTo(px, py);
+              }
+              vfxCtx.closePath();
+            } else {
+              vfxCtx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+            }
+            vfxCtx.stroke();
+            vfxCtx.restore();
+          }
+
+          // Draw jagged lightning bolts
+          for (let i = vfxBolts.length - 1; i >= 0; i--) {
+            const b = vfxBolts[i];
+            b.life -= 0.085;
+            if (b.life <= 0) { vfxBolts.splice(i, 1); continue; }
+            vfxCtx.save();
+            vfxCtx.globalAlpha = Math.max(0, b.life);
+            vfxCtx.lineCap = 'round'; vfxCtx.lineJoin = 'round';
+            vfxCtx.strokeStyle = '#38bdf8';
+            vfxCtx.shadowColor = '#38bdf8'; vfxCtx.shadowBlur = 18;
+            vfxCtx.lineWidth = b.width * 2.4;
+            vfxCtx.beginPath();
+            b.pts.forEach((pt, idx) => idx === 0 ? vfxCtx.moveTo(pt.x, pt.y) : vfxCtx.lineTo(pt.x, pt.y));
+            vfxCtx.stroke();
+            vfxCtx.strokeStyle = '#ffffff';
+            vfxCtx.lineWidth = b.width;
+            vfxCtx.stroke();
+            vfxCtx.restore();
+          }
+
+          // Draw particles (embers, smoke, electric sparks)
+          for (let i = vfxParticles.length - 1; i >= 0; i--) {
+            const pt = vfxParticles[i];
+            pt.vx *= pt.drag; pt.vy = pt.vy * pt.drag + pt.gravity;
+            pt.x += pt.vx; pt.y += pt.vy;
+            pt.life -= pt.decay;
+            if (pt.life <= 0) { vfxParticles.splice(i, 1); continue; }
+            vfxCtx.save();
+            vfxCtx.globalAlpha = Math.max(0, pt.life);
+            vfxCtx.fillStyle = pt.color;
+            if (pt.type === 'smoke') {
+              vfxCtx.beginPath();
+              vfxCtx.arc(pt.x, pt.y, pt.size * (1.2 - pt.life * 0.35), 0, Math.PI * 2);
+              vfxCtx.fill();
+            } else {
+              vfxCtx.shadowColor = pt.color; vfxCtx.shadowBlur = 10;
+              vfxCtx.beginPath();
+              vfxCtx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+              vfxCtx.fill();
+            }
+            vfxCtx.restore();
+          }
+        }
+        vfxRaf = requestAnimationFrame(loop);
+      };
+      vfxRaf = requestAnimationFrame(loop);
+    }
+
+    // ---- Free Dynamic 3D Gladiator Arena Movement Loop (Wide Roam + Depth + Aggressive) ----
+    function startArenaMotionLoop() {
+      if (arenaMotionRaf) cancelAnimationFrame(arenaMotionRaf);
+      const step = (ts) => {
+        const fs = document.getElementById('arena-fullscreen');
+        if (!fs || fs.classList.contains('hidden')) { arenaMotionRaf = null; return; }
+        const stage = document.getElementById('fs-arena-stage');
+        const rangeX = stage ? Math.min(stage.clientWidth * 0.24, 130) : 95;
+        const rangeY = stage ? Math.min(stage.clientHeight * 0.24, 95) : 70;
+        ['left', 'right'].forEach(side => {
+          const m = fighterMotion[side];
+          const sp = document.getElementById(side === 'left' ? 'fs-left-sprite' : 'fs-right-sprite');
+          const wrap = document.getElementById(side === 'left' ? 'fs-left-wrap' : 'fs-right-wrap');
+          if (!sp) return;
+          if (ts > m.overrideUntil) {
+            if (ts > m.nextThink) {
+              m.tx = (Math.random() - 0.5) * rangeX * 2;
+              m.ty = (Math.random() - 0.5) * rangeY * 2;
+              m.tz = 0.62 + Math.random() * 0.44; // 0.62 (far/small) .. 1.06 (near/close)
+              m.nextThink = ts + 520 + Math.random() * 680; // much faster & more aggressive pacing!
+            }
+            m.ox += (m.tx - m.ox) * 0.085;
+            m.oy += (m.ty - m.oy) * 0.085;
+            m.oz += (m.tz - m.oz) * 0.065;
+            m.rot = (m.tx - m.ox) * 0.16;
+            m.scale += (m.oz - m.scale) * 0.12;
+          } else {
+            m.ox += (m.tx - m.ox) * 0.28;
+            m.oy += (m.ty - m.oy) * 0.28;
+            m.oz += (m.tz - m.oz) * 0.22;
+            m.scale += (m.tz - m.scale) * 0.22;
+          }
+          const bob = Math.sin(ts * 0.0065 + (side === 'left' ? 0 : 2.1)) * 7;
+          sp.style.transform = `translate3d(${m.ox.toFixed(1)}px, ${(m.oy + bob).toFixed(1)}px, 0) rotate(${m.rot.toFixed(1)}deg) scale(${m.scale.toFixed(2)})`;
+          sp.style.opacity = (0.72 + Math.min(1, m.scale) * 0.28).toFixed(2);
+          if (wrap) wrap.style.zIndex = String(Math.round(m.scale * 25));
+        });
+        arenaMotionRaf = requestAnimationFrame(step);
+      };
+      arenaMotionRaf = requestAnimationFrame(step);
+    }
+
+    function performFighterAction(side, tx, ty, rot, durMs, tz = 1.08) {
+      const m = fighterMotion[side];
+      m.tx = tx; m.ty = ty; m.rot = rot; m.tz = tz;
+      m.overrideUntil = performance.now() + durMs;
+    }
+
+    function spawnArenaEffect(side, text, colorCls, isBlock, elementType = 'fire', attackerSide = null, heavy = false) {
+      const fx = document.getElementById(side === 'left' ? 'fs-left-fx' : 'fs-right-fx');
+      const sp = document.getElementById(side === 'left' ? 'fs-left-sprite' : 'fs-right-sprite');
+      const pos = getSpriteCenterInStage(side);
+      if (isBlock) {
+        spawnShieldBlockVfx(pos.x, pos.y);
+        // Dodge sidestep motion on block
+        performFighterAction(side, side === 'left' ? -28 : 28, -14, side === 'left' ? -8 : 8, 280);
+      } else {
+        if (elementType === 'bolt') {
+          const fromPos = attackerSide ? getSpriteCenterInStage(attackerSide) : { x: pos.x, y: 0 };
+          spawnLightningStrike(fromPos.x, fromPos.y, pos.x, pos.y, heavy);
+        } else {
+          spawnFireExplosion(pos.x, pos.y, heavy);
+        }
+        // Recoil knockback motion
+        performFighterAction(side, side === 'left' ? -36 : 36, -10, side === 'left' ? -14 : 14, 300);
+        if (sp) {
+          sp.classList.remove('shake-now'); void sp.offsetWidth; sp.classList.add('shake-now');
+        }
+      }
+      if (fx) {
+        const pop = document.createElement('div');
+        pop.className = `dmg-popup ${colorCls}`;
+        pop.textContent = text;
+        fx.appendChild(pop);
+        setTimeout(() => pop.remove(), 980);
+      }
+    }
+
+    function setClashBanner(msg) {
+      const b = document.getElementById('fs-clash-banner');
+      if (!b) return;
+      if (!msg) { b.classList.add('hidden'); return; }
+      b.textContent = msg;
+      b.classList.remove('hidden');
+    }
+
+    function enterFullscreenArena(isPvp, roomCode, oppObj) {
+      const myCm = getActiveCloudMonster();
+      const myM = getCurrentMetrics();
+      const st = getStageObj(state.stageLevel);
+      const rkOpp = getRankMeta(oppObj ? oppObj.bot_tier : 'master');
+
+      document.getElementById('fs-round').textContent = battle.round;
+      document.getElementById('fs-pot').textContent = battle.pot;
+      document.getElementById('fs-room-lbl').textContent = isPvp && roomCode ? `Room ${roomCode}` : 'Bot Duel';
+      document.getElementById('fs-p-name').textContent = state.monsterName;
+      document.getElementById('fs-p-rank').textContent = myM.rankLabel;
+      document.getElementById('fs-p-rank').className = `text-[8px] sm:text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase shrink-0 ${myM.rankCls}`;
+
+      document.getElementById('fs-b-name').textContent = battle.oppName;
+      document.getElementById('fs-b-rank').textContent = rkOpp.label;
+      document.getElementById('fs-b-rank').className = `text-[8px] sm:text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase shrink-0 ${rkOpp.cls}`;
+
+      // Player sprite
+      const lImg = document.getElementById('fs-left-img');
+      const lFb = document.getElementById('fs-left-fallback');
+      if (myCm && myCm.gif_url) { lImg.src = myCm.gif_url; lImg.classList.remove('hidden'); lFb.classList.add('hidden'); }
+      else { lImg.classList.add('hidden'); lFb.textContent = st.icon; lFb.classList.remove('hidden'); }
+      applyCosmeticsToStage('fs', false);
+
+      // Opponent sprite
+      const rImg = document.getElementById('fs-right-img');
+      const rFb = document.getElementById('fs-right-fallback');
+      if (oppObj && oppObj.gif_url) { rImg.src = oppObj.gif_url; rImg.classList.remove('hidden'); rFb.classList.add('hidden'); }
+      else { rImg.classList.add('hidden'); rFb.textContent = '👾'; rFb.classList.remove('hidden'); }
+
+      document.getElementById('fs-log').innerHTML = '<p class="text-slate-400 text-center">Atur 4 serang & 4 bertahan (Api/Petir), lalu Kunci Strategi!</p>';
+      document.getElementById('fs-wait-status').classList.add('hidden');
+      document.getElementById('fs-lock-btn').disabled = false;
+      setClashBanner('');
       updateBattleHpUI();
       renderArenaSlots();
+      document.getElementById('arena-fullscreen').classList.remove('hidden');
+      startVfxLoop();
+      startArenaMotionLoop();
     }
 
-    function exitBattleUI() {
-      battle = null; activePvpMatch = null;
-      document.getElementById('arena-battle').classList.add('hidden');
-      const isBot = document.getElementById('mode-bot-btn').classList.contains('accent-btn');
-      document.getElementById(isBot ? 'arena-bot-lobby' : 'arena-pvp-lobby').classList.remove('hidden');
+    function exitFullscreenArena() {
+      isAnimatingRound = false;
+      battle = null;
+      activePvpMatch = null;
+      setClashBanner('');
+      const drwExit = document.getElementById('fs-controls-drawer'); if (drwExit) drwExit.classList.remove('hidden');
+      document.getElementById('arena-fullscreen').classList.add('hidden');
+      if (vfxRaf) { cancelAnimationFrame(vfxRaf); vfxRaf = null; }
+      if (arenaMotionRaf) { cancelAnimationFrame(arenaMotionRaf); arenaMotionRaf = null; }
     }
 
-    function pickBotMoves(tier) {
-      if (tier === 'boss' && playerHistoryMoves.length >= 4) {
+    function pickBotMoves(rankKey) {
+      if ((rankKey === 'mythic' || rankKey === 'glory' || rankKey === 'immortal') && playerHistoryMoves.length >= 4) {
         const recent = playerHistoryMoves.slice(-4);
         return {
-          atk: recent.map(m => m === 'fire' ? 'water' : 'fire'),
+          atk: recent.map(m => m === 'fire' ? 'bolt' : 'fire'),
           def: recent.map(m => m)
         };
       }
-      const prob = tier === 'easy' ? 0.65 : 0.5;
+      const prob = rankKey === 'master' ? 0.6 : 0.5;
       return {
-        atk: Array.from({ length: 4 }, () => Math.random() < prob ? 'fire' : 'water'),
-        def: Array.from({ length: 4 }, () => Math.random() < prob ? 'fire' : 'water')
+        atk: Array.from({ length: 4 }, () => Math.random() < prob ? 'fire' : 'bolt'),
+        def: Array.from({ length: 4 }, () => Math.random() < prob ? 'fire' : 'bolt')
       };
     }
 
-    function resolveRoundPair(aMove, bMove, roundNo, labelA, labelB) {
-      let dmgToB = 0, dmgToA = 0, hitsA = 0, hitsB = 0;
-      const lines = [`<p class="font-extrabold text-white pt-1">— Ronde ${roundNo} —</p>`];
-      for (let i = 0; i < 4; i++) {
-        const aHit = aMove.atk[i] !== bMove.def[i];
-        const bHit = bMove.atk[i] !== aMove.def[i];
-        if (aHit) { dmgToB += 10; hitsA++; }
-        if (bHit) { dmgToA += 10; hitsB++; }
-        lines.push(`<p>S${i+1}: ${labelA} ${aMove.atk[i]==='fire'?'🔥':'💧'}→${aHit?'<b class="text-emerald-400">HIT</b>':'BLOCK'} | ${labelB} ${bMove.atk[i]==='fire'?'🔥':'💧'}→${bHit?'<b class="text-rose-400">HIT</b>':'BLOCK'}</p>`);
-      }
-      if (hitsA >= 3) { dmgToB += 8; lines.push(`<p class="text-amber-300 font-bold">⚡ Overdrive ${labelA}: +8 DMG!</p>`); }
-      if (hitsB >= 3) { dmgToA += 8; lines.push(`<p class="text-amber-300 font-bold">⚡ Overdrive ${labelB}: +8 DMG!</p>`); }
-      return { dmgToB, dmgToA, lines };
+    function computeSlotDmg(atkStat, defStat) {
+      return Math.max(8, Math.round(10 + atkStat * 0.25 - defStat * 0.12));
     }
 
     function startBotBattle() {
+      const botPool = cloudMonsters.filter(m => m.is_bot);
+      const allPool = botPool.length ? botPool : cloudMonsters;
       const botId = document.getElementById('bot-select').value;
-      const bot = cloudMonsters.find(m => m.id === botId) || FALLBACK_BOT;
+      let bot = FALLBACK_BOT;
+      if (!botId || botId === 'RANDOM') {
+        bot = allPool.length ? allPool[Math.floor(Math.random() * allPool.length)] : FALLBACK_BOT;
+      } else {
+        bot = cloudMonsters.find(m => m.id === botId) || FALLBACK_BOT;
+      }
       if (selectedBet > state.coins) return showToast('Koin tidak cukup!');
       state.coins -= selectedBet; saveState(); renderHeader();
       const myM = getCurrentMetrics();
       playerHistoryMoves = [];
       battle = {
-        mode: 'bot', botTier: bot.bot_tier || 'normal', bet: selectedBet, round: 1,
+        mode: 'bot', botRank: bot.bot_tier || 'master', bet: selectedBet, round: 1,
         pot: selectedBet * 2, oppName: bot.name,
-        pMax: myM.hp, pHp: myM.hp, bMax: Number(bot.hp || 100), bHp: Number(bot.hp || 100),
-        atk: ['fire', 'water', 'fire', 'water'], def: ['water', 'fire', 'water', 'fire']
+        pMax: myM.hp, pHp: myM.hp, pAtk: myM.atk, pDef: myM.def,
+        // Equal HP for bot as requested!
+        bMax: myM.hp, bHp: myM.hp, bAtk: Number(bot.atk || 16), bDef: Number(bot.def || 10),
+        atk: ['fire', 'bolt', 'fire', 'bolt'], def: ['bolt', 'fire', 'bolt', 'fire']
       };
-      enterBattleUI(false, '');
+      enterFullscreenArena(false, '', bot);
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function animateRoundClashes(myMove, oppMove, roundNo, labelOpp) {
+      isAnimatingRound = true;
+      document.getElementById('fs-lock-btn').disabled = true;
+      const drw = document.getElementById('fs-controls-drawer'); if (drw) drw.classList.add('hidden');
+      renderArenaSlots();
+      const log = document.getElementById('fs-log');
+      const lSp = document.getElementById('fs-left-sprite');
+      const rSp = document.getElementById('fs-right-sprite');
+      const pDmgPerHit = computeSlotDmg(battle.pAtk, battle.bDef);
+      const bDmgPerHit = computeSlotDmg(battle.bAtk, battle.pDef);
+      let myHits = 0, oppHits = 0;
+
+      const lines = [`<p class="font-extrabold text-white">— Ronde ${roundNo} —</p>`];
+      for (let i = 0; i < 4; i++) {
+        const myEl = myMove.atk[i] === 'fire' ? '🔥 Api' : '⚡ Petir';
+        const opEl = oppMove.atk[i] === 'fire' ? '🔥 Api' : '⚡ Petir';
+        setClashBanner(`Slot ${i+1}: Kamu ${myEl} vs ${labelOpp} ${opEl}`);
+
+        // Aggressive 3D attack choreography (charge, leap-slam, diagonal swoop, back-step)
+        const dashX = Math.min(window.innerWidth * 0.36, 175);
+        const arcY = [-75, 22, -48, 35][i % 4];
+        const aType = myMove.atk[i];
+        performFighterAction('left', dashX, arcY, (i % 2 === 0 ? 18 : -10), 260, 1.15);
+        await sleep(160);
+        const aHit = aType !== oppMove.def[i];
+        if (aHit) {
+          battle.bHp = Math.max(0, battle.bHp - pDmgPerHit);
+          myHits++;
+          playSfx(aType === 'bolt' ? 780 : 170, 'sawtooth', 0.16);
+          spawnArenaEffect('right', `-${pDmgPerHit}`, aType === 'bolt' ? 'text-sky-300' : 'text-orange-300', false, aType, 'left', false);
+          performFighterAction('right', 55, (Math.random() - 0.5) * 60, 22, 240, 0.64);
+        } else {
+          playSfx(280, 'sine', 0.12);
+          spawnArenaEffect('right', 'BLOCK!', 'text-amber-300', true, aType, 'left', false);
+          performFighterAction('right', 42, -32, -12, 220, 0.78);
+        }
+        updateBattleHpUI();
+        await sleep(260);
+
+        const bType = oppMove.atk[i];
+        const oppArcY = [28, -72, 18, -56][i % 4];
+        performFighterAction('right', -dashX, oppArcY, (i % 2 === 0 ? -18 : 10), 260, 1.15);
+        await sleep(160);
+        const bHit = bType !== myMove.def[i];
+        if (bHit) {
+          battle.pHp = Math.max(0, battle.pHp - bDmgPerHit);
+          oppHits++;
+          playSfx(bType === 'bolt' ? 700 : 140, 'sawtooth', 0.18);
+          spawnArenaEffect('left', `-${bDmgPerHit}`, bType === 'bolt' ? 'text-sky-300' : 'text-rose-400', false, bType, 'right', false);
+          performFighterAction('left', -55, (Math.random() - 0.5) * 60, -22, 240, 0.64);
+        } else {
+          playSfx(320, 'sine', 0.12);
+          spawnArenaEffect('left', 'BLOCK!', 'text-sky-300', true, bType, 'right', false);
+          performFighterAction('left', -42, -32, 12, 220, 0.78);
+        }
+        updateBattleHpUI();
+        lines.push(`<p>S${i+1}: Kamu ${aHit?`<b class="text-emerald-400">${myEl} -${pDmgPerHit}</b>`:'BLOCK'} | ${escapeHtml(labelOpp)} ${bHit?`<b class="text-rose-400">${opEl} -${bDmgPerHit}</b>`:'BLOCK'}</p>`);
+        await sleep(260);
+      }
+
+      if (myHits >= 3) {
+        battle.bHp = Math.max(0, battle.bHp - 10);
+        setClashBanner('💥 OVERDRIVE KAMU! +10 DMG!');
+        spawnArenaEffect('right', 'OVERDRIVE -10!', 'text-amber-300', false, myMove.atk[3], 'left', true);
+        updateBattleHpUI();
+        lines.push('<p class="text-amber-300 font-bold">💥 Overdrive Kamu: +10 DMG!</p>');
+        await sleep(720);
+      }
+      if (oppHits >= 3) {
+        battle.pHp = Math.max(0, battle.pHp - 10);
+        setClashBanner(`💥 OVERDRIVE ${labelOpp.toUpperCase()}! -10 HP!`);
+        spawnArenaEffect('left', 'OVERDRIVE -10!', 'text-rose-400', false, oppMove.atk[3], 'right', true);
+        updateBattleHpUI();
+        lines.push(`<p class="text-rose-300 font-bold">💥 Overdrive ${escapeHtml(labelOpp)}: +10 DMG!</p>`);
+        await sleep(720);
+      }
+
+      log.innerHTML = lines.join('') + log.innerHTML;
+      setClashBanner('');
+      isAnimatingRound = false;
+      document.getElementById('fs-lock-btn').disabled = false;
+      if (drw) drw.classList.remove('hidden');
+      renderArenaSlots();
     }
 
     async function lockBattleMove() {
-      if (!battle) return;
+      if (!battle || isAnimatingRound) return;
       if (battle.mode === 'bot') {
-        const botMove = pickBotMoves(battle.botTier);
+        const botMove = pickBotMoves(battle.botRank);
         playerHistoryMoves.push(...battle.def);
-        const res = resolveRoundPair({ atk: battle.atk, def: battle.def }, botMove, battle.round, 'Kamu', battle.oppName);
-        battle.bHp = Math.max(0, battle.bHp - res.dmgToB);
-        battle.pHp = Math.max(0, battle.pHp - res.dmgToA);
-        updateBattleHpUI();
-        const log = document.getElementById('battle-log');
-        log.innerHTML = res.lines.join('') + log.innerHTML;
-        playSfx(res.dmgToB >= res.dmgToA ? 580 : 300);
+        await animateRoundClashes({ atk: battle.atk, def: battle.def }, botMove, battle.round, battle.oppName);
 
         if (battle.bHp <= 0 || battle.pHp <= 0 || battle.round >= 5) {
           if (battle.pHp > battle.bHp) {
-            const prize = battle.pot + 20;
+            const prize = battle.pot + 25;
             state.coins += prize; state.exp += 35; state.wins += 1;
+            setClashBanner(`🏆 MENANG! +${prize} 🪙`);
             showToast(`MENANG! +${prize} 🪙 & +35 EXP`);
-            if (window.confetti) confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
+            if (window.confetti) confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 } });
           } else if (battle.pHp === battle.bHp) {
             state.coins += battle.bet; state.exp += 15;
+            setClashBanner('🤝 SERI! Taruhan kembali');
             showToast('SERI! Taruhan kembali.');
           } else {
             state.exp += 10; state.losses += 1;
+            setClashBanner('💀 KALAH! +10 EXP');
             showToast('Kalah! +10 EXP latihan.');
           }
           saveState(); checkEvolution(); renderAll();
-          setTimeout(exitBattleUI, 1400);
+          await sleep(1600);
+          exitFullscreenArena();
           return;
         }
         battle.round += 1;
-        document.getElementById('battle-round').textContent = battle.round;
+        document.getElementById('fs-round').textContent = battle.round;
       } else if (battle.mode === 'pvp' && db && activePvpMatch) {
         const isHost = activePvpMatch.host_key === state.playerKey;
         const field = isHost ? 'host_move' : 'guest_move';
-        document.getElementById('battle-lock-btn').disabled = true;
-        document.getElementById('battle-wait-status').classList.remove('hidden');
+        document.getElementById('fs-lock-btn').disabled = true;
+        document.getElementById('fs-wait-status').classList.remove('hidden');
         const myMove = { atk: [...battle.atk], def: [...battle.def] };
         const { data: fresh } = await db.from('matches').update({ [field]: myMove, updated_at: new Date().toISOString() }).eq('id', activePvpMatch.id).select().single();
         if (fresh) handlePvpUpdate(fresh);
@@ -1426,9 +2632,19 @@
       activePvpMatch = row;
       const isHost = row.host_key === state.playerKey;
       if (row.host_move && row.guest_move && isHost && row.status === 'active') {
-        const res = resolveRoundPair(row.host_move, row.guest_move, row.current_round, row.host_key, row.guest_key);
-        const newHostHp = Math.max(0, row.host_hp - res.dmgToA);
-        const newGuestHp = Math.max(0, row.guest_hp - res.dmgToB);
+        let dmgToB = 0, dmgToA = 0, hitsA = 0, hitsB = 0;
+        const lines = [`<p class="font-extrabold text-white">— Ronde ${row.current_round} —</p>`];
+        for (let i = 0; i < 4; i++) {
+          const aHit = row.host_move.atk[i] !== row.guest_move.def[i];
+          const bHit = row.guest_move.atk[i] !== row.host_move.def[i];
+          if (aHit) { dmgToB += 12; hitsA++; }
+          if (bHit) { dmgToA += 12; hitsB++; }
+          lines.push(`<p>S${i+1}: ${escapeHtml(row.host_key)} ${aHit?'HIT':'BLOCK'} | ${escapeHtml(row.guest_key)} ${bHit?'HIT':'BLOCK'}</p>`);
+        }
+        if (hitsA >= 3) dmgToB += 10;
+        if (hitsB >= 3) dmgToA += 10;
+        const newHostHp = Math.max(0, row.host_hp - dmgToA);
+        const newGuestHp = Math.max(0, row.guest_hp - dmgToB);
         const ended = newHostHp <= 0 || newGuestHp <= 0 || row.current_round >= 5;
         let winner = null;
         if (ended) winner = newHostHp > newGuestHp ? row.host_key : (newGuestHp > newHostHp ? row.guest_key : 'DRAW');
@@ -1438,7 +2654,7 @@
           current_round: ended ? row.current_round : row.current_round + 1,
           status: ended ? 'finished' : 'active',
           winner_key: winner,
-          last_log: res.lines,
+          last_log: lines,
           updated_at: new Date().toISOString()
         }).eq('id', row.id);
         return;
@@ -1448,29 +2664,29 @@
         battle.pHp = isHost ? row.host_hp : row.guest_hp;
         battle.bHp = isHost ? row.guest_hp : row.host_hp;
         battle.oppName = isHost ? (row.guest_key || 'Menunggu...') : row.host_key;
-        document.getElementById('battle-round').textContent = battle.round;
-        document.getElementById('battle-b-name').textContent = battle.oppName;
+        document.getElementById('fs-round').textContent = battle.round;
+        document.getElementById('fs-b-name').textContent = battle.oppName;
         updateBattleHpUI();
         if (Array.isArray(row.last_log) && row.last_log.length) {
-          document.getElementById('battle-log').innerHTML = row.last_log.join('') + document.getElementById('battle-log').innerHTML;
+          document.getElementById('fs-log').innerHTML = row.last_log.join('') + document.getElementById('fs-log').innerHTML;
         }
         const myLocked = isHost ? row.host_move : row.guest_move;
-        document.getElementById('battle-lock-btn').disabled = Boolean(myLocked);
-        document.getElementById('battle-wait-status').classList.toggle('hidden', !myLocked);
+        document.getElementById('fs-lock-btn').disabled = Boolean(myLocked);
+        document.getElementById('fs-wait-status').classList.toggle('hidden', !myLocked);
 
         if (row.status === 'finished') {
           if (row.winner_key === state.playerKey) {
             state.coins += row.bet_coins * 2; state.wins += 1; state.exp += 40;
-            showToast(`MENANG PVP! +${row.bet_coins * 2} 🪙`);
+            setClashBanner(`🏆 MENANG PVP! +${row.bet_coins * 2} 🪙`);
           } else if (row.winner_key === 'DRAW') {
             state.coins += row.bet_coins; state.exp += 15;
-            showToast('PVP SERI! Taruhan kembali.');
+            setClashBanner('🤝 PVP SERI!');
           } else {
             state.losses += 1; state.exp += 10;
-            showToast('Kalah PVP! +10 EXP.');
+            setClashBanner('💀 KALAH PVP!');
           }
           saveState(); checkEvolution(); renderAll();
-          setTimeout(exitBattleUI, 1600);
+          setTimeout(exitFullscreenArena, 1700);
         }
       }
     }
@@ -1488,8 +2704,8 @@
       }]).select().single();
       if (error) { state.coins += bet; saveState(); renderHeader(); return showToast('Gagal buat room: ' + error.message); }
       activePvpMatch = data;
-      battle = { mode: 'pvp', round: 1, pot: bet * 2, oppName: 'Menunggu...', pMax: myM.hp, pHp: myM.hp, bMax: 100, bHp: 100, atk: ['fire','water','fire','water'], def: ['water','fire','water','fire'] };
-      enterBattleUI(true, code);
+      battle = { mode: 'pvp', round: 1, pot: bet * 2, oppName: 'Menunggu...', pMax: myM.hp, pHp: myM.hp, bMax: 100, bHp: 100, atk: ['fire','bolt','fire','bolt'], def: ['bolt','fire','bolt','fire'] };
+      enterFullscreenArena(true, code, null);
       showToast(`Room ${code} dibuat! Tunggu lawan masuk.`);
     }
 
@@ -1506,11 +2722,11 @@
       const { data: updated } = await db.from('matches').update({ guest_key: state.playerKey, guest_hp: myM.hp, status: 'active', updated_at: new Date().toISOString() }).eq('id', room.id).select().single();
       if (!updated) return showToast('Gagal masuk room.');
       activePvpMatch = updated;
-      battle = { mode: 'pvp', round: updated.current_round, pot: updated.bet_coins * 2, oppName: updated.host_key, pMax: myM.hp, pHp: myM.hp, bMax: updated.host_hp, bHp: updated.host_hp, atk: ['fire','water','fire','water'], def: ['water','fire','water','fire'] };
-      enterBattleUI(true, code);
+      battle = { mode: 'pvp', round: updated.current_round, pot: updated.bet_coins * 2, oppName: updated.host_key, pMax: myM.hp, pHp: myM.hp, bMax: updated.host_hp, bHp: updated.host_hp, atk: ['fire','bolt','fire','bolt'], def: ['bolt','fire','bolt','fire'] };
+      enterFullscreenArena(true, code, null);
     }
 
-    // ---- Auto Monster Name Generator (Keren, Lucu & Unik) ----
+    // ---- Auto Monster Name Generator ----
     const AUTO_MONSTER_NAMES = [
       'Kurox', 'Mochi Volt', 'Nyxor', 'Pufftail', 'Vexar', 'Zoroq', 'Boba Fang',
       'Drakonix', 'Pikaru', 'Kaelen', 'Glimp', 'Rexus', 'Toriko', 'Ashborn',
@@ -1522,11 +2738,8 @@
     function generateCoolMonsterName() {
       const used = new Set(cloudMonsters.map(m => String(m.name || '').toLowerCase()));
       const available = AUTO_MONSTER_NAMES.filter(n => !used.has(n.toLowerCase()));
-      if (available.length) {
-        return available[Math.floor(Math.random() * available.length)];
-      }
-      const base = AUTO_MONSTER_NAMES[Math.floor(Math.random() * AUTO_MONSTER_NAMES.length)];
-      return `${base} #${Math.floor(10 + Math.random() * 89)}`;
+      if (available.length) return available[Math.floor(Math.random() * available.length)];
+      return `${AUTO_MONSTER_NAMES[Math.floor(Math.random() * AUTO_MONSTER_NAMES.length)]} #${Math.floor(10 + Math.random() * 89)}`;
     }
 
     // ---- Uploads (Admin) ----
@@ -1535,6 +2748,8 @@
       const file = document.getElementById('up-m-file').files[0];
       if (!file) return showToast('Pilih file GIF/PNG/WebP dulu ya.');
       const name = generateCoolMonsterName();
+      const assignedRank = rollMonsterRank(cloudMonsters.length + 1);
+      const rkMeta = getRankMeta(assignedRank);
       const btn = document.getElementById('up-m-btn'); btn.disabled = true; btn.textContent = '⏳ Mengunggah...';
       const ext = (file.name.split('.').pop() || 'gif').toLowerCase();
       const path = `monsters/${Date.now()}_${Math.random().toString(36).slice(2,6)}.${ext}`;
@@ -1547,7 +2762,7 @@
         hp: parseInt(document.getElementById('up-m-hp').value || '100', 10),
         atk: parseInt(document.getElementById('up-m-atk').value || '18', 10),
         def: parseInt(document.getElementById('up-m-def').value || '12', 10),
-        bot_tier: 'normal',
+        bot_tier: assignedRank,
         is_bot: document.getElementById('up-m-isbot').checked,
         is_flying: document.getElementById('up-m-isfly').checked,
         gif_url: gifUrl
@@ -1555,8 +2770,9 @@
       btn.disabled = false; btn.textContent = '🚀 Upload Monster';
       if (error) return showToast('Gagal simpan DB: ' + error.message);
       document.getElementById('up-m-file').value = '';
-      if (!state.activeMonsterId && row) { state.activeMonsterId = row.id; state.monsterName = row.name; state.element = 'unique'; saveState(); }
-      showToast(`"${name}" otomatis dibuat & aktif!`);
+      if (!state.activeMonsterId && row) { state.activeMonsterId = row.id; state.monsterName = row.name; saveState(); }
+      showToast(`"${name}" [${rkMeta.label.toUpperCase()}] berhasil diupload!`);
+      if (window.confetti && assignedRank !== 'master') confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       await loadCloudData();
     }
 
@@ -1620,13 +2836,17 @@
       const inp = document.getElementById('lock-pin-input');
       if (inp.value.trim() === state.pin || inp.value.trim() === '0000') {
         document.getElementById('lock-screen').classList.add('hidden'); inp.value = ''; playSfx(520);
+        try { sessionStorage.setItem('apex_unlocked', '1'); localStorage.setItem('apex_unlocked_ts', String(Date.now())); } catch (e) {}
       } else {
         document.getElementById('lock-hint').innerHTML = '<span class="text-rose-400 font-bold">PIN salah, coba lagi.</span>';
         inp.value = '';
       }
     });
     document.getElementById('lock-pin-input').addEventListener('input', (e) => { if (e.target.value.length === 4) document.getElementById('unlock-btn').click(); });
-    document.getElementById('lock-now-btn').addEventListener('click', () => document.getElementById('lock-screen').classList.remove('hidden'));
+    document.getElementById('lock-now-btn').addEventListener('click', () => {
+      try { sessionStorage.removeItem('apex_unlocked'); localStorage.removeItem('apex_unlocked_ts'); } catch (e) {}
+      document.getElementById('lock-screen').classList.remove('hidden');
+    });
     document.getElementById('open-pin-btn').addEventListener('click', () => {
       document.getElementById('new-pin-input').value = '';
       document.getElementById('new-admin-pin-input').value = '';
@@ -1652,6 +2872,10 @@
       saveState(); renderHeader();
       showToast(state.notif ? 'Notifikasi Duel AKTIF' : 'Notifikasi Duel DIMATIKAN');
     });
+    document.getElementById('toggle-fish-btn').addEventListener('click', () => {
+      state.fishOn = !state.fishOn;
+      saveState(); rebuildFishLayer(); renderAdminLists();
+    });
     document.getElementById('challenge-dismiss-btn').addEventListener('click', () => document.getElementById('challenge-banner').classList.add('hidden'));
     document.getElementById('challenge-join-btn').addEventListener('click', () => {
       document.getElementById('challenge-banner').classList.add('hidden');
@@ -1662,8 +2886,7 @@
       document.getElementById('admin-pin-modal').classList.remove('hidden');
     });
     document.getElementById('admin-pin-verify-btn').addEventListener('click', () => {
-      const val = document.getElementById('admin-pin-verify-input').value.trim();
-      if (val === state.adminPin) {
+      if (document.getElementById('admin-pin-verify-input').value.trim() === state.adminPin) {
         adminUnlocked = true;
         document.getElementById('admin-pin-modal').classList.add('hidden');
         document.getElementById('admin-locked-card').classList.add('hidden');
@@ -1747,8 +2970,8 @@
     document.getElementById('arena-start-bot-btn').addEventListener('click', startBotBattle);
     document.getElementById('pvp-create-btn').addEventListener('click', createPvpRoom);
     document.getElementById('pvp-join-btn').addEventListener('click', () => joinPvpRoom());
-    document.getElementById('battle-lock-btn').addEventListener('click', lockBattleMove);
-    document.getElementById('battle-leave-btn').addEventListener('click', exitBattleUI);
+    document.getElementById('fs-lock-btn').addEventListener('click', lockBattleMove);
+    document.getElementById('fs-exit-btn').addEventListener('click', exitFullscreenArena);
     document.getElementById('reflex-start-btn').addEventListener('click', startReflexGame);
 
     document.body.addEventListener('click', async (e) => {
@@ -1774,13 +2997,13 @@
         state.coins -= it.price;
         if (!state.ownedItems.includes(it.id)) state.ownedItems.push(it.id);
         state.equipped[it.category] = it.id;
-        saveState(); playSfx(660); showToast(`${it.name} dibeli & dipasang!`); renderAll(); return;
+        saveState(); playSfx(660); showToast(`${it.name} (+${it.hpBonus} HP) dibeli & dipasang!`); renderAll(); return;
       }
       const eqBtn = e.target.closest('[data-equip]');
       if (eqBtn) {
         const it = getAllShopItems().find(x => x.id === eqBtn.dataset.equip);
         if (!it) return;
-        state.equipped[it.category] = it.id; saveState(); playSfx(520); showToast(`${it.name} dipasang!`); renderAll(); return;
+        state.equipped[it.category] = it.id; saveState(); playSfx(520); showToast(`${it.name} (+${it.hpBonus} HP, +${it.atkBonus} ATK) dipasang!`); renderAll(); return;
       }
       const uneqBtn = e.target.closest('[data-unequip]');
       if (uneqBtn) { state.equipped[uneqBtn.dataset.unequip] = null; saveState(); playSfx(320); showToast('Item dilepas.'); renderAll(); return; }
@@ -1798,19 +3021,28 @@
         return;
       }
       const slotBtn = e.target.closest('[data-slot-type]');
-      if (slotBtn && battle) {
+      if (slotBtn && battle && !isAnimatingRound) {
         const t = slotBtn.dataset.slotType, i = parseInt(slotBtn.dataset.slotIdx, 10);
-        battle[t][i] = battle[t][i] === 'fire' ? 'water' : 'fire';
-        playSfx(battle[t][i] === 'fire' ? 390 : 490); renderArenaSlots(); return;
+        battle[t][i] = battle[t][i] === 'fire' ? 'bolt' : 'fire';
+        playSfx(battle[t][i] === 'fire' ? 390 : 540); renderArenaSlots(); return;
       }
       const qJoin = e.target.closest('[data-quick-join]');
       if (qJoin) { joinPvpRoom(qJoin.dataset.quickJoin); return; }
 
-      // Admin Monster Actions
+      const pickDuel = e.target.closest('[data-pick-duel-hero]');
+      if (pickDuel) {
+        const id = pickDuel.dataset.pickDuelHero;
+        const m = cloudMonsters.find(x => x.id === id);
+        if (m) {
+          state.activeMonsterId = m.id; state.monsterName = m.name;
+          saveState(); renderAll(); showToast(`Hero duel dipilih: ${m.name}!`);
+        }
+        return;
+      }
       const setHero = e.target.closest('[data-set-hero]');
       if (setHero) {
         const m = cloudMonsters.find(x => x.id === setHero.dataset.setHero);
-        if (m) { state.activeMonsterId = m.id; state.monsterName = m.name; state.element = m.element; saveState(); renderAll(); showToast(`${m.name} jadi monster utama!`); }
+        if (m) { state.activeMonsterId = m.id; state.monsterName = m.name; saveState(); renderAll(); showToast(`${m.name} jadi monster utama!`); }
         return;
       }
       const tgFly = e.target.closest('[data-toggle-fly]');
@@ -1840,6 +3072,14 @@
     // Init Theme & Mode
     const initialTheme = PARAM_THEME ? (PARAM_THEME === 'navy' ? '' : `theme-${PARAM_THEME}`) : (state.theme || '');
     applyTheme(initialTheme);
+    // Keep unlocked across mobile screen rotation / fullscreen redraws
+    try {
+      const sUnlock = sessionStorage.getItem('apex_unlocked') === '1';
+      const lTs = Number(localStorage.getItem('apex_unlocked_ts') || 0);
+      if (sUnlock || (lTs && (Date.now() - lTs) < 12 * 60 * 60 * 1000)) {
+        document.getElementById('lock-screen').classList.add('hidden');
+      }
+    } catch (e) {}
     if (IS_ARENA_ONLY) {
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('arena-mode-badge').classList.remove('hidden');
@@ -1848,7 +3088,540 @@
       document.getElementById('main-nav').classList.add('hidden');
       switchTab('arena');
     }
+
+    // ---- RADIO STREAMING PLAYER (Background / Screen-Off via Media Session API) ----
+    const RADIO_STATIONS = [
+      { name: 'Nightride FM • Synthwave', url: 'https://stream.nightride.fm/nightride.mp3' },
+      { name: 'SomaFM Groove Salad • Chill', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
+      { name: 'SomaFM Space Station • Sci-Fi', url: 'https://ice1.somafm.com/spacestation-128-mp3' },
+      { name: 'SomaFM DEF CON • Cyberpunk', url: 'https://ice1.somafm.com/defcon-128-mp3' },
+      { name: 'SomaFM Metal Detector • Rock', url: 'https://ice1.somafm.com/metal-128-mp3' },
+      { name: 'SomaFM Suburbs of Goa • World', url: 'https://ice2.somafm.com/suburbsofgoa-128-mp3' }
+    ];
+    let radioIdx = 0;
+    let customRadioUrl = '';
+    try { customRadioUrl = localStorage.getItem('apex_custom_radio') || ''; } catch (e) {}
+    const radioAudio = document.getElementById('radio-audio');
+
+    function updateMediaSession(title) {
+      if (!('mediaSession' in navigator)) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: title || 'APEX HUB Radio',
+          artist: 'Live Stream • APEX HUB',
+          album: 'Arena Radio'
+        });
+        navigator.mediaSession.setActionHandler('play', () => playRadio());
+        navigator.mediaSession.setActionHandler('pause', () => pauseRadio());
+        navigator.mediaSession.setActionHandler('previoustrack', () => stepRadio(-1));
+        navigator.mediaSession.setActionHandler('nexttrack', () => stepRadio(1));
+      } catch (e) {}
+    }
+
+    function setRadioUI(playing, statusText) {
+      const playBtn = document.getElementById('radio-play-btn');
+      const eq = document.getElementById('radio-eq');
+      const dot = document.getElementById('radio-live-dot');
+      const st = document.getElementById('radio-status-lbl');
+      if (playBtn) playBtn.textContent = playing ? '⏸' : '▶';
+      if (eq) eq.classList.toggle('eq-paused', !playing);
+      if (dot) dot.classList.toggle('hidden', !playing);
+      if (st && statusText) st.textContent = statusText;
+    }
+
+    function loadRadioStation(idx, urlOverride = null) {
+      const stObj = RADIO_STATIONS[idx] || RADIO_STATIONS[0];
+      const url = urlOverride || stObj.url;
+      const title = urlOverride ? 'Custom Radio Stream' : stObj.name;
+      radioAudio.src = url;
+      document.getElementById('radio-station-title').textContent = title;
+      const sel = document.getElementById('radio-select');
+      if (sel && !urlOverride) sel.value = String(idx);
+      updateMediaSession(title);
+    }
+
+    async function playRadio() {
+      if (!radioAudio.src) loadRadioStation(radioIdx);
+      setRadioUI(false, 'Menghubungkan stream...');
+      try {
+        await radioAudio.play();
+        setRadioUI(true, 'LIVE • Tetap nyala saat layar mati');
+        if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+      } catch (e) {
+        setRadioUI(false, 'Gagal memutar — coba stasiun lain atau URL HTTPS');
+        showToast('Stream tidak merespons, coba ganti stasiun.');
+      }
+    }
+
+    function pauseRadio() {
+      radioAudio.pause();
+      setRadioUI(false, 'Dijeda');
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+    }
+
+    function stepRadio(dir) {
+      radioIdx = (radioIdx + dir + RADIO_STATIONS.length) % RADIO_STATIONS.length;
+      loadRadioStation(radioIdx);
+      playRadio();
+    }
+
+    function initRadioPlayer() {
+      const sel = document.getElementById('radio-select');
+      if (sel) {
+        sel.innerHTML = RADIO_STATIONS.map((s, i) => `<option value="${i}">${escapeHtml(s.name)}</option>`).join('');
+        sel.addEventListener('change', () => { radioIdx = parseInt(sel.value, 10) || 0; loadRadioStation(radioIdx); playRadio(); });
+      }
+      if (customRadioUrl) document.getElementById('radio-custom-url').value = customRadioUrl;
+      radioAudio.volume = 0.7;
+      radioAudio.addEventListener('playing', () => setRadioUI(true, 'LIVE • Tetap nyala saat layar mati'));
+      radioAudio.addEventListener('waiting', () => setRadioUI(true, 'Buffering...'));
+      radioAudio.addEventListener('error', () => setRadioUI(false, 'Stream offline / diblokir browser'));
+      document.getElementById('radio-toggle-btn').addEventListener('click', () => {
+        document.getElementById('radio-drawer').classList.toggle('hidden');
+      });
+      document.getElementById('radio-close-btn').addEventListener('click', () => {
+        document.getElementById('radio-drawer').classList.add('hidden');
+      });
+      document.getElementById('radio-play-btn').addEventListener('click', () => {
+        if (radioAudio.paused) playRadio(); else pauseRadio();
+      });
+      document.getElementById('radio-prev-btn').addEventListener('click', () => stepRadio(-1));
+      document.getElementById('radio-next-btn').addEventListener('click', () => stepRadio(1));
+      document.getElementById('radio-vol').addEventListener('input', e => { radioAudio.volume = parseFloat(e.target.value); });
+      document.getElementById('radio-custom-save').addEventListener('click', () => {
+        const u = document.getElementById('radio-custom-url').value.trim();
+        if (!u || !u.startsWith('https://')) return showToast('Masukkan URL stream https:// yang valid!');
+        customRadioUrl = u;
+        try { localStorage.setItem('apex_custom_radio', u); } catch (e) {}
+        loadRadioStation(0, u);
+        playRadio();
+      });
+    }
+
+    initFantasyMotes();
+
+    // ---- MENU DRAWER & LIVE STREAMING PLAYER (YouTube / HLS .m3u8 / MP4) ----
+    let hlsInstance = null;
+    const DEFAULT_STREAMS = [];
+    let savedStreams = [];
+    try {
+      const raw = localStorage.getItem('apex_saved_streams');
+      if (raw) {
+        savedStreams = JSON.parse(raw).filter(s => s && s.url && !/youtube\.com|youtu\.be/i.test(s.url));
+        localStorage.setItem('apex_saved_streams', JSON.stringify(savedStreams));
+      }
+    } catch (e) {}
+
+    let hlsRetryCount = 0;
+
+    function stopStreamPlayer() {
+      if (hlsInstance) { try { hlsInstance.destroy(); } catch (e) {} hlsInstance = null; }
+      const v = document.getElementById('stream-video');
+      if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.classList.add('hidden'); }
+    }
+
+    function playStreamUrl(url, label = '') {
+      if (!url || !url.startsWith('https://')) {
+        showToast('Masukkan URL streaming https:// yang valid!');
+        return;
+      }
+      if (/youtube\.com|youtu\.be/i.test(url)) {
+        showToast('Link YouTube tidak didukung — gunakan link .m3u8 atau .mp4.');
+        return;
+      }
+      stopStreamPlayer();
+      hlsRetryCount = 0;
+      const v = document.getElementById('stream-video');
+      const ph = document.getElementById('stream-placeholder');
+      const st = document.getElementById('stream-status-lbl');
+      ph.classList.add('hidden');
+      try {
+        sessionStorage.setItem('apex_stream_open', '1');
+        sessionStorage.setItem('apex_stream_url', url);
+        sessionStorage.setItem('apex_stream_name', label || 'Live Stream');
+      } catch (e) {}
+
+      if (url.toLowerCase().includes('.m3u8')) {
+        v.classList.remove('hidden');
+        if (window.Hls && Hls.isSupported()) {
+          hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, fragLoadingMaxRetry: 2, manifestLoadingMaxRetry: 2 });
+          hlsInstance.loadSource(url);
+          hlsInstance.attachMedia(v);
+          hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+            st.textContent = `LIVE: ${label || 'Stream'}`;
+            v.play().catch(() => {});
+          });
+          hlsInstance.on(Hls.Events.ERROR, (ev, data) => {
+            if (!data || !data.fatal) return;
+            if (hlsRetryCount < 2) {
+              hlsRetryCount++;
+              st.textContent = `Koneksi putus — mencoba ulang (${hlsRetryCount}/2)...`;
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hlsInstance.startLoad();
+              else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
+            } else {
+              st.textContent = `${label || 'Channel'} gagal/diblokir setelah dicoba ulang.`;
+              if (document.getElementById('iptv-autoskip-chk')?.checked && iptvFiltered.length > 0) {
+                skipToNextIptvChannel(url);
+              }
+            }
+          });
+          st.textContent = `Menghubungkan HLS Live: ${label || url}`;
+        } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+          v.src = url; v.play().catch(() => {});
+          st.textContent = `Memutar HLS: ${label || url}`;
+        } else {
+          st.textContent = 'Browser tidak mendukung HLS .m3u8 ini.';
+        }
+        return;
+      }
+      v.src = url;
+      v.classList.remove('hidden');
+      v.play().catch(() => {});
+      st.textContent = `Memutar Video: ${label || url}`;
+    }
+
+    function renderSavedStreams() {
+      const box = document.getElementById('stream-fav-list');
+      if (!box) return;
+      box.innerHTML = savedStreams.length
+        ? savedStreams.map((s, i) => `
+          <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-white/10 rounded-xl px-2.5 py-2">
+            <button type="button" data-play-stream="${i}" class="text-left min-w-0 flex-1">
+              <p class="text-[11px] font-bold text-white truncate">${escapeHtml(s.name)}</p>
+              <p class="text-[9px] text-sky-300 truncate">${escapeHtml(s.url)}</p>
+            </button>
+            <button type="button" data-del-stream="${i}" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-[9px] font-bold shrink-0">Hapus</button>
+          </div>`).join('')
+        : '<p class="text-[10px] text-slate-500 text-center py-2">Belum ada channel tersimpan.</p>';
+    }
+
+    function initMenuAndStreaming() {
+      const drawer = document.getElementById('menu-drawer');
+      const openBtn = document.getElementById('open-menu-btn');
+      const closeBtn = document.getElementById('close-menu-btn');
+      if (openBtn) openBtn.addEventListener('click', () => drawer.classList.remove('hidden'));
+      if (closeBtn) closeBtn.addEventListener('click', () => drawer.classList.add('hidden'));
+      if (drawer) drawer.addEventListener('click', e => { if (e.target === drawer) drawer.classList.add('hidden'); });
+      try {
+        if (sessionStorage.getItem('apex_stream_open') === '1') {
+          renderSavedStreams();
+          document.getElementById('stream-modal').classList.remove('hidden');
+          const lastUrl = sessionStorage.getItem('apex_stream_url');
+          const lastName = sessionStorage.getItem('apex_stream_name') || 'Live Stream';
+          if (lastUrl) {
+            document.getElementById('stream-url-input').value = lastUrl;
+            document.getElementById('stream-name-input').value = lastName;
+            playStreamUrl(lastUrl, lastName);
+          }
+        }
+      } catch (e) {}
+
+      document.querySelectorAll('[data-menu-go]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          drawer.classList.add('hidden');
+          switchTab(btn.dataset.menuGo);
+        });
+      });
+
+      const openStream = () => {
+        drawer.classList.add('hidden');
+        renderSavedStreams();
+        document.getElementById('stream-modal').classList.remove('hidden');
+        try { sessionStorage.setItem('apex_stream_open', '1'); } catch (e) {}
+      };
+      document.getElementById('menu-stream-btn').addEventListener('click', openStream);
+      document.getElementById('stream-header-btn').addEventListener('click', openStream);
+      document.getElementById('menu-radio-btn').addEventListener('click', () => {
+        drawer.classList.add('hidden');
+        document.getElementById('radio-drawer').classList.remove('hidden');
+      });
+      const menuFishBtn = document.getElementById('menu-fish-btn');
+      if (menuFishBtn) menuFishBtn.addEventListener('click', () => {
+        state.fishOn = !state.fishOn;
+        saveState(); rebuildFishLayer(); renderAdminLists();
+        showToast(state.fishOn ? 'Animasi ikan AKTIF' : 'Animasi ikan DIMATIKAN');
+      });
+
+      // Auto-resume playback immediately when rotating phone to landscape (unless user intentionally paused)
+      let rotateWindowUntil = 0;
+      let userPausedStream = false;
+      const vStreamEl = document.getElementById('stream-video');
+      const markRotating = () => { rotateWindowUntil = Date.now() + 1800; };
+      const forceResumeStream = () => {
+        if (!vStreamEl || vStreamEl.classList.contains('hidden') || userPausedStream) return;
+        if (!sessionStorage.getItem('apex_stream_url')) return;
+        if (vStreamEl.paused) {
+          vStreamEl.play().catch(() => {});
+        }
+      };
+      if (vStreamEl) {
+        vStreamEl.addEventListener('play', () => { userPausedStream = false; });
+        vStreamEl.addEventListener('pause', () => {
+          if (Date.now() < rotateWindowUntil || document.fullscreenElement) {
+            setTimeout(forceResumeStream, 60);
+            setTimeout(forceResumeStream, 260);
+          } else {
+            userPausedStream = true;
+          }
+        });
+      }
+      const onRotateResume = () => {
+        markRotating();
+        forceResumeStream();
+        setTimeout(forceResumeStream, 120);
+        setTimeout(forceResumeStream, 450);
+      };
+      window.addEventListener('orientationchange', onRotateResume);
+      window.addEventListener('resize', onRotateResume);
+      document.addEventListener('fullscreenchange', () => {
+        markRotating();
+        setTimeout(forceResumeStream, 100);
+        setTimeout(forceResumeStream, 350);
+      });
+
+      document.getElementById('stream-close-btn').addEventListener('click', () => {
+        if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
+        stopStreamPlayer();
+        try { sessionStorage.removeItem('apex_stream_open'); sessionStorage.removeItem('apex_stream_url'); sessionStorage.removeItem('apex_stream_name'); sessionStorage.removeItem('apex_stream_fs'); } catch (e) {}
+        document.getElementById('stream-modal').classList.add('hidden');
+      });
+      document.getElementById('stream-play-btn').addEventListener('click', () => {
+        const u = document.getElementById('stream-url-input').value.trim();
+        const n = document.getElementById('stream-name-input').value.trim();
+        playStreamUrl(u, n);
+      });
+      document.getElementById('stream-save-btn').addEventListener('click', () => {
+        const u = document.getElementById('stream-url-input').value.trim();
+        const n = document.getElementById('stream-name-input').value.trim() || 'Channel Favorit';
+        if (!u || !u.startsWith('https://')) return showToast('Masukkan URL streaming https:// dulu!');
+        savedStreams.unshift({ name: n, url: u });
+        try { localStorage.setItem('apex_saved_streams', JSON.stringify(savedStreams)); } catch (e) {}
+        renderSavedStreams();
+        showToast(`"${n}" disimpan!`);
+      });
+      document.getElementById('stream-fav-list').addEventListener('click', e => {
+        const pb = e.target.closest('[data-play-stream]');
+        if (pb) {
+          const item = savedStreams[parseInt(pb.dataset.playStream, 10)];
+          if (item) {
+            document.getElementById('stream-url-input').value = item.url;
+            document.getElementById('stream-name-input').value = item.name;
+            playStreamUrl(item.url, item.name);
+          }
+          return;
+        }
+        const dbBtn = e.target.closest('[data-del-stream]');
+        if (dbBtn) {
+          savedStreams.splice(parseInt(dbBtn.dataset.delStream, 10), 1);
+          try { localStorage.setItem('apex_saved_streams', JSON.stringify(savedStreams)); } catch (e) {}
+          renderSavedStreams();
+        }
+      });
+    }
+
+    initRadioPlayer();
+
+    // ---- CUSTOM FANTASY BACKGROUND (Upload to Supabase Storage or HTTPS URL) ----
+    function applyCustomBackground(url) {
+      const img = document.getElementById('custom-fantasy-bg-img');
+      const dim = document.getElementById('custom-fantasy-bg-dim');
+      if (!img || !dim) return;
+      if (url && url.startsWith('https://')) {
+        img.src = url;
+        img.classList.remove('hidden');
+        dim.classList.remove('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        dim.classList.add('hidden');
+      }
+    }
+
+    function initCustomBackground() {
+      let savedBg = '';
+      try { savedBg = localStorage.getItem('apex_custom_bg') || ''; } catch (e) {}
+      if (savedBg) {
+        applyCustomBackground(savedBg);
+        const inp = document.getElementById('bg-url-input');
+        if (inp) inp.value = savedBg;
+      }
+      const uploadBtn = document.getElementById('bg-upload-btn');
+      const urlBtn = document.getElementById('bg-url-save-btn');
+      const resetBtn = document.getElementById('bg-reset-btn');
+      const st = document.getElementById('bg-status-lbl');
+
+      if (uploadBtn) uploadBtn.addEventListener('click', async () => {
+        const fi = document.getElementById('bg-file-input');
+        const file = fi && fi.files ? fi.files[0] : null;
+        if (!file) return showToast('Pilih file gambar background dulu!');
+        if (!db) return showToast('Supabase belum terhubung.');
+        st.textContent = 'Mengupload background...';
+        try {
+          const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+          const path = `bg_${Date.now()}.${ext}`;
+          const { error } = await db.storage.from('arena-media').upload(path, file, { upsert: true });
+          if (error) throw error;
+          const { data } = db.storage.from('arena-media').getPublicUrl(path);
+          const pubUrl = data.publicUrl;
+          try { localStorage.setItem('apex_custom_bg', pubUrl); } catch (e) {}
+          applyCustomBackground(pubUrl);
+          document.getElementById('bg-url-input').value = pubUrl;
+          st.textContent = 'Background berhasil dipasang!';
+          showToast('Background beranda diperbarui!');
+        } catch (err) {
+          st.textContent = 'Gagal upload: ' + (err.message || err);
+          showToast('Gagal upload background.');
+        }
+      });
+
+      if (urlBtn) urlBtn.addEventListener('click', () => {
+        const u = document.getElementById('bg-url-input').value.trim();
+        if (!u.startsWith('https://')) return showToast('Masukkan URL https:// yang valid!');
+        try { localStorage.setItem('apex_custom_bg', u); } catch (e) {}
+        applyCustomBackground(u);
+        st.textContent = 'Background dipasang dari URL!';
+        showToast('Background beranda diperbarui!');
+      });
+
+      if (resetBtn) resetBtn.addEventListener('click', () => {
+        try { localStorage.removeItem('apex_custom_bg'); } catch (e) {}
+        document.getElementById('bg-url-input').value = '';
+        applyCustomBackground('');
+        st.textContent = 'Kembali ke background fantasi bawaan.';
+        showToast('Background di-reset.');
+      });
+    }
+
+    // ---- IPTV M3U PLAYLIST IMPORTER + SEARCH + AUTO-SKIP BROKEN CHANNELS ----
+    let iptvAllChannels = [];
+    let iptvFiltered = [];
+    let iptvBrokenSet = new Set();
+    let iptvPlayingIdx = -1;
+    let iptvTimeoutId = null;
+
+    const INDIA_FILTER_RE = /(\bindia\b|\bhindi\b|\btamil\b|\btelugu\b|\bmalayalam\b|\bkannada\b|\bbengali\b|\bmarathi\b|\bpunjabi\b|\bgujarati\b|\bbhojpuri\b|\bdoordarshan\b|\bdd news\b|\bdd national\b|\baaj tak\b|\bndtv\b|\bzee \w|\bstar plus\b|\bsony sab\b|\brepublic tv\b|\bindia tv\b|tvg-country=["']IN["']|\.(in)(\/|$))/i;
+
+    function parseM3U(text) {
+      const lines = text.split(/\r?\n/);
+      const out = [];
+      let curName = '';
+      let curMeta = '';
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i].trim();
+        if (ln.startsWith('#EXTINF')) {
+          curMeta = ln;
+          const comma = ln.lastIndexOf(',');
+          curName = comma >= 0 ? ln.slice(comma + 1).trim() : 'Channel';
+        } else if (ln.startsWith('https://')) {
+          // Exclude channels from India per user preference
+          if (!INDIA_FILTER_RE.test(curMeta) && !INDIA_FILTER_RE.test(curName) && !INDIA_FILTER_RE.test(ln)) {
+            out.push({ name: curName || 'Live TV', url: ln });
+          }
+          curName = '';
+          curMeta = '';
+        }
+      }
+      return out;
+    }
+
+    function renderIptvList() {
+      const box = document.getElementById('iptv-channel-list');
+      const cnt = document.getElementById('iptv-count-lbl');
+      const q = (document.getElementById('iptv-search-input')?.value || '').trim().toLowerCase();
+      if (!box) return;
+      iptvFiltered = iptvAllChannels.filter(ch => !iptvBrokenSet.has(ch.url) && (!q || ch.name.toLowerCase().includes(q)));
+      if (cnt) cnt.textContent = `Menampilkan ${Math.min(iptvFiltered.length, 60)} dari ${iptvFiltered.length} channel aktif (${iptvBrokenSet.size} rusak di-skip).`;
+      box.innerHTML = iptvFiltered.slice(0, 60).map((ch, idx) => `
+        <button type="button" data-iptv-play="${idx}" class="w-full text-left flex items-center justify-between gap-2 bg-slate-950/80 border border-white/10 hover:border-sky-400/50 rounded-xl px-2.5 py-1.5">
+          <span class="text-[10px] font-bold text-white truncate">${escapeHtml(ch.name)}</span>
+          <span class="text-[9px] font-bold text-sky-300 shrink-0">▶</span>
+        </button>`).join('') || '<p class="text-[10px] text-slate-500 text-center py-2">Tidak ada channel cocok.</p>';
+    }
+
+    function skipToNextIptvChannel(markBrokenUrl = null) {
+      if (markBrokenUrl) iptvBrokenSet.add(markBrokenUrl);
+      const autoSkip = document.getElementById('iptv-autoskip-chk')?.checked;
+      renderIptvList();
+      if (!iptvFiltered.length) {
+        document.getElementById('stream-status-lbl').textContent = 'Semua channel pada pencarian ini gagal diputar.';
+        return;
+      }
+      const nextIdx = (iptvPlayingIdx >= 0 && iptvPlayingIdx < iptvFiltered.length) ? iptvPlayingIdx : 0;
+      const nextCh = iptvFiltered[nextIdx] || iptvFiltered[0];
+      if (autoSkip || !markBrokenUrl) {
+        playIptvChannel(nextIdx, nextCh);
+      }
+    }
+
+    function playIptvChannel(idx, ch) {
+      if (iptvTimeoutId) { clearTimeout(iptvTimeoutId); iptvTimeoutId = null; }
+      iptvPlayingIdx = idx;
+      const st = document.getElementById('stream-status-lbl');
+      st.textContent = `Mencoba memutar: ${ch.name}...`;
+      playStreamUrl(ch.url, ch.name);
+      // Auto-skip if stream does not start playing within 6.5s
+      const v = document.getElementById('stream-video');
+      iptvTimeoutId = setTimeout(() => {
+        if (v && v.readyState < 2 && document.getElementById('iptv-autoskip-chk')?.checked) {
+          st.textContent = `${ch.name} tidak merespons — auto-skip...`;
+          skipToNextIptvChannel(ch.url);
+        }
+      }, 6500);
+    }
+
+    function initIptvImporter() {
+      const v = document.getElementById('stream-video');
+      if (v) {
+        v.addEventListener('playing', () => { if (iptvTimeoutId) { clearTimeout(iptvTimeoutId); iptvTimeoutId = null; } });
+        v.addEventListener('error', () => {
+          const cur = v.currentSrc || v.src;
+          if (cur && document.getElementById('iptv-autoskip-chk')?.checked && iptvFiltered.length > 0) {
+            skipToNextIptvChannel(cur);
+          }
+        });
+      }
+      document.querySelectorAll('[data-iptv-src]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const url = btn.dataset.iptvSrc;
+          const cnt = document.getElementById('iptv-count-lbl');
+          if (cnt) cnt.textContent = 'Memuat playlist publik...';
+          try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const txt = await res.text();
+            iptvAllChannels = parseM3U(txt);
+            iptvPlayingIdx = -1;
+            renderIptvList();
+            showToast(`${iptvAllChannels.length} channel dimuat!`);
+          } catch (e) {
+            if (cnt) cnt.textContent = 'Gagal memuat playlist (diblokir sandbox / offline).';
+            showToast('Playlist belum bisa dimuat di sini.');
+          }
+        });
+      });
+      const srch = document.getElementById('iptv-search-input');
+      if (srch) srch.addEventListener('input', renderIptvList);
+      const skipBtn = document.getElementById('iptv-skip-btn');
+      if (skipBtn) skipBtn.addEventListener('click', () => {
+        const cur = (iptvPlayingIdx >= 0 && iptvFiltered[iptvPlayingIdx]) ? iptvFiltered[iptvPlayingIdx].url : null;
+        skipToNextIptvChannel(cur);
+      });
+      const list = document.getElementById('iptv-channel-list');
+      if (list) list.addEventListener('click', e => {
+        const btn = e.target.closest('[data-iptv-play]');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.iptvPlay, 10);
+        const ch = iptvFiltered[idx];
+        if (ch) playIptvChannel(idx, ch);
+      });
+    }
+
+    initMenuAndStreaming();
+    initCustomBackground();
+    initIptvImporter();
+    window.addEventListener('resize', resizeVfxCanvas);
     renderAll();
+    rebuildFishLayer();
     loadCloudData();
     subscribeGlobalChallenges();
   </script>
