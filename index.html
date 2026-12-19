@@ -385,8 +385,39 @@
     <!-- Impact Flash Overlay -->
     <div id="fs-screen-flash" class="pointer-events-none fixed inset-0 z-[75] bg-white opacity-0"></div>
 
+    <!-- Top Fighting-Game HP Bar HUD (Fixed at TOP of screen, never clutters heroes) -->
+    <div id="fs-top-hp-hud" class="px-3 py-2 bg-stone-950/75 border-b border-amber-500/25 backdrop-blur-sm shrink-0 z-30">
+      <div class="max-w-2xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <!-- Player HP (Left) -->
+        <div class="space-y-0.5 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <span id="fs-p-name" class="text-[10px] sm:text-xs font-extrabold text-white truncate">Kamu</span>
+            <span id="fs-p-rank" class="text-[7px] sm:text-[8px] font-black px-1.5 py-0.5 rounded-full uppercase rank-master shrink-0 leading-none">Master</span>
+          </div>
+          <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-emerald-400/60 shadow-inner">
+            <div id="fs-p-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-300" style="width:100%"></div>
+          </div>
+          <p id="fs-p-hp-txt" class="text-[9px] font-bold text-emerald-300 leading-none">100 / 100</p>
+        </div>
+
+        <span class="text-xs sm:text-sm font-black italic text-amber-400 drop-shadow px-1">VS</span>
+
+        <!-- Opponent HP (Right) -->
+        <div class="space-y-0.5 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <span id="fs-b-rank" class="text-[7px] sm:text-[8px] font-black px-1.5 py-0.5 rounded-full uppercase rank-master shrink-0 leading-none">Master</span>
+            <span id="fs-b-name" class="text-[10px] sm:text-xs font-extrabold text-rose-200 truncate text-right">Lawan</span>
+          </div>
+          <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-rose-400/60 shadow-inner flex justify-end">
+            <div id="fs-b-hp-bar" class="h-full bg-gradient-to-l from-rose-600 to-orange-400 transition-all duration-300" style="width:100%"></div>
+          </div>
+          <p id="fs-b-hp-txt" class="text-[9px] font-bold text-rose-300 text-right leading-none">100 / 100</p>
+        </div>
+      </div>
+    </div>
+
     <!-- Center Clash Banner -->
-    <div id="fs-clash-banner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-stone-950/90 border border-amber-400/80 text-xs sm:text-sm font-black tracking-wide text-amber-300 shadow-2xl whitespace-nowrap"></div>
+    <div id="fs-clash-banner" class="hidden absolute top-28 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-stone-950/90 border border-amber-400/80 text-xs sm:text-sm font-black tracking-wide text-amber-300 shadow-2xl whitespace-nowrap"></div>
 
     <!-- Main Fullscreen Stage: Gladiator Colosseum -->
     <div id="fs-arena-stage" class="relative flex-1 flex items-center justify-around px-3 sm:px-10 overflow-hidden min-h-0">
@@ -460,24 +491,11 @@
           <img id="fs-left-halo-img" alt="" class="hidden absolute left-1/2 top-0 object-contain pointer-events-none z-20" />
           <div id="fs-left-wpn-txt" class="hidden z-20"></div>
           <img id="fs-left-wpn-img" alt="" class="hidden absolute object-contain pointer-events-none z-20" />
-          <!-- Compact HP Bar Following Hero -->
-          <div class="absolute -bottom-7 left-1/2 -translate-x-1/2 w-[92px] sm:w-[116px] pointer-events-none z-30">
-            <div class="flex items-center justify-between gap-1 mb-0.5 px-0.5">
-              <span id="fs-p-name" class="text-[9px] font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] truncate">Kamu</span>
-              <span id="fs-p-rank" class="text-[7px] font-black px-1 py-[1px] rounded-full uppercase rank-master shrink-0 leading-none">Master</span>
-            </div>
-            <div class="w-full h-2 bg-slate-950/90 rounded-full overflow-hidden border border-emerald-400/60 shadow-lg">
-              <div id="fs-p-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-300" style="width:100%"></div>
-            </div>
-            <p id="fs-p-hp-txt" class="text-[8px] font-extrabold text-emerald-200 text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] leading-tight mt-0.5">100 / 100</p>
-          </div>
+
         </div>
       </div>
 
-      <!-- VS Divider (subtle so arena feels spacious) -->
-      <div class="text-lg sm:text-2xl font-black italic text-amber-400/80 drop-shadow-[0_0_16px_rgba(251,191,36,0.6)] select-none shrink-0 z-10">
-        VS
-      </div>
+
 
       <!-- Opponent Fighter (Right) - Small HP bar attached INSIDE sprite so it FOLLOWS the hero -->
       <div id="fs-right-wrap" class="relative flex flex-col items-center justify-center w-[46%] max-w-[300px] z-20">
@@ -485,17 +503,7 @@
         <div id="fs-right-sprite" class="relative w-24 h-24 sm:w-36 sm:h-36 flex items-center justify-center will-change-transform">
           <img id="fs-right-img" alt="Monster Lawan" class="hidden w-full h-full object-contain -scale-x-100 drop-shadow-[0_14px_30px_rgba(244,63,94,0.45)] relative z-10" />
           <div id="fs-right-fallback" class="text-[4rem] sm:text-[5.5rem] leading-none relative z-10 drop-shadow-2xl -scale-x-100">🐉</div>
-          <!-- Compact HP Bar Following Opponent -->
-          <div class="absolute -bottom-7 left-1/2 -translate-x-1/2 w-[92px] sm:w-[116px] pointer-events-none z-30">
-            <div class="flex items-center justify-between gap-1 mb-0.5 px-0.5">
-              <span id="fs-b-name" class="text-[9px] font-extrabold text-rose-100 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] truncate">Lawan</span>
-              <span id="fs-b-rank" class="text-[7px] font-black px-1 py-[1px] rounded-full uppercase rank-master shrink-0 leading-none">Master</span>
-            </div>
-            <div class="w-full h-2 bg-slate-950/90 rounded-full overflow-hidden border border-rose-400/60 shadow-lg">
-              <div id="fs-b-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-orange-400 transition-all duration-300" style="width:100%"></div>
-            </div>
-            <p id="fs-b-hp-txt" class="text-[8px] font-extrabold text-rose-200 text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] leading-tight mt-0.5">100 / 100</p>
-          </div>
+
         </div>
       </div>
     </div>
@@ -583,9 +591,11 @@
         <button type="button" data-menu-go="arena" class="py-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-[11px] font-bold text-rose-200 flex flex-col items-center gap-1">⚔️<span>Arena</span></button>
         <button type="button" data-menu-go="admin" class="py-3 rounded-2xl bg-slate-900/80 border border-white/10 text-[11px] font-bold text-white flex flex-col items-center gap-1">⚙️<span>Kelola</span></button>
       </div>
-      <div class="grid grid-cols-3 gap-2">
+      <button id="menu-ai-btn" type="button" class="w-full py-2.5 rounded-2xl accent-btn text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg">🤖 Agen AI (Chat, Buat Web & GitHub)</button>
+      <div class="grid grid-cols-2 gap-2">
         <button id="menu-radio-btn" type="button" class="py-2.5 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-[11px] font-extrabold text-sky-200">📻 Radio</button>
         <button id="menu-stream-btn" type="button" class="py-2.5 rounded-2xl bg-violet-500/20 border border-violet-400/40 text-[11px] font-extrabold text-violet-200">📺 Stream</button>
+        <button id="menu-relax-btn" type="button" class="py-2.5 rounded-2xl bg-teal-500/20 border border-teal-400/40 text-[11px] font-extrabold text-teal-200 relative">🌿 Relaksasi<span id="relax-active-dot" class="hidden w-1.5 h-1.5 rounded-full bg-teal-300 absolute top-1.5 right-2 animate-pulse"></span></button>
         <button id="menu-fish-btn" type="button" class="py-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-extrabold text-emerald-200">🐟 Ikan: ON</button>
       </div>
     </div>
@@ -653,6 +663,156 @@
       <div class="space-y-1.5">
         <p class="text-[10px] font-bold text-slate-300">Channel Favorit Tersimpan:</p>
         <div id="stream-fav-list" class="space-y-1.5 max-h-28 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- AMBIENT RELAXATION SOUND MIXER MODAL (16 Procedural Sounds + Screen-Off Keepalive) -->
+  <audio id="relax-keepalive-audio" loop preload="none" playsinline></audio>
+  <div id="relax-modal" class="hidden fixed inset-0 z-[96] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="glass-card rounded-3xl w-full max-w-md p-4 space-y-3 border border-teal-400/35 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-sm font-extrabold text-white">🌿 Suara Relaksasi Alam</h3>
+          <p class="text-[10px] text-slate-400">Kombinasikan bebas • Tetap nyala saat layar mati</p>
+        </div>
+        <button id="relax-close-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold shrink-0">✕</button>
+      </div>
+
+      <!-- Quick Presets -->
+      <div class="flex gap-1.5 overflow-x-auto hide-scrollbar shrink-0 pb-0.5">
+        <button type="button" data-relax-preset="rain_night" class="shrink-0 px-2.5 py-1 rounded-xl bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-200">🌧️ Hujan Malam</button>
+        <button type="button" data-relax-preset="storm" class="shrink-0 px-2.5 py-1 rounded-xl bg-indigo-500/20 border border-indigo-400/40 text-[10px] font-bold text-indigo-200">⛈️ Badai Petir</button>
+        <button type="button" data-relax-preset="forest" class="shrink-0 px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-200">🌲 Hutan & Sungai</button>
+        <button type="button" data-relax-preset="beach" class="shrink-0 px-2.5 py-1 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-bold text-cyan-200">🌊 Pantai</button>
+        <button type="button" data-relax-preset="camp" class="shrink-0 px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold text-amber-200">🔥 Api Unggun</button>
+      </div>
+
+      <!-- Custom Real MP3/OGG Audio Attach + Offline Download -->
+      <div class="bg-slate-900/75 border border-white/10 rounded-2xl p-2.5 space-y-1.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[10px] font-extrabold text-teal-300">🎧 Pasang Audio Asli (.mp3/.ogg) per Suara</p>
+          <select id="relax-target-sel" class="bg-slate-950 border border-white/15 rounded-lg px-2 py-0.5 text-[10px] text-white max-w-[140px]"></select>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="relax-custom-url" type="url" placeholder="Tempel URL https://... .mp3/.ogg" class="flex-1 bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-[10px] text-sky-200 focus:outline-none" />
+          <button id="relax-url-save-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-teal-600 text-[10px] font-bold text-white shrink-0">Pasang</button>
+          <button id="relax-cache-btn" type="button" title="Download & Simpan Offline ke Browser" class="px-2.5 py-1.5 rounded-xl bg-sky-600 text-[10px] font-bold text-white shrink-0">⬇️ Offline</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="relax-file-input" type="file" accept="audio/*" class="flex-1 text-[9px] text-slate-300 bg-slate-950 border border-white/15 rounded-xl p-1 file:mr-2 file:py-0.5 file:px-2 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:text-[9px] file:font-bold" />
+          <button id="relax-upload-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-[10px] font-bold text-white shrink-0">Upload</button>
+        </div>
+        <p id="relax-audio-status" class="text-[9px] text-slate-400">Tanpa file asli, suara memakai mode sintetis lembut (anti-ngeresek).</p>
+      </div>
+
+      <!-- Sound Grid -->
+      <div id="relax-grid" class="grid grid-cols-2 gap-2 overflow-y-auto pr-0.5 flex-1 min-h-0"></div>
+
+      <!-- Footer Controls -->
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10 shrink-0">
+        <div class="flex items-center gap-2 flex-1">
+          <span class="text-[10px] text-slate-300 font-bold">Master</span>
+          <input id="relax-master-vol" type="range" min="0" max="1" step="0.05" value="0.8" class="flex-1 accent-teal-400" />
+        </div>
+        <button id="relax-stop-all-btn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/25 border border-rose-400/40 text-[10px] font-extrabold text-rose-200 shrink-0">⏹ Matikan Semua</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- AI AGENT MODAL (Gemini API + Live Preview + Download HTML + GitHub & Supabase Tools) -->
+  <div id="ai-modal" class="hidden fixed inset-0 z-[97] bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4">
+    <div class="glass-card rounded-3xl w-full max-w-lg h-[92dvh] p-3.5 sm:p-4 flex flex-col gap-2.5 border border-sky-400/40 shadow-2xl">
+      <!-- Header -->
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h3 class="text-sm font-extrabold text-white">🤖 Agen AI <span class="accent-text">APEX</span></h3>
+            <span id="ai-key-dot" title="Status Gemini Key" class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span id="ai-gh-dot" title="Status GitHub Token" class="w-2 h-2 rounded-full bg-slate-600"></span>
+          </div>
+          <p class="text-[9px] text-slate-400 truncate">API key disimpan lokal di HP • Tidak ikut ter-upload ke GitHub</p>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="ai-settings-toggle" type="button" title="Pengaturan API & GitHub" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-[10px] font-bold text-slate-200">⚙️ Key</button>
+          <button id="ai-close-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Settings Panel -->
+      <div id="ai-settings-panel" class="hidden bg-slate-900/90 border border-white/15 rounded-2xl p-3 space-y-2 shrink-0 max-h-56 overflow-y-auto">
+        <div class="space-y-1">
+          <label class="text-[10px] font-bold text-sky-300 block">Gemini API Key (dari aistudio.google.com)</label>
+          <input id="ai-gemini-key-inp" type="password" placeholder="AIza..." class="w-full bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-[11px] text-white focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-1">
+            <label class="text-[10px] font-bold text-slate-300 block">Model Gemini</label>
+            <select id="ai-model-sel" class="w-full bg-slate-950 border border-white/15 rounded-xl px-2 py-1.5 text-[10px] text-white">
+              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="text-[10px] font-bold text-slate-300 block">Repo GitHub</label>
+            <input id="ai-gh-repo-inp" type="text" value="sabathuza/apex-hub" class="w-full bg-slate-950 border border-white/15 rounded-xl px-2 py-1.5 text-[10px] text-sky-200 focus:outline-none" />
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label class="text-[10px] font-bold text-amber-300 block">GitHub Token (Opsional — untuk baca/upload/backup repo)</label>
+          <input id="ai-gh-token-inp" type="password" placeholder="ghp_... atau github_pat_..." class="w-full bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-[11px] text-white focus:outline-none" />
+        </div>
+        <div class="flex gap-2">
+          <button id="ai-settings-save-btn" type="button" class="accent-btn flex-1 py-1.5 rounded-xl text-[11px] font-extrabold">💾 Simpan Pengaturan</button>
+          <button id="ai-clear-chat-btn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/35 text-[10px] font-bold text-rose-200">Hapus Chat</button>
+        </div>
+      </div>
+
+      <!-- Quick Direct Tools Bar -->
+      <div class="flex gap-1.5 overflow-x-auto hide-scrollbar shrink-0">
+        <button id="ai-tool-repo-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-xl bg-slate-800/90 border border-white/10 text-[10px] font-bold text-slate-200">📂 Cek Repo</button>
+        <button id="ai-tool-supa-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-xl bg-slate-800/90 border border-white/10 text-[10px] font-bold text-emerald-300">🗄️ Cek Supabase</button>
+        <button id="ai-tool-backup-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/35 text-[10px] font-bold text-amber-200">⏪ Backup index.html</button>
+      </div>
+
+      <!-- Chat Messages -->
+      <div id="ai-chat-list" class="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-1 text-[11px]"></div>
+
+      <!-- Composer -->
+      <div class="flex gap-2 items-end shrink-0 pt-1 border-t border-white/10">
+        <textarea id="ai-prompt-inp" rows="2" placeholder="Minta ngobrol, buat website/game HTML, atau perbaikan kode..." class="flex-1 resize-none bg-slate-900 border border-white/15 rounded-2xl px-3 py-2 text-xs text-white focus:outline-none"></textarea>
+        <button id="ai-send-btn" type="button" class="accent-btn h-11 px-4 rounded-2xl text-xs font-extrabold shrink-0">Kirim</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI GENERATED HTML LIVE PREVIEW MODAL -->
+  <div id="ai-preview-modal" class="hidden fixed inset-0 z-[125] bg-black flex flex-col">
+    <div class="px-3 py-2 bg-slate-950 border-b border-white/15 flex items-center justify-between gap-2 shrink-0">
+      <p class="text-xs font-extrabold text-white truncate">▶ Live Preview Website / Aplikasi</p>
+      <div class="flex gap-1.5">
+        <button id="ai-preview-dl-btn" type="button" class="px-3 py-1 rounded-xl bg-emerald-600 text-[10px] font-bold text-white">⬇️ Download</button>
+        <button id="ai-preview-close-btn" type="button" class="px-3 py-1 rounded-xl bg-slate-800 text-[10px] font-bold text-white border border-white/15">✕ Tutup</button>
+      </div>
+    </div>
+    <iframe id="ai-preview-iframe" sandbox="allow-scripts allow-forms allow-modals allow-popups" class="flex-1 w-full bg-white border-0"></iframe>
+  </div>
+
+  <!-- SAFE GITHUB UPLOAD CONFIRMATION MODAL -->
+  <div id="ai-gh-confirm-modal" class="hidden fixed inset-0 z-[126] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl w-full max-w-sm p-4 space-y-3 border border-amber-400/50 shadow-2xl">
+      <h4 class="text-sm font-extrabold text-amber-300">⚠️ Konfirmasi Commit ke GitHub</h4>
+      <p class="text-[11px] text-slate-300">Pastikan nama file benar. Untuk keamanan, kalau file sudah ada di repo, salinan backup (`.bak`) akan dibuat otomatis sebelum ditimpa.</p>
+      <div class="space-y-1">
+        <label class="text-[10px] font-bold text-slate-300 block">Nama File di Repo (<span id="ai-gh-confirm-repo">sabathuza/apex-hub</span>):</label>
+        <input id="ai-gh-filename-inp" type="text" value="app-baru.html" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-sky-200 focus:outline-none" />
+      </div>
+      <div class="flex gap-2">
+        <button id="ai-gh-confirm-cancel" type="button" class="flex-1 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Batal</button>
+        <button id="ai-gh-confirm-go" type="button" class="flex-1 py-2 rounded-xl bg-amber-500 text-xs font-extrabold text-slate-950">🚀 Commit Sekarang</button>
       </div>
     </div>
   </div>
@@ -2219,15 +2379,56 @@
       triggerArenaShake();
     }
 
-    function spawnShieldBlockVfx(x, y) {
-      vfxRings.push({ x, y, r: 24, maxR: 88, life: 1, decay: 0.05, color: '#fde047', lw: 4, isHex: true });
-      for (let i = 0; i < 16; i++) {
+    function spawnFirePillar(x, y, heavy = false) {
+      const count = heavy ? 52 : 34;
+      vfxRings.push({ x, y: y + 40, r: 10, maxR: heavy ? 115 : 85, life: 1, decay: 0.045, color: '#fb923c', lw: 7 });
+      for (let i = 0; i < count; i++) {
+        const spreadX = (Math.random() - 0.5) * (heavy ? 76 : 52);
+        vfxParticles.push({
+          x: x + spreadX, y: y + 55 + Math.random() * 20,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: -(6.5 + Math.random() * (heavy ? 11 : 8)),
+          size: 5 + Math.random() * 11,
+          life: 1, decay: 0.032 + Math.random() * 0.02,
+          color: i % 3 === 0 ? '#fef08a' : (i % 3 === 1 ? '#fb923c' : '#dc2626'),
+          type: 'ember', drag: 0.96, gravity: -0.12
+        });
+      }
+      triggerScreenFlash('rgba(249,115,22,0.36)');
+      triggerArenaShake();
+    }
+
+    function spawnEnergyOrbTrail(x1, y1, x2, y2, elementType = 'fire') {
+      const steps = 14;
+      const isBolt = elementType === 'bolt';
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = x1 + (x2 - x1) * t;
+        const py = y1 + (y2 - y1) * t + Math.sin(t * Math.PI) * -28;
+        vfxParticles.push({
+          x: px, y: py,
+          vx: (Math.random() - 0.5) * 1.8, vy: (Math.random() - 0.5) * 1.8,
+          size: 4 + (1 - Math.abs(t - 0.5)) * 7,
+          life: 0.85, decay: 0.045 + (1 - t) * 0.015,
+          color: isBolt ? (i % 2 === 0 ? '#e0f2fe' : '#38bdf8') : (i % 2 === 0 ? '#fde047' : '#f97316'),
+          type: 'spark', drag: 0.92, gravity: 0
+        });
+      }
+    }
+
+    function spawnShieldBlockVfx(x, y, elementType = 'fire') {
+      const isBolt = elementType === 'bolt';
+      const mainCol = isBolt ? '#38bdf8' : '#fbbf24';
+      const sparkCol = isBolt ? '#e0f2fe' : '#fef08a';
+      vfxRings.push({ x, y, r: 22, maxR: 92, life: 1, decay: 0.048, color: mainCol, lw: 5, isHex: true });
+      vfxRings.push({ x, y, r: 10, maxR: 64, life: 0.9, decay: 0.06, color: sparkCol, lw: 3 });
+      for (let i = 0; i < 24; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 2.5 + Math.random() * 4.8;
+        const spd = 2.8 + Math.random() * 6.2;
         vfxParticles.push({
           x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-          size: 2 + Math.random() * 2.5, life: 1, decay: 0.045,
-          color: '#fef08a', type: 'spark', drag: 0.92, gravity: 0.1
+          size: 2.2 + Math.random() * 3.0, life: 1, decay: 0.042,
+          color: i % 2 === 0 ? sparkCol : mainCol, type: 'spark', drag: 0.91, gravity: 0.08
         });
       }
     }
@@ -2317,15 +2518,15 @@
       vfxRaf = requestAnimationFrame(loop);
     }
 
-    // ---- Free Dynamic 3D Gladiator Arena Movement Loop (Wide Roam + Depth + Aggressive) ----
+    // ---- Free Dynamic 3D Gladiator Arena Movement Loop (Never Resets to Home Spot!) ----
     function startArenaMotionLoop() {
       if (arenaMotionRaf) cancelAnimationFrame(arenaMotionRaf);
       const step = (ts) => {
         const fs = document.getElementById('arena-fullscreen');
         if (!fs || fs.classList.contains('hidden')) { arenaMotionRaf = null; return; }
         const stage = document.getElementById('fs-arena-stage');
-        const rangeX = stage ? Math.min(stage.clientWidth * 0.24, 130) : 95;
-        const rangeY = stage ? Math.min(stage.clientHeight * 0.24, 95) : 70;
+        const halfW = stage ? Math.min(stage.clientWidth * 0.34, 185) : 135;
+        const halfH = stage ? Math.min(stage.clientHeight * 0.32, 130) : 95;
         ['left', 'right'].forEach(side => {
           const m = fighterMotion[side];
           const sp = document.getElementById(side === 'left' ? 'fs-left-sprite' : 'fs-right-sprite');
@@ -2333,30 +2534,125 @@
           if (!sp) return;
           if (ts > m.overrideUntil) {
             if (ts > m.nextThink) {
-              m.tx = (Math.random() - 0.5) * rangeX * 2;
-              m.ty = (Math.random() - 0.5) * rangeY * 2;
-              m.tz = 0.62 + Math.random() * 0.44; // 0.62 (far/small) .. 1.06 (near/close)
-              m.nextThink = ts + 520 + Math.random() * 680; // much faster & more aggressive pacing!
+              // Pick a NEW nearby random wander waypoint relative to CURRENT spot (never snaps back to 0,0!)
+              const stepX = (Math.random() - 0.5) * halfW * 1.4;
+              const stepY = (Math.random() - 0.5) * halfH * 1.3;
+              m.tx = Math.max(-halfW, Math.min(halfW, m.ox + stepX));
+              m.ty = Math.max(-halfH, Math.min(halfH, m.oy + stepY));
+              m.tz = 0.55 + Math.random() * 0.52;
+              m.nextThink = ts + 650 + Math.random() * 1150;
             }
-            m.ox += (m.tx - m.ox) * 0.085;
-            m.oy += (m.ty - m.oy) * 0.085;
-            m.oz += (m.tz - m.oz) * 0.065;
-            m.rot = (m.tx - m.ox) * 0.16;
-            m.scale += (m.oz - m.scale) * 0.12;
+            m.ox += (m.tx - m.ox) * 0.065;
+            m.oy += (m.ty - m.oy) * 0.065;
+            m.oz += (m.tz - m.oz) * 0.055;
+            m.rot = Math.max(-18, Math.min(18, (m.tx - m.ox) * 0.14));
+            m.scale += (m.oz - m.scale) * 0.11;
           } else {
-            m.ox += (m.tx - m.ox) * 0.28;
-            m.oy += (m.ty - m.oy) * 0.28;
+            m.ox += (m.tx - m.ox) * 0.27;
+            m.oy += (m.ty - m.oy) * 0.27;
             m.oz += (m.tz - m.oz) * 0.22;
             m.scale += (m.tz - m.scale) * 0.22;
           }
-          const bob = Math.sin(ts * 0.0065 + (side === 'left' ? 0 : 2.1)) * 7;
+          const bob = Math.sin(ts * 0.0062 + (side === 'left' ? 0 : 2.1)) * 6;
           sp.style.transform = `translate3d(${m.ox.toFixed(1)}px, ${(m.oy + bob).toFixed(1)}px, 0) rotate(${m.rot.toFixed(1)}deg) scale(${m.scale.toFixed(2)})`;
-          sp.style.opacity = (0.72 + Math.min(1, m.scale) * 0.28).toFixed(2);
+          sp.style.opacity = (0.68 + Math.min(1, m.scale) * 0.32).toFixed(2);
           if (wrap) wrap.style.zIndex = String(Math.round(m.scale * 25));
         });
         arenaMotionRaf = requestAnimationFrame(step);
       };
       arenaMotionRaf = requestAnimationFrame(step);
+    }
+
+
+    // ---- PROCEDURAL BATTLE ANIMATION SFX (Fire Boom, Lightning Crack, Block Clang, Dash Whoosh) ----
+    let sfxNoiseBuf = null;
+    function getSfxCtx() {
+      if (!state.sfx) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (!sfxNoiseBuf) {
+        const sr = audioCtx.sampleRate;
+        sfxNoiseBuf = audioCtx.createBuffer(1, sr * 1.2, sr);
+        const d = sfxNoiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      return audioCtx;
+    }
+
+    function playDashSfx() {
+      const ctx = getSfxCtx(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource(); src.buffer = sfxNoiseBuf;
+      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(320, now); flt.frequency.exponentialRampToValueAtTime(1400, now + 0.14);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.14, now + 0.05); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+      src.start(now); src.stop(now + 0.2);
+    }
+
+    function playFireSfx(heavy = false) {
+      const ctx = getSfxCtx(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const variant = Math.floor(Math.random() * 3);
+      const dur = heavy ? 0.78 : (0.44 + variant * 0.08);
+      // Deep warm explosion body (soft lowpass, no harsh hiss)
+      const src = ctx.createBufferSource(); src.buffer = sfxNoiseBuf;
+      const flt = ctx.createBiquadFilter(); flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(heavy ? 620 : 480 + variant * 90, now);
+      flt.frequency.exponentialRampToValueAtTime(65, now + dur);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(heavy ? 0.42 : 0.28, now + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+      src.start(now); src.stop(now + dur + 0.05);
+      // Punchy sub-kick impact
+      const osc = ctx.createOscillator(); osc.type = 'sine';
+      osc.frequency.setValueAtTime(heavy ? 135 : 108 + variant * 14, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.28);
+      const og = ctx.createGain(); og.gain.setValueAtTime(heavy ? 0.44 : 0.30, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(og); og.connect(ctx.destination); osc.start(now); osc.stop(now + 0.34);
+    }
+
+    function playBoltSfx(heavy = false) {
+      const ctx = getSfxCtx(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const variant = Math.floor(Math.random() * 3);
+      const dur = heavy ? 0.68 : 0.34;
+      // Thunder crack filtered bandpass (warm, not ear-piercing!)
+      const src = ctx.createBufferSource(); src.buffer = sfxNoiseBuf;
+      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(heavy ? 950 : 780 + variant * 160, now);
+      flt.Q.value = 0.8;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(heavy ? 0.32 : 0.22, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+      src.start(now); src.stop(now + dur + 0.05);
+      // Layered resonant thunder body + electric sweep
+      const sub = ctx.createOscillator(); sub.type = 'triangle';
+      sub.frequency.setValueAtTime(160, now); sub.frequency.exponentialRampToValueAtTime(42, now + 0.3);
+      const sg = ctx.createGain(); sg.gain.setValueAtTime(0.28, now); sg.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      sub.connect(sg); sg.connect(ctx.destination); sub.start(now); sub.stop(now + 0.34);
+      const zap = ctx.createOscillator(); zap.type = 'sine';
+      zap.frequency.setValueAtTime(680 + variant * 140, now); zap.frequency.exponentialRampToValueAtTime(140, now + 0.16);
+      const zg = ctx.createGain(); zg.gain.setValueAtTime(0.14, now); zg.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      zap.connect(zg); zg.connect(ctx.destination); zap.start(now); zap.stop(now + 0.2);
+    }
+
+    function playBlockSfx() {
+      const ctx = getSfxCtx(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [620, 940].forEach((freq, i) => {
+        const osc = ctx.createOscillator(); osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now); osc.frequency.exponentialRampToValueAtTime(freq * 0.85, now + 0.18);
+        const g = ctx.createGain(); g.gain.setValueAtTime(i === 0 ? 0.16 : 0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now + 0.22);
+      });
     }
 
     function performFighterAction(side, tx, ty, rot, durMs, tz = 1.08) {
@@ -2370,15 +2666,18 @@
       const sp = document.getElementById(side === 'left' ? 'fs-left-sprite' : 'fs-right-sprite');
       const pos = getSpriteCenterInStage(side);
       if (isBlock) {
-        spawnShieldBlockVfx(pos.x, pos.y);
-        // Dodge sidestep motion on block
+        spawnShieldBlockVfx(pos.x, pos.y, elementType);
         performFighterAction(side, side === 'left' ? -28 : 28, -14, side === 'left' ? -8 : 8, 280);
       } else {
+        const fromPos = attackerSide ? getSpriteCenterInStage(attackerSide) : { x: pos.x, y: 0 };
+        const stylePick = Math.floor(Math.random() * 3);
         if (elementType === 'bolt') {
-          const fromPos = attackerSide ? getSpriteCenterInStage(attackerSide) : { x: pos.x, y: 0 };
-          spawnLightningStrike(fromPos.x, fromPos.y, pos.x, pos.y, heavy);
+          if (stylePick === 1) spawnEnergyOrbTrail(fromPos.x, fromPos.y, pos.x, pos.y, 'bolt');
+          spawnLightningStrike(fromPos.x, fromPos.y, pos.x, pos.y, heavy || stylePick === 2);
         } else {
-          spawnFireExplosion(pos.x, pos.y, heavy);
+          if (stylePick === 0) spawnEnergyOrbTrail(fromPos.x, fromPos.y, pos.x, pos.y, 'fire');
+          if (stylePick === 1) spawnFirePillar(pos.x, pos.y, heavy);
+          else spawnFireExplosion(pos.x, pos.y, heavy);
         }
         // Recoil knockback motion
         performFighterAction(side, side === 'left' ? -36 : 36, -10, side === 'left' ? -14 : 14, 300);
@@ -2523,17 +2822,18 @@
         const dashX = Math.min(window.innerWidth * 0.36, 175);
         const arcY = [-75, 22, -48, 35][i % 4];
         const aType = myMove.atk[i];
+        playDashSfx();
         performFighterAction('left', dashX, arcY, (i % 2 === 0 ? 18 : -10), 260, 1.15);
         await sleep(160);
         const aHit = aType !== oppMove.def[i];
         if (aHit) {
           battle.bHp = Math.max(0, battle.bHp - pDmgPerHit);
           myHits++;
-          playSfx(aType === 'bolt' ? 780 : 170, 'sawtooth', 0.16);
+          if (aType === 'bolt') playBoltSfx(false); else playFireSfx(false);
           spawnArenaEffect('right', `-${pDmgPerHit}`, aType === 'bolt' ? 'text-sky-300' : 'text-orange-300', false, aType, 'left', false);
           performFighterAction('right', 55, (Math.random() - 0.5) * 60, 22, 240, 0.64);
         } else {
-          playSfx(280, 'sine', 0.12);
+          playBlockSfx();
           spawnArenaEffect('right', 'BLOCK!', 'text-amber-300', true, aType, 'left', false);
           performFighterAction('right', 42, -32, -12, 220, 0.78);
         }
@@ -2542,17 +2842,18 @@
 
         const bType = oppMove.atk[i];
         const oppArcY = [28, -72, 18, -56][i % 4];
+        playDashSfx();
         performFighterAction('right', -dashX, oppArcY, (i % 2 === 0 ? -18 : 10), 260, 1.15);
         await sleep(160);
         const bHit = bType !== myMove.def[i];
         if (bHit) {
           battle.pHp = Math.max(0, battle.pHp - bDmgPerHit);
           oppHits++;
-          playSfx(bType === 'bolt' ? 700 : 140, 'sawtooth', 0.18);
+          if (bType === 'bolt') playBoltSfx(false); else playFireSfx(false);
           spawnArenaEffect('left', `-${bDmgPerHit}`, bType === 'bolt' ? 'text-sky-300' : 'text-rose-400', false, bType, 'right', false);
           performFighterAction('left', -55, (Math.random() - 0.5) * 60, -22, 240, 0.64);
         } else {
-          playSfx(320, 'sine', 0.12);
+          playBlockSfx();
           spawnArenaEffect('left', 'BLOCK!', 'text-sky-300', true, bType, 'right', false);
           performFighterAction('left', -42, -32, 12, 220, 0.78);
         }
@@ -2564,6 +2865,7 @@
       if (myHits >= 3) {
         battle.bHp = Math.max(0, battle.bHp - 10);
         setClashBanner('💥 OVERDRIVE KAMU! +10 DMG!');
+        if (myMove.atk[3] === 'bolt') playBoltSfx(true); else playFireSfx(true);
         spawnArenaEffect('right', 'OVERDRIVE -10!', 'text-amber-300', false, myMove.atk[3], 'left', true);
         updateBattleHpUI();
         lines.push('<p class="text-amber-300 font-bold">💥 Overdrive Kamu: +10 DMG!</p>');
@@ -2572,6 +2874,7 @@
       if (oppHits >= 3) {
         battle.pHp = Math.max(0, battle.pHp - 10);
         setClashBanner(`💥 OVERDRIVE ${labelOpp.toUpperCase()}! -10 HP!`);
+        if (oppMove.atk[3] === 'bolt') playBoltSfx(true); else playFireSfx(true);
         spawnArenaEffect('left', 'OVERDRIVE -10!', 'text-rose-400', false, oppMove.atk[3], 'right', true);
         updateBattleHpUI();
         lines.push(`<p class="text-rose-300 font-bold">💥 Overdrive ${escapeHtml(labelOpp)}: +10 DMG!</p>`);
@@ -3618,7 +3921,795 @@
 
     initMenuAndStreaming();
     initCustomBackground();
+
+    // ---- AMBIENT RELAXATION SOUND MIXER (16 Sounds + Background Screen-Off Playback) ----
+    const RELAX_SOUNDS = [
+      { id: 'rain_light',  icon: '🌦️', name: 'Hujan Gerimis',     defVol: 0.45 },
+      { id: 'rain_heavy',  icon: '🌧️', name: 'Hujan Deras',       defVol: 0.50 },
+      { id: 'rain_storm',  icon: '⛈️', name: 'Hujan Badai',       defVol: 0.48 },
+      { id: 'rain_window', icon: '🪟', name: 'Hujan di Atap',     defVol: 0.52 },
+      { id: 'thunder',     icon: '⚡', name: 'Petir / Guntur',    defVol: 0.65 },
+      { id: 'waves',       icon: '🌊', name: 'Ombak Pantai',      defVol: 0.55 },
+      { id: 'river',       icon: '🏞️', name: 'Aliran Sungai',     defVol: 0.48 },
+      { id: 'waterfall',   icon: '💦', name: 'Air Terjun',        defVol: 0.42 },
+      { id: 'wind_night',  icon: '💨', name: 'Angin Malam',       defVol: 0.46 },
+      { id: 'wind_pine',   icon: '🌲', name: 'Angin Hutan Pinus', defVol: 0.44 },
+      { id: 'campfire',    icon: '🔥', name: 'Api Unggun',        defVol: 0.55 },
+      { id: 'frog',        icon: '🐸', name: 'Katak Malam',       defVol: 0.50 },
+      { id: 'cricket',     icon: '🦗', name: 'Jangkrik Malam',    defVol: 0.42 },
+      { id: 'bird',        icon: '🐦', name: 'Burung Pagi',       defVol: 0.45 },
+      { id: 'chime',       icon: '🔔', name: 'Lonceng Angin',     defVol: 0.40 },
+      { id: 'brown_noise', icon: '🌌', name: 'Brown Noise Fokus', defVol: 0.42 }
+    ];
+    const RELAX_PRESETS = {
+      rain_night: ['rain_light', 'cricket', 'wind_night'],
+      storm: ['rain_storm', 'thunder', 'wind_night'],
+      forest: ['river', 'wind_pine', 'bird', 'cricket'],
+      beach: ['waves', 'wind_night'],
+      camp: ['campfire', 'cricket', 'frog', 'wind_pine']
+    };
+
+    let relaxCtx = null;
+    let relaxMasterGain = null;
+    let relaxNoiseBuf = null;
+    let relaxBrownBuf = null;
+    let relaxActive = {}; // id -> { gain, stop(), audioEl? }
+    let relaxVols = {};
+    let relaxCustomUrls = {};
+    let relaxCachedSet = new Set();
+    const RELAX_CACHE_NAME = 'apex-relax-audio-v1';
+    try {
+      const cu = localStorage.getItem('apex_relax_custom_urls');
+      if (cu) relaxCustomUrls = JSON.parse(cu);
+    } catch (e) {}
+    RELAX_SOUNDS.forEach(s => { relaxVols[s.id] = s.defVol; });
+    let relaxKeepAliveReady = false;
+
+    async function refreshRelaxCachedStatus() {
+      if (!('caches' in window)) return;
+      try {
+        const cache = await caches.open(RELAX_CACHE_NAME);
+        relaxCachedSet.clear();
+        for (const s of RELAX_SOUNDS) {
+          const u = relaxCustomUrls[s.id];
+          if (u && await cache.match(u)) relaxCachedSet.add(s.id);
+        }
+        renderRelaxGrid();
+      } catch (e) {}
+    }
+
+    async function downloadSoundOffline(id) {
+      const u = relaxCustomUrls[id];
+      const st = document.getElementById('relax-audio-status');
+      if (!u) { if (st) st.textContent = 'Pasang URL / upload audio MP3 dulu sebelum simpan offline.'; return; }
+      if (!('caches' in window)) { showToast('Browser tidak mendukung penyimpanan offline.'); return; }
+      if (st) st.textContent = 'Mendownload audio untuk mode offline...';
+      try {
+        const cache = await caches.open(RELAX_CACHE_NAME);
+        const res = await fetch(u);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        await cache.put(u, res);
+        relaxCachedSet.add(id);
+        renderRelaxGrid();
+        if (st) st.textContent = 'Berhasil disimpan offline! Tetap bisa diputar tanpa internet.';
+        showToast('Audio tersimpan offline!');
+      } catch (err) {
+        if (st) st.textContent = 'Gagal download offline (CORS/diblokir server luar). Upload ke Supabase agar 100% bisa offline.';
+        showToast('Gagal menyimpan offline.');
+      }
+    }
+
+    function createSilentWavUrl() {
+      // 1-second silent 8kHz mono PCM WAV to anchor Android Chrome background audio session
+      const sampleRate = 8000, numSamples = 8000;
+      const buf = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buf);
+      const wStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      wStr(0, 'RIFF'); view.setUint32(4, 36 + numSamples * 2, true); wStr(8, 'WAVE');
+      wStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+      wStr(36, 'data'); view.setUint32(40, numSamples * 2, true);
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+
+    function ensureRelaxCtx() {
+      if (!relaxCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        relaxCtx = new AC();
+        relaxMasterGain = relaxCtx.createGain();
+        relaxMasterGain.gain.value = parseFloat(document.getElementById('relax-master-vol')?.value || '0.8');
+        relaxMasterGain.connect(relaxCtx.destination);
+        const sr = relaxCtx.sampleRate, len = sr * 4;
+        relaxNoiseBuf = relaxCtx.createBuffer(1, len, sr);
+        relaxBrownBuf = relaxCtx.createBuffer(1, len, sr);
+        const w = relaxNoiseBuf.getChannelData(0);
+        const b = relaxBrownBuf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          w[i] = white;
+          last = (last + 0.02 * white) / 1.02;
+          b[i] = last * 3.2;
+        }
+      }
+      if (relaxCtx.state === 'suspended') relaxCtx.resume().catch(() => {});
+      if (!relaxKeepAliveReady) {
+        const ka = document.getElementById('relax-keepalive-audio');
+        if (ka) { ka.src = createSilentWavUrl(); ka.volume = 0.01; }
+        relaxKeepAliveReady = true;
+      }
+    }
+
+    function syncRelaxKeepAlive() {
+      const hasAny = Object.keys(relaxActive).length > 0;
+      const dot = document.getElementById('relax-active-dot');
+      if (dot) dot.classList.toggle('hidden', !hasAny);
+      const ka = document.getElementById('relax-keepalive-audio');
+      if (ka) {
+        if (hasAny) ka.play().catch(() => {});
+        else ka.pause();
+      }
+      if ('mediaSession' in navigator) {
+        try {
+          if (hasAny) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: `Suara Relaksasi (${Object.keys(relaxActive).length} aktif)`,
+              artist: 'APEX HUB • Alam & Fokus',
+              album: 'Relaxation Mixer'
+            });
+            navigator.mediaSession.playbackState = 'playing';
+            navigator.mediaSession.setActionHandler('pause', () => stopAllRelax());
+            navigator.mediaSession.setActionHandler('stop', () => stopAllRelax());
+          } else {
+            navigator.mediaSession.playbackState = 'paused';
+          }
+        } catch (e) {}
+      }
+    }
+
+    function makeLoopNoise(ctx, buf, filterType, freq, q = 0.8) {
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const flt = ctx.createBiquadFilter(); flt.type = filterType; flt.frequency.value = freq; flt.Q.value = q;
+      src.connect(flt); src.start();
+      return { src, flt, out: flt };
+    }
+
+    async function startRelaxSound(id) {
+      ensureRelaxCtx();
+      if (relaxActive[id]) return;
+
+      // Priority 1: Real recorded MP3/OGG audio (from offline Cache API if saved, else HTTPS URL)
+      const customUrl = relaxCustomUrls[id];
+      if (customUrl) {
+        const a = new Audio();
+        a.loop = true;
+        a.playsInline = true;
+        const masterV = parseFloat(document.getElementById('relax-master-vol')?.value || '0.8');
+        a.volume = Math.max(0, Math.min(1, (relaxVols[id] ?? 0.6) * masterV));
+        let playSrc = customUrl;
+        if ('caches' in window) {
+          try {
+            const cache = await caches.open(RELAX_CACHE_NAME);
+            const hit = await cache.match(customUrl);
+            if (hit) playSrc = URL.createObjectURL(await hit.blob());
+          } catch (e) {}
+        }
+        a.src = playSrc;
+        a.play().catch(() => showToast('Gagal putar audio custom, cek URL/izin.'));
+        relaxActive[id] = {
+          audioEl: a,
+          gain: { gain: { set value(v) { const mv = parseFloat(document.getElementById('relax-master-vol')?.value || '0.8'); a.volume = Math.max(0, Math.min(1, v * mv)); } } },
+          stop: () => { a.pause(); a.src = ''; }
+        };
+        renderRelaxGrid(); syncRelaxKeepAlive();
+        return;
+      }
+
+      // Priority 2: Warm anti-harsh synthetic fallback (ALL low-pass filtered pink/brown, zero TV static!)
+      const ctx = relaxCtx;
+      const g = ctx.createGain();
+      g.gain.value = relaxVols[id] ?? 0.5;
+      g.connect(relaxMasterGain);
+      const disposers = [];
+      const timers = [];
+
+      if (id === 'rain_light') {
+        const n = makeLoopNoise(ctx, relaxBrownBuf, 'lowpass', 720, 0.45); n.out.connect(g);
+        disposers.push(() => n.src.stop());
+      } else if (id === 'rain_heavy') {
+        const n1 = makeLoopNoise(ctx, relaxBrownBuf, 'lowpass', 920, 0.5); n1.out.connect(g);
+        const n2 = makeLoopNoise(ctx, relaxBrownBuf, 'lowpass', 320, 0.6); n2.out.connect(g);
+        disposers.push(() => { n1.src.stop(); n2.src.stop(); });
+      } else if (id === 'rain_storm') {
+        const n1 = makeLoopNoise(ctx, relaxBrownBuf, 'lowpass', 780, 0.55);
+        const lfo = ctx.createOscillator(); lfo.frequency.value = 0.14;
+        const lg = ctx.createGain(); lg.gain.value = 260;
+        lfo.connect(lg); lg.connect(n1.flt.frequency); lfo.start(); n1.out.connect(g);
+        disposers.push(() => { n1.src.stop(); lfo.stop(); });
+      } else if (id === 'rain_window') {
+        const n = makeLoopNoise(ctx, relaxBrownBuf, 'lowpass', 420, 0.65); n.out.connect(g);
+        disposers.push(() => n.src.stop());
+      } else if (id === 'thunder') {
+        const boom = () => {
+          if (!relaxActive[id]) return;
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource(); src.buffer = relaxBrownBuf; src.loop = true;
+          const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.setValueAtTime(180 + Math.random() * 140, now);
+          const tg = ctx.createGain(); tg.gain.setValueAtTime(0.001, now);
+          tg.gain.linearRampToValueAtTime(0.85, now + 0.18);
+          tg.gain.exponentialRampToValueAtTime(0.001, now + 2.8 + Math.random() * 2.2);
+          src.connect(flt); flt.connect(tg); tg.connect(g); src.start(now); src.stop(now + 5.2);
+          timers.push(setTimeout(boom, 4500 + Math.random() * 7500));
+        };
+        boom();
+      } else if (id === 'waves') {
+        const n = makeLoopNoise(ctx, relaxBrownBuf, 'lowpass', 420, 0.5);
+        const wg = ctx.createGain(); wg.gain.value = 0.5;
+        const lfo = ctx.createOscillator(); lfo.frequency.value = 0.11;
+        const lg = ctx.createGain(); lg.gain.value = 0.42;
+        lfo.connect(lg); lg.connect(wg.gain); lfo.start();
+        n.out.connect(wg); wg.connect(g);
+        disposers.push(() => { n.src.stop(); lfo.stop(); });
+      } else if (id === 'river') {
+        const n = makeLoopNoise(ctx, relaxNoiseBuf, 'bandpass', 780, 1.1);
+        const lfo = ctx.createOscillator(); lfo.frequency.value = 0.45;
+        const lg = ctx.createGain(); lg.gain.value = 220;
+        lfo.connect(lg); lg.connect(n.flt.frequency); lfo.start(); n.out.connect(g);
+        disposers.push(() => { n.src.stop(); lfo.stop(); });
+      } else if (id === 'waterfall') {
+        const n1 = makeLoopNoise(ctx, relaxNoiseBuf, 'lowpass', 1200, 0.6); n1.out.connect(g);
+        const n2 = makeLoopNoise(ctx, relaxBrownBuf, 'lowpass', 300, 0.6); n2.out.connect(g);
+        disposers.push(() => { n1.src.stop(); n2.src.stop(); });
+      } else if (id === 'wind_night') {
+        const n = makeLoopNoise(ctx, relaxNoiseBuf, 'bandpass', 480, 3.2);
+        const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13;
+        const lg = ctx.createGain(); lg.gain.value = 210;
+        lfo.connect(lg); lg.connect(n.flt.frequency); lfo.start(); n.out.connect(g);
+        disposers.push(() => { n.src.stop(); lfo.stop(); });
+      } else if (id === 'wind_pine') {
+        const n = makeLoopNoise(ctx, relaxNoiseBuf, 'bandpass', 1100, 1.8);
+        const lfo = ctx.createOscillator(); lfo.frequency.value = 0.22;
+        const lg = ctx.createGain(); lg.gain.value = 340;
+        lfo.connect(lg); lg.connect(n.flt.frequency); lfo.start(); n.out.connect(g);
+        disposers.push(() => { n.src.stop(); lfo.stop(); });
+      } else if (id === 'campfire') {
+        const base = makeLoopNoise(ctx, relaxBrownBuf, 'lowpass', 240, 0.8); base.out.connect(g);
+        disposers.push(() => base.src.stop());
+        const crackle = () => {
+          if (!relaxActive[id]) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator(); osc.type = 'triangle';
+          osc.frequency.setValueAtTime(900 + Math.random() * 1800, now);
+          const cg = ctx.createGain(); cg.gain.setValueAtTime(0.18 + Math.random() * 0.22, now);
+          cg.gain.exponentialRampToValueAtTime(0.001, now + 0.03 + Math.random() * 0.04);
+          osc.connect(cg); cg.connect(g); osc.start(now); osc.stop(now + 0.08);
+          timers.push(setTimeout(crackle, 90 + Math.random() * 480));
+        };
+        crackle();
+      } else if (id === 'frog') {
+        const croak = () => {
+          if (!relaxActive[id]) return;
+          const now = ctx.currentTime;
+          for (let k = 0; k < 2; k++) {
+            const t = now + k * 0.22;
+            const osc = ctx.createOscillator(); osc.type = 'sawtooth';
+            const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 260 + Math.random() * 60; flt.Q.value = 5;
+            osc.frequency.setValueAtTime(110 + Math.random() * 25, t);
+            osc.frequency.linearRampToValueAtTime(85, t + 0.14);
+            const fg = ctx.createGain(); fg.gain.setValueAtTime(0.001, t);
+            fg.gain.linearRampToValueAtTime(0.55, t + 0.03);
+            fg.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            osc.connect(flt); flt.connect(fg); fg.connect(g); osc.start(t); osc.stop(t + 0.18);
+          }
+          timers.push(setTimeout(croak, 1800 + Math.random() * 3400));
+        };
+        croak();
+      } else if (id === 'cricket') {
+        const chirp = () => {
+          if (!relaxActive[id]) return;
+          const now = ctx.currentTime;
+          for (let k = 0; k < 3; k++) {
+            const t = now + k * 0.075;
+            const osc = ctx.createOscillator(); osc.type = 'sine';
+            osc.frequency.setValueAtTime(4200 + Math.random() * 260, t);
+            const cg = ctx.createGain(); cg.gain.setValueAtTime(0.001, t);
+            cg.gain.linearRampToValueAtTime(0.24, t + 0.015);
+            cg.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+            osc.connect(cg); cg.connect(g); osc.start(t); osc.stop(t + 0.06);
+          }
+          timers.push(setTimeout(chirp, 650 + Math.random() * 1400));
+        };
+        chirp();
+      } else if (id === 'bird') {
+        const tweet = () => {
+          if (!relaxActive[id]) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator(); osc.type = 'sine';
+          const f0 = 2100 + Math.random() * 1100;
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.exponentialRampToValueAtTime(f0 * (1.2 + Math.random() * 0.25), now + 0.09);
+          osc.frequency.exponentialRampToValueAtTime(f0 * 0.92, now + 0.18);
+          const bg = ctx.createGain(); bg.gain.setValueAtTime(0.001, now);
+          bg.gain.linearRampToValueAtTime(0.32, now + 0.025);
+          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.connect(bg); bg.connect(g); osc.start(now); osc.stop(now + 0.22);
+          timers.push(setTimeout(tweet, 2200 + Math.random() * 4800));
+        };
+        tweet();
+      } else if (id === 'chime') {
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+        const ring = () => {
+          if (!relaxActive[id]) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator(); osc.type = 'sine';
+          osc.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], now);
+          const cg = ctx.createGain(); cg.gain.setValueAtTime(0.14, now);
+          cg.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+          osc.connect(cg); cg.connect(g); osc.start(now); osc.stop(now + 2.5);
+          timers.push(setTimeout(ring, 1800 + Math.random() * 4200));
+        };
+        ring();
+      } else if (id === 'brown_noise') {
+        const n = makeLoopNoise(ctx, relaxBrownBuf, 'lowpass', 360, 0.5); n.out.connect(g);
+        disposers.push(() => n.src.stop());
+      }
+
+      relaxActive[id] = {
+        gain: g,
+        stop: () => {
+          timers.forEach(t => clearTimeout(t));
+          disposers.forEach(fn => { try { fn(); } catch (e) {} });
+          try { g.disconnect(); } catch (e) {}
+        }
+      };
+      renderRelaxGrid();
+      syncRelaxKeepAlive();
+    }
+
+    function stopRelaxSound(id) {
+      if (!relaxActive[id]) return;
+      relaxActive[id].stop();
+      delete relaxActive[id];
+      renderRelaxGrid();
+      syncRelaxKeepAlive();
+    }
+
+    function stopAllRelax() {
+      Object.keys(relaxActive).forEach(id => {
+        relaxActive[id].stop();
+        delete relaxActive[id];
+      });
+      renderRelaxGrid();
+      syncRelaxKeepAlive();
+    }
+
+    function renderRelaxGrid() {
+      const grid = document.getElementById('relax-grid');
+      if (!grid) return;
+      grid.innerHTML = RELAX_SOUNDS.map(s => {
+        const on = Boolean(relaxActive[s.id]);
+        const v = relaxVols[s.id] ?? s.defVol;
+        return `<div class="rounded-2xl p-2.5 border transition ${on ? 'bg-teal-500/20 border-teal-400/70' : 'bg-slate-900/75 border-white/10'} space-y-1.5">
+          <button type="button" data-relax-toggle="${s.id}" class="w-full flex items-center justify-between gap-1 text-left">
+            <span class="text-[10px] font-bold text-white truncate">${s.icon} ${s.name}${relaxCachedSet.has(s.id) ? ' ✓' : (relaxCustomUrls[s.id] ? ' 🎵' : '')}</span>
+            <span class="w-2 h-2 rounded-full shrink-0 ${on ? 'bg-teal-300 animate-pulse' : 'bg-slate-600'}"></span>
+          </button>
+          <input type="range" data-relax-vol="${s.id}" min="0" max="1" step="0.05" value="${v}" class="w-full accent-teal-400 h-1.5" />
+        </div>`;
+      }).join('');
+    }
+
+    function initRelaxMixer() {
+      const tSel = document.getElementById('relax-target-sel');
+      if (tSel) {
+        tSel.innerHTML = RELAX_SOUNDS.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+        tSel.addEventListener('change', () => {
+          document.getElementById('relax-custom-url').value = relaxCustomUrls[tSel.value] || '';
+        });
+      }
+      document.getElementById('relax-url-save-btn')?.addEventListener('click', () => {
+        const id = tSel.value;
+        const u = document.getElementById('relax-custom-url').value.trim();
+        if (!u.startsWith('https://')) return showToast('Masukkan URL audio https:// yang valid!');
+        relaxCustomUrls[id] = u;
+        try { localStorage.setItem('apex_relax_custom_urls', JSON.stringify(relaxCustomUrls)); } catch (e) {}
+        if (relaxActive[id]) { stopRelaxSound(id); startRelaxSound(id); }
+        renderRelaxGrid();
+        document.getElementById('relax-audio-status').textContent = 'URL audio dipasang! Klik ⬇️ Offline agar bisa diputar tanpa internet.';
+        showToast('Audio asli dipasang!');
+      });
+      document.getElementById('relax-cache-btn')?.addEventListener('click', () => downloadSoundOffline(tSel.value));
+      document.getElementById('relax-upload-btn')?.addEventListener('click', async () => {
+        const id = tSel.value;
+        const file = document.getElementById('relax-file-input')?.files?.[0];
+        const st = document.getElementById('relax-audio-status');
+        if (!file) return showToast('Pilih file .mp3 / .ogg dulu!');
+        if (!db) return showToast('Supabase belum terhubung.');
+        st.textContent = 'Mengupload audio ke Supabase...';
+        try {
+          const ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
+          const path = `relax_${id}_${Date.now()}.${ext}`;
+          const { error } = await db.storage.from('arena-media').upload(path, file, { upsert: true });
+          if (error) throw error;
+          const { data } = db.storage.from('arena-media').getPublicUrl(path);
+          relaxCustomUrls[id] = data.publicUrl;
+          try { localStorage.setItem('apex_relax_custom_urls', JSON.stringify(relaxCustomUrls)); } catch (e) {}
+          document.getElementById('relax-custom-url').value = data.publicUrl;
+          renderRelaxGrid();
+          st.textContent = 'Upload sukses! Mengklik ⬇️ Offline untuk simpan di HP...';
+          downloadSoundOffline(id);
+        } catch (err) {
+          st.textContent = 'Gagal upload: ' + (err.message || err);
+        }
+      });
+      renderRelaxGrid();
+      refreshRelaxCachedStatus();
+      document.getElementById('menu-relax-btn').addEventListener('click', () => {
+        document.getElementById('menu-drawer').classList.add('hidden');
+        document.getElementById('relax-modal').classList.remove('hidden');
+      });
+      document.getElementById('relax-close-btn').addEventListener('click', () => {
+        document.getElementById('relax-modal').classList.add('hidden');
+      });
+      document.getElementById('relax-stop-all-btn').addEventListener('click', stopAllRelax);
+      document.getElementById('relax-master-vol').addEventListener('input', e => {
+        const mv = parseFloat(e.target.value);
+        if (relaxMasterGain) relaxMasterGain.gain.value = mv;
+        Object.keys(relaxActive).forEach(k => {
+          const a = relaxActive[k].audioEl;
+          if (a) a.volume = Math.max(0, Math.min(1, (relaxVols[k] ?? 0.6) * mv));
+        });
+      });
+      document.getElementById('relax-grid').addEventListener('click', e => {
+        const btn = e.target.closest('[data-relax-toggle]');
+        if (!btn) return;
+        const id = btn.dataset.relaxToggle;
+        if (relaxActive[id]) stopRelaxSound(id); else startRelaxSound(id);
+      });
+      document.getElementById('relax-grid').addEventListener('input', e => {
+        const inp = e.target.closest('[data-relax-vol]');
+        if (!inp) return;
+        const id = inp.dataset.relaxVol;
+        const v = parseFloat(inp.value);
+        relaxVols[id] = v;
+        if (relaxActive[id]) relaxActive[id].gain.gain.value = v;
+      });
+      document.querySelectorAll('[data-relax-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const list = RELAX_PRESETS[btn.dataset.relaxPreset] || [];
+          stopAllRelax();
+          list.forEach(id => startRelaxSound(id));
+        });
+      });
+    }
+
     initIptvImporter();
+
+    // ---- AI AGENT ENGINE (Gemini API + Live Preview + Download + GitHub & Supabase Tools) ----
+    let aiChatHistory = [];
+    let aiPendingCode = '';
+    let aiLastPreviewCode = '';
+    let aiSending = false;
+    try {
+      const savedChat = localStorage.getItem('apex_ai_chat');
+      if (savedChat) aiChatHistory = JSON.parse(savedChat);
+    } catch (e) {}
+
+    function getAiCfg() {
+      let key = '', model = 'gemini-2.5-flash', ghToken = '', ghRepo = 'sabathuza/apex-hub';
+      try {
+        key = localStorage.getItem('apex_ai_gemini_key') || '';
+        model = localStorage.getItem('apex_ai_model') || 'gemini-2.5-flash';
+        ghToken = localStorage.getItem('apex_ai_gh_token') || '';
+        ghRepo = localStorage.getItem('apex_ai_gh_repo') || 'sabathuza/apex-hub';
+      } catch (e) {}
+      return { key, model, ghToken, ghRepo };
+    }
+
+    function updateAiStatusDots() {
+      const cfg = getAiCfg();
+      const kd = document.getElementById('ai-key-dot');
+      const gd = document.getElementById('ai-gh-dot');
+      if (kd) kd.className = `w-2 h-2 rounded-full ${cfg.key ? 'bg-emerald-400' : 'bg-rose-500'}`;
+      if (gd) gd.className = `w-2 h-2 rounded-full ${cfg.ghToken ? 'bg-sky-400' : 'bg-slate-600'}`;
+    }
+
+    function saveAiChat() {
+      try { localStorage.setItem('apex_ai_chat', JSON.stringify(aiChatHistory.slice(-30))); } catch (e) {}
+    }
+
+    function extractHtmlBlock(text) {
+      const m = text.match(/```html\s*([\s\S]*?)```/i);
+      if (m && m[1]) return m[1].trim();
+      if (/<!doctype html>/i.test(text) && /<\/html>/i.test(text)) {
+        const s = text.search(/<!doctype html>/i);
+        const e = text.search(/<\/html>/i) + 7;
+        return text.slice(s, e).trim();
+      }
+      return '';
+    }
+
+    function triggerDownloadText(filename, content) {
+      const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderAiChat() {
+      const box = document.getElementById('ai-chat-list');
+      if (!box) return;
+      if (!aiChatHistory.length) {
+        box.innerHTML = `<div class="bg-slate-900/70 border border-white/10 rounded-2xl p-3 text-center space-y-1.5">
+          <p class="text-xs font-extrabold text-sky-300">Halo! Aku Agen AI APEX HUB 🤖</p>
+          <p class="text-[10px] text-slate-400">Masukkan <b>Gemini API Key</b> lewat tombol <b>⚙️ Key</b> di kanan atas untuk mulai ngobrol, bikin website/game HTML (bisa langsung Preview & Download), atau kelola file GitHub & data Supabase.</p>
+        </div>`;
+        return;
+      }
+      box.innerHTML = aiChatHistory.map((msg, idx) => {
+        const isUser = msg.role === 'user';
+        const code = !isUser ? extractHtmlBlock(msg.text) : '';
+        const displayTxt = escapeHtml(msg.text).replace(/\n/g, '<br/>');
+        return `<div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[90%] rounded-2xl px-3 py-2 space-y-2 ${isUser ? 'bg-sky-600/35 border border-sky-400/40 text-white' : 'bg-slate-900/90 border border-white/10 text-slate-100'}">
+            <div class="text-[11px] leading-relaxed break-words whitespace-pre-wrap">${displayTxt}</div>
+            ${code ? `<div class="flex flex-wrap gap-1.5 pt-1 border-t border-white/10">
+              <button type="button" data-ai-preview="${idx}" class="px-2.5 py-1 rounded-xl bg-emerald-600 text-[10px] font-bold text-white">▶ Live Preview</button>
+              <button type="button" data-ai-dl="${idx}" class="px-2.5 py-1 rounded-xl bg-sky-600 text-[10px] font-bold text-white">⬇️ Download .html</button>
+              <button type="button" data-ai-gh="${idx}" class="px-2.5 py-1 rounded-xl bg-amber-600 text-[10px] font-bold text-white">🚀 Upload ke GitHub</button>
+            </div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function callGeminiChat(userPrompt) {
+      const cfg = getAiCfg();
+      if (!cfg.key) {
+        document.getElementById('ai-settings-panel').classList.remove('hidden');
+        showToast('Masukkan Gemini API Key dulu di ⚙️ Key!');
+        return;
+      }
+      if (aiSending) return;
+      aiSending = true;
+      aiChatHistory.push({ role: 'user', text: userPrompt });
+      aiChatHistory.push({ role: 'model', text: '⏳ Berpikir...' });
+      renderAiChat();
+      const sendBtn = document.getElementById('ai-send-btn');
+      if (sendBtn) sendBtn.disabled = true;
+
+      try {
+        const sys = 'Kamu adalah Agen AI pribadi di dalam website APEX HUB (bahasa Indonesia, ramah, ringkas, teknis tapi jelas). Jika pengguna meminta membuat website, game, kalkulator, atau aplikasi web, selalu berikan satu file HTML lengkap self-contained di dalam blok ```html ... ``` (CSS & JS inline, siap langsung dijalankan di browser dan responsif untuk HP).';
+        const contents = aiChatHistory.slice(0, -1).slice(-14).map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        }));
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: sys }] },
+            contents,
+            generationConfig: { temperature: 0.7 }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || ('HTTP ' + res.status));
+        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'Tidak ada jawaban dari model.';
+        aiChatHistory[aiChatHistory.length - 1] = { role: 'model', text: reply };
+        saveAiChat();
+      } catch (err) {
+        aiChatHistory[aiChatHistory.length - 1] = { role: 'model', text: '❌ Gagal memanggil Gemini API: ' + (err.message || err) };
+      } finally {
+        aiSending = false;
+        if (sendBtn) sendBtn.disabled = false;
+        renderAiChat();
+      }
+    }
+
+    async function githubGetFile(repo, path, token) {
+      const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    }
+
+    async function githubPutFile(repo, path, contentText, message, token) {
+      const existing = await githubGetFile(repo, path, token);
+      const b64 = btoa(unescape(encodeURIComponent(contentText)));
+      const body = { message, content: b64 };
+      if (existing && existing.sha) body.sha = existing.sha;
+      const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.message || ('HTTP ' + res.status));
+      return data;
+    }
+
+    async function commitCodeToGithubSafe(filename, contentText) {
+      const cfg = getAiCfg();
+      if (!cfg.ghToken) {
+        document.getElementById('ai-settings-panel').classList.remove('hidden');
+        showToast('Isi GitHub Token dulu di ⚙️ Key!');
+        return;
+      }
+      try {
+        // Automatic backup if file already exists!
+        const existing = await githubGetFile(cfg.ghRepo, filename, cfg.ghToken);
+        if (existing && existing.content) {
+          const oldDecoded = decodeURIComponent(escape(atob(existing.content.replace(/\n/g, ''))));
+          await githubPutFile(cfg.ghRepo, filename + '.bak', oldDecoded, `Backup otomatis sebelum update ${filename}`, cfg.ghToken);
+        }
+        await githubPutFile(cfg.ghRepo, filename, contentText, `Update ${filename} via APEX AI Agent`, cfg.ghToken);
+        aiChatHistory.push({ role: 'model', text: `✅ Berhasil commit **${filename}** ke repo \`${cfg.ghRepo}\`!` + (existing ? ` (Backup otomatis disimpan ke \`${filename}.bak\`)` : '') });
+        saveAiChat(); renderAiChat();
+        showToast(`Commit ${filename} berhasil!`);
+      } catch (err) {
+        showToast('Gagal commit GitHub: ' + (err.message || err));
+        aiChatHistory.push({ role: 'model', text: `❌ Gagal commit ke GitHub: ${err.message || err}` });
+        saveAiChat(); renderAiChat();
+      }
+    }
+
+    function initAiAgent() {
+      const cfg = getAiCfg();
+      document.getElementById('ai-gemini-key-inp').value = cfg.key;
+      document.getElementById('ai-model-sel').value = cfg.model;
+      document.getElementById('ai-gh-token-inp').value = cfg.ghToken;
+      document.getElementById('ai-gh-repo-inp').value = cfg.ghRepo;
+      updateAiStatusDots();
+      renderAiChat();
+
+      document.getElementById('menu-ai-btn').addEventListener('click', () => {
+        document.getElementById('menu-drawer').classList.add('hidden');
+        document.getElementById('ai-modal').classList.remove('hidden');
+        renderAiChat();
+      });
+      document.getElementById('ai-close-btn').addEventListener('click', () => {
+        document.getElementById('ai-modal').classList.add('hidden');
+      });
+      document.getElementById('ai-settings-toggle').addEventListener('click', () => {
+        document.getElementById('ai-settings-panel').classList.toggle('hidden');
+      });
+      document.getElementById('ai-settings-save-btn').addEventListener('click', () => {
+        try {
+          localStorage.setItem('apex_ai_gemini_key', document.getElementById('ai-gemini-key-inp').value.trim());
+          localStorage.setItem('apex_ai_model', document.getElementById('ai-model-sel').value);
+          localStorage.setItem('apex_ai_gh_token', document.getElementById('ai-gh-token-inp').value.trim());
+          localStorage.setItem('apex_ai_gh_repo', document.getElementById('ai-gh-repo-inp').value.trim() || 'sabathuza/apex-hub');
+        } catch (e) {}
+        updateAiStatusDots();
+        document.getElementById('ai-settings-panel').classList.add('hidden');
+        showToast('Pengaturan Agen AI tersimpan lokal!');
+      });
+      document.getElementById('ai-clear-chat-btn').addEventListener('click', () => {
+        aiChatHistory = []; saveAiChat(); renderAiChat();
+      });
+      document.getElementById('ai-send-btn').addEventListener('click', () => {
+        const inp = document.getElementById('ai-prompt-inp');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        inp.value = '';
+        callGeminiChat(txt);
+      });
+      document.getElementById('ai-prompt-inp').addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          document.getElementById('ai-send-btn').click();
+        }
+      });
+
+      // Quick Direct Tools: Check Repo / Check Supabase / Backup index.html
+      document.getElementById('ai-tool-repo-btn').addEventListener('click', async () => {
+        const c = getAiCfg();
+        if (!c.ghToken) { document.getElementById('ai-settings-panel').classList.remove('hidden'); return showToast('Isi GitHub Token dulu!'); }
+        try {
+          const res = await fetch(`https://api.github.com/repos/${c.ghRepo}/contents/`, {
+            headers: { Authorization: `Bearer ${c.ghToken}`, Accept: 'application/vnd.github+json' }
+          });
+          const files = await res.json();
+          if (!res.ok) throw new Error(files?.message || ('HTTP ' + res.status));
+          const list = Array.isArray(files) ? files.map(f => `• ${f.name} (${f.type})`).join('\n') : 'Kosong.';
+          aiChatHistory.push({ role: 'model', text: `📂 Isi repo ${c.ghRepo}:\n${list}` });
+        } catch (e) {
+          aiChatHistory.push({ role: 'model', text: '❌ Gagal cek repo: ' + (e.message || e) });
+        }
+        saveAiChat(); renderAiChat();
+      });
+      document.getElementById('ai-tool-supa-btn').addEventListener('click', async () => {
+        if (!db) return showToast('Supabase belum terhubung.');
+        try {
+          const [m, it, mt] = await Promise.all([
+            db.from('monsters').select('id', { count: 'exact', head: true }),
+            db.from('items').select('id', { count: 'exact', head: true }),
+            db.from('matches').select('id', { count: 'exact', head: true })
+          ]);
+          aiChatHistory.push({ role: 'model', text: `🗄️ Status Supabase apex-arena:\n• Monsters: ${m.count ?? 0}\n• Items: ${it.count ?? 0}\n• Matches: ${mt.count ?? 0}` });
+        } catch (e) {
+          aiChatHistory.push({ role: 'model', text: '❌ Gagal cek Supabase: ' + (e.message || e) });
+        }
+        saveAiChat(); renderAiChat();
+      });
+      document.getElementById('ai-tool-backup-btn').addEventListener('click', async () => {
+        const c = getAiCfg();
+        if (!c.ghToken) { document.getElementById('ai-settings-panel').classList.remove('hidden'); return showToast('Isi GitHub Token dulu!'); }
+        try {
+          const existing = await githubGetFile(c.ghRepo, 'index.html', c.ghToken);
+          if (!existing || !existing.content) throw new Error('index.html tidak ditemukan di repo.');
+          const oldTxt = decodeURIComponent(escape(atob(existing.content.replace(/\n/g, ''))));
+          await githubPutFile(c.ghRepo, 'index.html.bak', oldTxt, 'Manual backup index.html via APEX AI Agent', c.ghToken);
+          aiChatHistory.push({ role: 'model', text: '⏪ Backup berhasil! `index.html` disalin ke `index.html.bak` di GitHub.' });
+          showToast('Backup index.html.bak selesai!');
+        } catch (e) {
+          aiChatHistory.push({ role: 'model', text: '❌ Gagal backup: ' + (e.message || e) });
+        }
+        saveAiChat(); renderAiChat();
+      });
+
+      // Chat bubble actions: Live Preview, Download, Upload to GitHub (with Confirmation!)
+      document.getElementById('ai-chat-list').addEventListener('click', e => {
+        const pv = e.target.closest('[data-ai-preview]');
+        if (pv) {
+          const msg = aiChatHistory[parseInt(pv.dataset.aiPreview, 10)];
+          const code = msg ? extractHtmlBlock(msg.text) : '';
+          if (!code) return;
+          aiLastPreviewCode = code;
+          document.getElementById('ai-preview-iframe').srcdoc = code;
+          document.getElementById('ai-preview-modal').classList.remove('hidden');
+          return;
+        }
+        const dl = e.target.closest('[data-ai-dl]');
+        if (dl) {
+          const msg = aiChatHistory[parseInt(dl.dataset.aiDl, 10)];
+          const code = msg ? extractHtmlBlock(msg.text) : '';
+          if (code) triggerDownloadText(`apex-ai-app-${Date.now()}.html`, code);
+          return;
+        }
+        const gh = e.target.closest('[data-ai-gh]');
+        if (gh) {
+          const msg = aiChatHistory[parseInt(gh.dataset.aiGh, 10)];
+          const code = msg ? extractHtmlBlock(msg.text) : '';
+          if (!code) return;
+          aiPendingCode = code;
+          document.getElementById('ai-gh-confirm-repo').textContent = getAiCfg().ghRepo;
+          document.getElementById('ai-gh-filename-inp').value = 'app-baru.html';
+          document.getElementById('ai-gh-confirm-modal').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('ai-preview-close-btn').addEventListener('click', () => {
+        document.getElementById('ai-preview-iframe').srcdoc = '';
+        document.getElementById('ai-preview-modal').classList.add('hidden');
+      });
+      document.getElementById('ai-preview-dl-btn').addEventListener('click', () => {
+        if (aiLastPreviewCode) triggerDownloadText(`apex-ai-app-${Date.now()}.html`, aiLastPreviewCode);
+      });
+      document.getElementById('ai-gh-confirm-cancel').addEventListener('click', () => {
+        document.getElementById('ai-gh-confirm-modal').classList.add('hidden');
+      });
+      document.getElementById('ai-gh-confirm-go').addEventListener('click', async () => {
+        const fname = document.getElementById('ai-gh-filename-inp').value.trim();
+        if (!fname) return showToast('Masukkan nama file!');
+        document.getElementById('ai-gh-confirm-modal').classList.add('hidden');
+        if (aiPendingCode) await commitCodeToGithubSafe(fname, aiPendingCode);
+      });
+    }
+
+    initRelaxMixer();
+    initAiAgent();
     window.addEventListener('resize', resizeVfxCanvas);
     renderAll();
     rebuildFishLayer();
