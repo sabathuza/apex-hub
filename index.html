@@ -416,6 +416,11 @@
       </div>
     </div>
 
+    <!-- AI Live Esports Commentary & Taunt Ticker -->
+    <div id="fs-ai-commentary" class="hidden px-3 py-1 bg-slate-950/80 border-b border-orange-400/25 backdrop-blur-sm shrink-0 z-30">
+      <p id="fs-ai-commentary-txt" class="max-w-2xl mx-auto text-[10px] sm:text-[11px] font-bold text-amber-200 text-center truncate">⚡ Komentator AI bersiap...</p>
+    </div>
+
     <!-- Center Clash Banner -->
     <div id="fs-clash-banner" class="hidden absolute top-28 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-stone-950/90 border border-amber-400/80 text-xs sm:text-sm font-black tracking-wide text-amber-300 shadow-2xl whitespace-nowrap"></div>
 
@@ -741,19 +746,46 @@
         </div>
       </div>
 
+      <!-- 2-Agent Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-1 rounded-2xl border border-white/10 shrink-0">
+        <button id="ai-tab-gemini" type="button" data-ai-agent="gemini" class="py-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition bg-sky-500/25 border border-sky-400/50 text-sky-200">
+          <span>✨ Gemini</span>
+          <span id="ai-dot-gemini" class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+        </button>
+        <button id="ai-tab-groq" type="button" data-ai-agent="groq" class="py-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition bg-transparent border border-transparent text-slate-400">
+          <span>⚡ Groq</span>
+          <span id="ai-dot-groq" class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+        </button>
+      </div>
+
       <!-- Collapsible Settings Panel -->
-      <div id="ai-settings-panel" class="hidden bg-slate-900/90 border border-white/15 rounded-2xl p-3 space-y-2 shrink-0 max-h-56 overflow-y-auto">
+      <div id="ai-settings-panel" class="hidden bg-slate-900/90 border border-white/15 rounded-2xl p-3 space-y-2 shrink-0 max-h-64 overflow-y-auto">
         <div class="space-y-1">
           <label class="text-[10px] font-bold text-sky-300 block">Gemini API Key (dari aistudio.google.com)</label>
           <input id="ai-gemini-key-inp" type="password" placeholder="AIza..." class="w-full bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-[11px] text-white focus:outline-none" />
         </div>
+        <div class="space-y-1">
+          <label class="text-[10px] font-bold text-slate-300 block">Model Gemini</label>
+          <select id="ai-model-sel" class="w-full bg-slate-950 border border-white/15 rounded-xl px-2 py-1.5 text-[10px] text-white">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (terbaru)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          </select>
+        </div>
+        <div class="pt-1.5 border-t border-white/10 space-y-1">
+          <label class="text-[10px] font-bold text-orange-300 block">Groq API Key (dari console.groq.com)</label>
+          <input id="ai-groq-key-inp" type="password" placeholder="gsk_..." class="w-full bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-[11px] text-white focus:outline-none" />
+        </div>
         <div class="grid grid-cols-2 gap-2">
           <div class="space-y-1">
-            <label class="text-[10px] font-bold text-slate-300 block">Model Gemini</label>
-            <select id="ai-model-sel" class="w-full bg-slate-950 border border-white/15 rounded-xl px-2 py-1.5 text-[10px] text-white">
-              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <label class="text-[10px] font-bold text-slate-300 block">Model Groq</label>
+            <select id="ai-groq-model-sel" class="w-full bg-slate-950 border border-white/15 rounded-xl px-2 py-1.5 text-[10px] text-white">
+              <option value="openai/gpt-oss-120b">gpt-oss-120b (pintar)</option>
+              <option value="openai/gpt-oss-20b">gpt-oss-20b (super cepat)</option>
+              <option value="qwen/qwen3.8-27b">qwen3.8-27b</option>
+              <option value="llama-3.3-70b-versatile">llama-3.3-70b</option>
+              <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
             </select>
           </div>
           <div class="space-y-1">
@@ -775,6 +807,7 @@
       <div class="flex gap-1.5 overflow-x-auto hide-scrollbar shrink-0">
         <button id="ai-tool-repo-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-xl bg-slate-800/90 border border-white/10 text-[10px] font-bold text-slate-200">📂 Cek Repo</button>
         <button id="ai-tool-supa-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-xl bg-slate-800/90 border border-white/10 text-[10px] font-bold text-emerald-300">🗄️ Cek Supabase</button>
+        <button id="ai-tool-roster-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-xl bg-purple-500/20 border border-purple-400/35 text-[10px] font-bold text-purple-200">🧠 Analisis Koleksi</button>
         <button id="ai-tool-backup-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/35 text-[10px] font-bold text-amber-200">⏪ Backup index.html</button>
       </div>
 
@@ -787,6 +820,46 @@
         <button id="ai-send-btn" type="button" class="accent-btn h-11 px-4 rounded-2xl text-xs font-extrabold shrink-0">Kirim</button>
       </div>
     </div>
+  </div>
+
+  <!-- MONSTER AI LORE & CHAT MODAL -->
+  <div id="monster-ai-modal" class="hidden fixed inset-0 z-[105] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="glass-card rounded-3xl w-full max-w-md max-h-[88dvh] p-4 flex flex-col gap-2.5 border border-orange-400/40 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="mai-img" src="" alt="" class="w-11 h-11 rounded-2xl object-contain bg-slate-900 border border-white/10 shrink-0" />
+          <div class="min-w-0">
+            <h3 id="mai-name" class="text-sm font-extrabold text-white truncate">Monster</h3>
+            <p id="mai-meta" class="text-[10px] font-bold text-amber-300 truncate">Api • Master</p>
+          </div>
+        </div>
+        <button id="mai-close-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold shrink-0">✕</button>
+      </div>
+
+      <!-- Lore Box -->
+      <div class="bg-slate-900/85 border border-white/10 rounded-2xl p-2.5 space-y-1.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-extrabold text-sky-300 uppercase tracking-wide">📜 Lore & Jurus Andalan</span>
+          <button id="mai-lore-gen-btn" type="button" class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400/35 text-[9px] font-bold text-sky-200">✨ Buat Lore AI</button>
+        </div>
+        <p id="mai-lore-txt" class="text-[10px] text-slate-200 leading-relaxed">Ketuk "Buat Lore AI" untuk membangkitkan asal-usul dan jurus andalan monster ini.</p>
+      </div>
+
+      <!-- Monster Roleplay Chat -->
+      <div id="mai-chat-list" class="flex-1 min-h-[140px] overflow-y-auto space-y-2 pr-1 text-[11px]"></div>
+
+      <div class="flex gap-2 items-center shrink-0 pt-1 border-t border-white/10">
+        <input id="mai-chat-inp" type="text" placeholder="Ajak monster ini ngobrol..." class="flex-1 bg-slate-900 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+        <button id="mai-chat-send-btn" type="button" class="accent-btn px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0">Kirim</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING ROAMING MONSTER SPEECH BUBBLE -->
+  <div id="roam-bubble" class="hidden fixed z-[48] max-w-[210px] bg-slate-950/92 border border-amber-400/60 rounded-2xl px-3 py-2 shadow-2xl pointer-events-auto cursor-pointer">
+    <p id="roam-bubble-name" class="text-[9px] font-black text-amber-300 uppercase tracking-wide"></p>
+    <p id="roam-bubble-txt" class="text-[10px] text-white leading-snug mt-0.5"></p>
+    <p class="text-[8px] text-sky-300 font-bold mt-1">Ketuk untuk Lore & Ngobrol →</p>
   </div>
 
   <!-- AI GENERATED HTML LIVE PREVIEW MODAL -->
@@ -1689,9 +1762,9 @@
         return f;
       });
       layer.innerHTML = flyingEntities.map((f, i) => `
-        <img id="fly-m-${i}" src="${escapeHtml(f.gif)}" alt="${escapeHtml(f.name)}"
+        <img id="fly-m-${i}" data-fly-idx="${i}" src="${escapeHtml(f.gif)}" alt="${escapeHtml(f.name)}"
           style="left:${f.x}px;top:${f.y}px;width:68px;height:68px;transform-origin:center center;"
-          class="absolute object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)] pointer-events-none will-change-transform" />`).join('');
+          class="absolute object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)] pointer-events-auto cursor-pointer will-change-transform" />`).join('');
       if (!flyingEntities.length) return;
       flyingInterval = setInterval(() => {
         if (document.hidden) return;
@@ -2741,6 +2814,7 @@
       document.getElementById('arena-fullscreen').classList.remove('hidden');
       startVfxLoop();
       startArenaMotionLoop();
+      if (typeof triggerArenaStartAI === 'function') triggerArenaStartAI(oppObj);
     }
 
     function exitFullscreenArena() {
@@ -2748,6 +2822,7 @@
       battle = null;
       activePvpMatch = null;
       setClashBanner('');
+      const cBar = document.getElementById('fs-ai-commentary'); if (cBar) cBar.classList.add('hidden');
       const drwExit = document.getElementById('fs-controls-drawer'); if (drwExit) drwExit.classList.remove('hidden');
       document.getElementById('arena-fullscreen').classList.add('hidden');
       if (vfxRaf) { cancelAnimationFrame(vfxRaf); vfxRaf = null; }
@@ -2755,6 +2830,11 @@
     }
 
     function pickBotMoves(rankKey) {
+      if (battle && battle._aiNextMove && Array.isArray(battle._aiNextMove.atk) && battle._aiNextMove.atk.length === 4) {
+        const aiM = battle._aiNextMove;
+        battle._aiNextMove = null;
+        return aiM;
+      }
       if ((rankKey === 'mythic' || rankKey === 'glory' || rankKey === 'immortal') && playerHistoryMoves.length >= 4) {
         const recent = playerHistoryMoves.slice(-4);
         return {
@@ -2865,6 +2945,7 @@
       if (myHits >= 3) {
         battle.bHp = Math.max(0, battle.bHp - 10);
         setClashBanner('💥 OVERDRIVE KAMU! +10 DMG!');
+        if (typeof triggerArenaCommentary === 'function') triggerArenaCommentary('overdrive_player', state.monsterName, battle.oppName);
         if (myMove.atk[3] === 'bolt') playBoltSfx(true); else playFireSfx(true);
         spawnArenaEffect('right', 'OVERDRIVE -10!', 'text-amber-300', false, myMove.atk[3], 'left', true);
         updateBattleHpUI();
@@ -2874,6 +2955,7 @@
       if (oppHits >= 3) {
         battle.pHp = Math.max(0, battle.pHp - 10);
         setClashBanner(`💥 OVERDRIVE ${labelOpp.toUpperCase()}! -10 HP!`);
+        if (typeof triggerArenaCommentary === 'function') triggerArenaCommentary('overdrive_bot', state.monsterName, labelOpp);
         if (oppMove.atk[3] === 'bolt') playBoltSfx(true); else playFireSfx(true);
         spawnArenaEffect('left', 'OVERDRIVE -10!', 'text-rose-400', false, oppMove.atk[3], 'right', true);
         updateBattleHpUI();
@@ -2901,15 +2983,18 @@
             const prize = battle.pot + 25;
             state.coins += prize; state.exp += 35; state.wins += 1;
             setClashBanner(`🏆 MENANG! +${prize} 🪙`);
+            if (typeof triggerArenaCoachAI === 'function') triggerArenaCoachAI('MENANG');
             showToast(`MENANG! +${prize} 🪙 & +35 EXP`);
             if (window.confetti) confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 } });
           } else if (battle.pHp === battle.bHp) {
             state.coins += battle.bet; state.exp += 15;
             setClashBanner('🤝 SERI! Taruhan kembali');
+            if (typeof triggerArenaCoachAI === 'function') triggerArenaCoachAI('SERI');
             showToast('SERI! Taruhan kembali.');
           } else {
             state.exp += 10; state.losses += 1;
             setClashBanner('💀 KALAH! +10 EXP');
+            if (typeof triggerArenaCoachAI === 'function') triggerArenaCoachAI('KALAH');
             showToast('Kalah! +10 EXP latihan.');
           }
           saveState(); checkEvolution(); renderAll();
@@ -2917,6 +3002,7 @@
           exitFullscreenArena();
           return;
         }
+        if (typeof triggerArenaRoundAI === 'function') triggerArenaRoundAI();
         battle.round += 1;
         document.getElementById('fs-round').textContent = battle.round;
       } else if (battle.mode === 'pvp' && db && activePvpMatch) {
@@ -4386,37 +4472,83 @@
 
     initIptvImporter();
 
-    // ---- AI AGENT ENGINE (Gemini API + Live Preview + Download + GitHub & Supabase Tools) ----
-    let aiChatHistory = [];
+    // ---- AI AGENT ENGINE (Dual Agent: Gemini + Groq + Live Preview + Download + GitHub & Supabase Tools) ----
+    let activeAiAgent = 'gemini';
+    let aiChats = { gemini: [], groq: [] };
+    let aiChatHistory = aiChats.gemini;
     let aiPendingCode = '';
     let aiLastPreviewCode = '';
     let aiSending = false;
     try {
-      const savedChat = localStorage.getItem('apex_ai_chat');
-      if (savedChat) aiChatHistory = JSON.parse(savedChat);
+      const savedAgent = localStorage.getItem('apex_ai_active_agent');
+      if (savedAgent === 'groq' || savedAgent === 'gemini') activeAiAgent = savedAgent;
+      const savedGemini = localStorage.getItem('apex_ai_chat');
+      if (savedGemini) aiChats.gemini = JSON.parse(savedGemini);
+      const savedGroq = localStorage.getItem('apex_groq_chat');
+      if (savedGroq) aiChats.groq = JSON.parse(savedGroq);
+      aiChatHistory = aiChats[activeAiAgent];
     } catch (e) {}
 
     function getAiCfg() {
-      let key = '', model = 'gemini-2.5-flash', ghToken = '', ghRepo = 'sabathuza/apex-hub';
+      let key = '', model = 'gemini-3.5-flash-lite', groqKey = '', groqModel = 'openai/gpt-oss-120b', ghToken = '', ghRepo = 'sabathuza/apex-hub';
       try {
         key = localStorage.getItem('apex_ai_gemini_key') || '';
-        model = localStorage.getItem('apex_ai_model') || 'gemini-2.5-flash';
+        model = localStorage.getItem('apex_ai_model') || 'gemini-3.5-flash-lite';
+        if (model === 'gemini-2.5-flash' || model === 'gemini-2.0-flash') {
+          model = 'gemini-3.5-flash-lite';
+          localStorage.setItem('apex_ai_model', model);
+        }
+        groqKey = localStorage.getItem('apex_ai_groq_key') || '';
+        groqModel = localStorage.getItem('apex_ai_groq_model') || 'openai/gpt-oss-120b';
         ghToken = localStorage.getItem('apex_ai_gh_token') || '';
         ghRepo = localStorage.getItem('apex_ai_gh_repo') || 'sabathuza/apex-hub';
       } catch (e) {}
-      return { key, model, ghToken, ghRepo };
+      return { key, model, groqKey, groqModel, ghToken, ghRepo };
     }
 
     function updateAiStatusDots() {
       const cfg = getAiCfg();
       const kd = document.getElementById('ai-key-dot');
       const gd = document.getElementById('ai-gh-dot');
-      if (kd) kd.className = `w-2 h-2 rounded-full ${cfg.key ? 'bg-emerald-400' : 'bg-rose-500'}`;
+      const dg = document.getElementById('ai-dot-gemini');
+      const dq = document.getElementById('ai-dot-groq');
+      const activeKeyOk = activeAiAgent === 'groq' ? !!cfg.groqKey : !!cfg.key;
+      if (kd) kd.className = `w-2 h-2 rounded-full ${activeKeyOk ? 'bg-emerald-400' : 'bg-rose-500'}`;
       if (gd) gd.className = `w-2 h-2 rounded-full ${cfg.ghToken ? 'bg-sky-400' : 'bg-slate-600'}`;
+      if (dg) dg.className = `w-1.5 h-1.5 rounded-full ${cfg.key ? 'bg-emerald-400' : 'bg-rose-500'}`;
+      if (dq) dq.className = `w-1.5 h-1.5 rounded-full ${cfg.groqKey ? 'bg-emerald-400' : 'bg-rose-500'}`;
+    }
+
+    function updateAiAgentTabs() {
+      const tg = document.getElementById('ai-tab-gemini');
+      const tq = document.getElementById('ai-tab-groq');
+      if (tg) tg.className = activeAiAgent === 'gemini'
+        ? 'py-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition bg-sky-500/25 border border-sky-400/50 text-sky-200'
+        : 'py-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition bg-transparent border border-transparent text-slate-400';
+      if (tq) tq.className = activeAiAgent === 'groq'
+        ? 'py-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition bg-orange-500/25 border border-orange-400/50 text-orange-200'
+        : 'py-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition bg-transparent border border-transparent text-slate-400';
+      const inp = document.getElementById('ai-prompt-inp');
+      if (inp) inp.placeholder = activeAiAgent === 'groq'
+        ? 'Tanya Groq, buat website/game HTML, atau perbaikan kode...'
+        : 'Tanya Gemini, buat website/game HTML, atau perbaikan kode...';
+    }
+
+    function switchAiAgent(agent) {
+      if (agent !== 'gemini' && agent !== 'groq') return;
+      activeAiAgent = agent;
+      aiChatHistory = aiChats[agent];
+      try { localStorage.setItem('apex_ai_active_agent', agent); } catch (e) {}
+      updateAiAgentTabs();
+      updateAiStatusDots();
+      renderAiChat();
     }
 
     function saveAiChat() {
-      try { localStorage.setItem('apex_ai_chat', JSON.stringify(aiChatHistory.slice(-30))); } catch (e) {}
+      try {
+        localStorage.setItem('apex_ai_chat', JSON.stringify(aiChats.gemini.slice(-30)));
+        localStorage.setItem('apex_groq_chat', JSON.stringify(aiChats.groq.slice(-30)));
+      } catch (e) {}
     }
 
     function extractHtmlBlock(text) {
@@ -4440,21 +4572,26 @@
     }
 
     function renderAiChat() {
+      aiChatHistory = aiChats[activeAiAgent];
       const box = document.getElementById('ai-chat-list');
       if (!box) return;
       if (!aiChatHistory.length) {
+        const isGroq = activeAiAgent === 'groq';
         box.innerHTML = `<div class="bg-slate-900/70 border border-white/10 rounded-2xl p-3 text-center space-y-1.5">
-          <p class="text-xs font-extrabold text-sky-300">Halo! Aku Agen AI APEX HUB 🤖</p>
-          <p class="text-[10px] text-slate-400">Masukkan <b>Gemini API Key</b> lewat tombol <b>⚙️ Key</b> di kanan atas untuk mulai ngobrol, bikin website/game HTML (bisa langsung Preview & Download), atau kelola file GitHub & data Supabase.</p>
+          <p class="text-xs font-extrabold ${isGroq ? 'text-orange-300' : 'text-sky-300'}">${isGroq ? 'Halo! Aku Agen Groq APEX ⚡' : 'Halo! Aku Agen Gemini APEX ✨'}</p>
+          <p class="text-[10px] text-slate-400">Masukkan <b>${isGroq ? 'Groq API Key gsk_... (console.groq.com)' : 'Gemini API Key (aistudio.google.com)'}</b> lewat tombol <b>⚙️ Key</b> di kanan atas untuk mulai ngobrol, bikin website/game HTML (bisa langsung Preview & Download), atau kelola file GitHub & data Supabase.</p>
         </div>`;
         return;
       }
+      const userBubbleCls = activeAiAgent === 'groq'
+        ? 'bg-orange-600/35 border border-orange-400/40 text-white'
+        : 'bg-sky-600/35 border border-sky-400/40 text-white';
       box.innerHTML = aiChatHistory.map((msg, idx) => {
         const isUser = msg.role === 'user';
         const code = !isUser ? extractHtmlBlock(msg.text) : '';
         const displayTxt = escapeHtml(msg.text).replace(/\n/g, '<br/>');
         return `<div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
-          <div class="max-w-[90%] rounded-2xl px-3 py-2 space-y-2 ${isUser ? 'bg-sky-600/35 border border-sky-400/40 text-white' : 'bg-slate-900/90 border border-white/10 text-slate-100'}">
+          <div class="max-w-[90%] rounded-2xl px-3 py-2 space-y-2 ${isUser ? userBubbleCls : 'bg-slate-900/90 border border-white/10 text-slate-100'}">
             <div class="text-[11px] leading-relaxed break-words whitespace-pre-wrap">${displayTxt}</div>
             ${code ? `<div class="flex flex-wrap gap-1.5 pt-1 border-t border-white/10">
               <button type="button" data-ai-preview="${idx}" class="px-2.5 py-1 rounded-xl bg-emerald-600 text-[10px] font-bold text-white">▶ Live Preview</button>
@@ -4467,44 +4604,81 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    async function callGeminiChat(userPrompt) {
+    async function callActiveAgentChat(userPrompt) {
       const cfg = getAiCfg();
-      if (!cfg.key) {
+      const agent = activeAiAgent;
+      const list = aiChats[agent];
+      aiChatHistory = list;
+
+      if (agent === 'gemini' && !cfg.key) {
         document.getElementById('ai-settings-panel').classList.remove('hidden');
         showToast('Masukkan Gemini API Key dulu di ⚙️ Key!');
         return;
       }
+      if (agent === 'groq' && !cfg.groqKey) {
+        document.getElementById('ai-settings-panel').classList.remove('hidden');
+        showToast('Masukkan Groq API Key (gsk_...) dulu di ⚙️ Key!');
+        return;
+      }
       if (aiSending) return;
       aiSending = true;
-      aiChatHistory.push({ role: 'user', text: userPrompt });
-      aiChatHistory.push({ role: 'model', text: '⏳ Berpikir...' });
+      list.push({ role: 'user', text: userPrompt });
+      list.push({ role: 'model', text: agent === 'groq' ? '⚡ Groq berpikir...' : '⏳ Gemini berpikir...' });
       renderAiChat();
       const sendBtn = document.getElementById('ai-send-btn');
       if (sendBtn) sendBtn.disabled = true;
 
       try {
         const sys = 'Kamu adalah Agen AI pribadi di dalam website APEX HUB (bahasa Indonesia, ramah, ringkas, teknis tapi jelas). Jika pengguna meminta membuat website, game, kalkulator, atau aplikasi web, selalu berikan satu file HTML lengkap self-contained di dalam blok ```html ... ``` (CSS & JS inline, siap langsung dijalankan di browser dan responsif untuk HP).';
-        const contents = aiChatHistory.slice(0, -1).slice(-14).map(m => ({
-          role: m.role === 'user' ? 'user' : 'model',
-          parts: [{ text: m.text }]
-        }));
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: sys }] },
-            contents,
-            generationConfig: { temperature: 0.7 }
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || ('HTTP ' + res.status));
-        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'Tidak ada jawaban dari model.';
-        aiChatHistory[aiChatHistory.length - 1] = { role: 'model', text: reply };
+        let reply = '';
+        if (agent === 'groq') {
+          const messages = [
+            { role: 'system', content: sys },
+            ...list.slice(0, -1).slice(-14).map(m => ({
+              role: m.role === 'user' ? 'user' : 'assistant',
+              content: m.text
+            }))
+          ];
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${cfg.groqKey}`
+            },
+            body: JSON.stringify({
+              model: cfg.groqModel,
+              messages,
+              temperature: 0.7,
+              max_tokens: 4096
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || data?.error || ('HTTP ' + res.status));
+          reply = data?.choices?.[0]?.message?.content || 'Tidak ada jawaban dari Groq.';
+        } else {
+          const contents = list.slice(0, -1).slice(-14).map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.text }]
+          }));
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: sys }] },
+              contents,
+              generationConfig: { temperature: 0.7 }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || ('HTTP ' + res.status));
+          reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'Tidak ada jawaban dari model.';
+        }
+        list[list.length - 1] = { role: 'model', text: reply };
         saveAiChat();
       } catch (err) {
-        aiChatHistory[aiChatHistory.length - 1] = { role: 'model', text: '❌ Gagal memanggil Gemini API: ' + (err.message || err) };
+        const label = agent === 'groq' ? 'Groq API' : 'Gemini API';
+        list[list.length - 1] = { role: 'model', text: `❌ Gagal memanggil ${label}: ` + (err.message || err) };
       } finally {
         aiSending = false;
         if (sendBtn) sendBtn.disabled = false;
@@ -4547,19 +4721,18 @@
         return;
       }
       try {
-        // Automatic backup if file already exists!
         const existing = await githubGetFile(cfg.ghRepo, filename, cfg.ghToken);
         if (existing && existing.content) {
           const oldDecoded = decodeURIComponent(escape(atob(existing.content.replace(/\n/g, ''))));
           await githubPutFile(cfg.ghRepo, filename + '.bak', oldDecoded, `Backup otomatis sebelum update ${filename}`, cfg.ghToken);
         }
-        await githubPutFile(cfg.ghRepo, filename, contentText, `Update ${filename} via APEX AI Agent`, cfg.ghToken);
-        aiChatHistory.push({ role: 'model', text: `✅ Berhasil commit **${filename}** ke repo \`${cfg.ghRepo}\`!` + (existing ? ` (Backup otomatis disimpan ke \`${filename}.bak\`)` : '') });
+        await githubPutFile(cfg.ghRepo, filename, contentText, `Update ${filename} via APEX AI Agent (${activeAiAgent})`, cfg.ghToken);
+        aiChats[activeAiAgent].push({ role: 'model', text: `✅ Berhasil commit **${filename}** ke repo \`${cfg.ghRepo}\`!` + (existing ? ` (Backup otomatis disimpan ke \`${filename}.bak\`)` : '') });
         saveAiChat(); renderAiChat();
         showToast(`Commit ${filename} berhasil!`);
       } catch (err) {
         showToast('Gagal commit GitHub: ' + (err.message || err));
-        aiChatHistory.push({ role: 'model', text: `❌ Gagal commit ke GitHub: ${err.message || err}` });
+        aiChats[activeAiAgent].push({ role: 'model', text: `❌ Gagal commit ke GitHub: ${err.message || err}` });
         saveAiChat(); renderAiChat();
       }
     }
@@ -4568,14 +4741,21 @@
       const cfg = getAiCfg();
       document.getElementById('ai-gemini-key-inp').value = cfg.key;
       document.getElementById('ai-model-sel').value = cfg.model;
+      document.getElementById('ai-groq-key-inp').value = cfg.groqKey;
+      document.getElementById('ai-groq-model-sel').value = cfg.groqModel;
       document.getElementById('ai-gh-token-inp').value = cfg.ghToken;
       document.getElementById('ai-gh-repo-inp').value = cfg.ghRepo;
+      updateAiAgentTabs();
       updateAiStatusDots();
       renderAiChat();
+
+      document.getElementById('ai-tab-gemini').addEventListener('click', () => switchAiAgent('gemini'));
+      document.getElementById('ai-tab-groq').addEventListener('click', () => switchAiAgent('groq'));
 
       document.getElementById('menu-ai-btn').addEventListener('click', () => {
         document.getElementById('menu-drawer').classList.add('hidden');
         document.getElementById('ai-modal').classList.remove('hidden');
+        updateAiAgentTabs();
         renderAiChat();
       });
       document.getElementById('ai-close-btn').addEventListener('click', () => {
@@ -4588,22 +4768,26 @@
         try {
           localStorage.setItem('apex_ai_gemini_key', document.getElementById('ai-gemini-key-inp').value.trim());
           localStorage.setItem('apex_ai_model', document.getElementById('ai-model-sel').value);
+          localStorage.setItem('apex_ai_groq_key', document.getElementById('ai-groq-key-inp').value.trim());
+          localStorage.setItem('apex_ai_groq_model', document.getElementById('ai-groq-model-sel').value);
           localStorage.setItem('apex_ai_gh_token', document.getElementById('ai-gh-token-inp').value.trim());
           localStorage.setItem('apex_ai_gh_repo', document.getElementById('ai-gh-repo-inp').value.trim() || 'sabathuza/apex-hub');
         } catch (e) {}
         updateAiStatusDots();
         document.getElementById('ai-settings-panel').classList.add('hidden');
-        showToast('Pengaturan Agen AI tersimpan lokal!');
+        showToast('Pengaturan Gemini & Groq tersimpan lokal!');
       });
       document.getElementById('ai-clear-chat-btn').addEventListener('click', () => {
-        aiChatHistory = []; saveAiChat(); renderAiChat();
+        aiChats[activeAiAgent] = [];
+        aiChatHistory = aiChats[activeAiAgent];
+        saveAiChat(); renderAiChat();
       });
       document.getElementById('ai-send-btn').addEventListener('click', () => {
         const inp = document.getElementById('ai-prompt-inp');
         const txt = inp.value.trim();
         if (!txt) return;
         inp.value = '';
-        callGeminiChat(txt);
+        callActiveAgentChat(txt);
       });
       document.getElementById('ai-prompt-inp').addEventListener('keydown', e => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -4623,9 +4807,9 @@
           const files = await res.json();
           if (!res.ok) throw new Error(files?.message || ('HTTP ' + res.status));
           const list = Array.isArray(files) ? files.map(f => `• ${f.name} (${f.type})`).join('\n') : 'Kosong.';
-          aiChatHistory.push({ role: 'model', text: `📂 Isi repo ${c.ghRepo}:\n${list}` });
+          aiChats[activeAiAgent].push({ role: 'model', text: `📂 Isi repo ${c.ghRepo}:\n${list}` });
         } catch (e) {
-          aiChatHistory.push({ role: 'model', text: '❌ Gagal cek repo: ' + (e.message || e) });
+          aiChats[activeAiAgent].push({ role: 'model', text: '❌ Gagal cek repo: ' + (e.message || e) });
         }
         saveAiChat(); renderAiChat();
       });
@@ -4637,9 +4821,9 @@
             db.from('items').select('id', { count: 'exact', head: true }),
             db.from('matches').select('id', { count: 'exact', head: true })
           ]);
-          aiChatHistory.push({ role: 'model', text: `🗄️ Status Supabase apex-arena:\n• Monsters: ${m.count ?? 0}\n• Items: ${it.count ?? 0}\n• Matches: ${mt.count ?? 0}` });
+          aiChats[activeAiAgent].push({ role: 'model', text: `🗄️ Status Supabase apex-arena:\n• Monsters: ${m.count ?? 0}\n• Items: ${it.count ?? 0}\n• Matches: ${mt.count ?? 0}` });
         } catch (e) {
-          aiChatHistory.push({ role: 'model', text: '❌ Gagal cek Supabase: ' + (e.message || e) });
+          aiChats[activeAiAgent].push({ role: 'model', text: '❌ Gagal cek Supabase: ' + (e.message || e) });
         }
         saveAiChat(); renderAiChat();
       });
@@ -4651,10 +4835,10 @@
           if (!existing || !existing.content) throw new Error('index.html tidak ditemukan di repo.');
           const oldTxt = decodeURIComponent(escape(atob(existing.content.replace(/\n/g, ''))));
           await githubPutFile(c.ghRepo, 'index.html.bak', oldTxt, 'Manual backup index.html via APEX AI Agent', c.ghToken);
-          aiChatHistory.push({ role: 'model', text: '⏪ Backup berhasil! `index.html` disalin ke `index.html.bak` di GitHub.' });
+          aiChats[activeAiAgent].push({ role: 'model', text: '⏪ Backup berhasil! `index.html` disalin ke `index.html.bak` di GitHub.' });
           showToast('Backup index.html.bak selesai!');
         } catch (e) {
-          aiChatHistory.push({ role: 'model', text: '❌ Gagal backup: ' + (e.message || e) });
+          aiChats[activeAiAgent].push({ role: 'model', text: '❌ Gagal backup: ' + (e.message || e) });
         }
         saveAiChat(); renderAiChat();
       });
@@ -4715,6 +4899,320 @@
     rebuildFishLayer();
     loadCloudData();
     subscribeGlobalChallenges();
-  </script>
+  
+    // ---- APEX AI WORLD INTEGRATION (Monsters Lore/Chat/Tap Bubble + Roster Analysis + Arena Commentator/Taunt/Adaptive Bot/Coach) ----
+    let monsterLoreCache = {};
+    let monsterChats = {};
+    let activeMaiMonster = null;
+    let roamBubbleTimer = null;
+    let roamBubbleMonster = null;
+    try {
+      const sl = localStorage.getItem('apex_monster_lore_v1');
+      if (sl) monsterLoreCache = JSON.parse(sl);
+      const sc = localStorage.getItem('apex_monster_chats_v1');
+      if (sc) monsterChats = JSON.parse(sc);
+    } catch (e) {}
+
+    function saveMonsterAiData() {
+      try {
+        localStorage.setItem('apex_monster_lore_v1', JSON.stringify(monsterLoreCache));
+        localStorage.setItem('apex_monster_chats_v1', JSON.stringify(monsterChats));
+      } catch (e) {}
+    }
+
+    async function quickAiCall(sysPrompt, userPrompt, maxTokens = 260) {
+      const cfg = getAiCfg();
+      // Prefer Groq for ultra-fast real-time game/monster reactions, fallback to Gemini
+      if (cfg.groqKey) {
+        try {
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.groqKey}` },
+            body: JSON.stringify({
+              model: cfg.groqModel || 'openai/gpt-oss-120b',
+              messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: userPrompt }],
+              temperature: 0.85,
+              max_tokens: maxTokens
+            })
+          });
+          if (res.ok) {
+            const d = await res.json();
+            const txt = d?.choices?.[0]?.message?.content?.trim();
+            if (txt) return txt;
+          }
+        } catch (e) {}
+      }
+      if (cfg.key) {
+        try {
+          const ep = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+          const res = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: sysPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.85, maxOutputTokens: maxTokens }
+            })
+          });
+          if (res.ok) {
+            const d = await res.json();
+            const txt = d?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+            if (txt) return txt;
+          }
+        } catch (e) {}
+      }
+      return '';
+    }
+
+    function getMonsterObjByIdOrName(id, name) {
+      return cloudMonsters.find(m => m.id === id) || cloudMonsters.find(m => m.name === name) || { id: id || name, name: name || 'Monster', bot_tier: 'master', element: 'Api', atk: 16, def: 10, hp: 100 };
+    }
+
+    function getMonsterPersona(m) {
+      const rank = getRankMeta(m.bot_tier || 'master').label;
+      const elem = (m.element || (String(m.name || '').length % 2 === 0 ? 'Api' : 'Petir'));
+      const tone = elem.toLowerCase().includes('petir')
+        ? 'cepat, tajam, taktis, sedikit dingin seperti petir'
+        : 'garang, berapi-api, berani, penuh semangat bertarung';
+      return { rank, elem, tone };
+    }
+
+    function renderMonsterAiChat(m) {
+      const box = document.getElementById('mai-chat-list');
+      if (!box || !m) return;
+      const hist = monsterChats[m.id] || [];
+      if (!hist.length) {
+        const p = getMonsterPersona(m);
+        box.innerHTML = `<div class="bg-slate-900/70 border border-white/10 rounded-2xl p-3 text-center">
+          <p class="text-[11px] font-bold text-amber-200">${escapeHtml(m.name)} (${p.elem} • ${p.rank}) siap bicara!</p>
+          <p class="text-[9px] text-slate-400 mt-1">Tanyakan kabar, strategi duel, atau ajak bercanda.</p>
+        </div>`;
+        return;
+      }
+      box.innerHTML = hist.map(msg => {
+        const u = msg.role === 'user';
+        return `<div class="flex ${u ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[88%] rounded-2xl px-3 py-1.5 text-[11px] leading-relaxed ${u ? 'bg-orange-600/35 border border-orange-400/40 text-white' : 'bg-slate-900/90 border border-white/10 text-slate-100'}">${escapeHtml(msg.text)}</div>
+        </div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function openMonsterAiModal(m) {
+      if (!m) return;
+      activeMaiMonster = m;
+      const p = getMonsterPersona(m);
+      const img = document.getElementById('mai-img');
+      if (img) img.src = m.gif_url || '';
+      document.getElementById('mai-name').textContent = m.name || 'Monster';
+      document.getElementById('mai-meta').textContent = `${p.elem} • ${p.rank} • HP ${m.hp || 100} / ATK ${m.atk || 16} / DEF ${m.def || 10}`;
+      document.getElementById('mai-lore-txt').textContent = monsterLoreCache[m.id] || 'Ketuk "Buat Lore AI" untuk membangkitkan asal-usul dan jurus andalan monster ini.';
+      renderMonsterAiChat(m);
+      document.getElementById('monster-ai-modal').classList.remove('hidden');
+      const rb = document.getElementById('roam-bubble');
+      if (rb) rb.classList.add('hidden');
+    }
+
+    async function generateMonsterLore(m) {
+      if (!m) return;
+      const txtEl = document.getElementById('mai-lore-txt');
+      const p = getMonsterPersona(m);
+      if (txtEl) txtEl.textContent = '⏳ Menulis lore & jurus andalan...';
+      const reply = await quickAiCall(
+        'Kamu penulis lore game fantasi singkat berbahasa Indonesia. Maksimal 2-3 kalimat padat dan keren.',
+        `Buatkan asal-usul singkat, 1 jurus andalan, dan kelemahan untuk monster bernama "${m.name}", elemen ${p.elem}, rank ${p.rank}, HP ${m.hp || 100}, ATK ${m.atk || 16}, DEF ${m.def || 10}.`,
+        220
+      );
+      const finalLore = reply || `${m.name} adalah petarung elemen ${p.elem} berperingkat ${p.rank}. Jurus andalannya: Ledakan ${p.elem} Beruntun! (Isi API Key Groq/Gemini di ☰ → Agen AI untuk lore unik AI.)`;
+      monsterLoreCache[m.id] = finalLore;
+      saveMonsterAiData();
+      if (txtEl) txtEl.textContent = finalLore;
+    }
+
+    async function sendMonsterChat(userTxt) {
+      if (!activeMaiMonster || !userTxt) return;
+      const m = activeMaiMonster;
+      const p = getMonsterPersona(m);
+      if (!monsterChats[m.id]) monsterChats[m.id] = [];
+      monsterChats[m.id].push({ role: 'user', text: userTxt });
+      monsterChats[m.id].push({ role: 'model', text: '...' });
+      renderMonsterAiChat(m);
+      const reply = await quickAiCall(
+        `Kamu adalah monster fantasi bernama "${m.name}" (elemen ${p.elem}, rank ${p.rank}) di game APEX HUB. Kepribadianmu: ${p.tone}. Jawab singkat (1-2 kalimat) dalam bahasa Indonesia sebagai karakter monster itu sendiri.`,
+        userTxt,
+        180
+      );
+      monsterChats[m.id][monsterChats[m.id].length - 1] = {
+        role: 'model',
+        text: reply || `Grrr! Aku ${m.name}! (Isi API Key Groq/Gemini di ☰ → Agen AI agar aku bisa ngobrol bebas.)`
+      };
+      monsterChats[m.id] = monsterChats[m.id].slice(-20);
+      saveMonsterAiData();
+      renderMonsterAiChat(m);
+    }
+
+    function showRoamingSpeechBubble(entity, elRect) {
+      const rb = document.getElementById('roam-bubble');
+      if (!rb || !entity) return;
+      const m = getMonsterObjByIdOrName(entity.id, entity.name);
+      roamBubbleMonster = m;
+      const p = getMonsterPersona(m);
+      const fallbacks = [
+        `Ayo duel sekarang, buktikan kekuatanmu!`,
+        `Energi ${p.elem} milikku sedang memuncak!`,
+        `Siapa yang berani menantang rank ${p.rank}?`,
+        `Langit sanctuary ini terasa seru hari ini.`
+      ];
+      document.getElementById('roam-bubble-name').textContent = `${m.name} (${p.rank})`;
+      document.getElementById('roam-bubble-txt').textContent = fallbacks[Math.floor(Math.random() * fallbacks.length)];
+      const bx = Math.max(12, Math.min(window.innerWidth - 224, (elRect ? elRect.left : entity.x) - 30));
+      const by = Math.max(18, Math.min(window.innerHeight - 130, (elRect ? elRect.top : entity.y) - 72));
+      rb.style.left = bx + 'px';
+      rb.style.top = by + 'px';
+      rb.classList.remove('hidden');
+      if (roamBubbleTimer) clearTimeout(roamBubbleTimer);
+      roamBubbleTimer = setTimeout(() => rb.classList.add('hidden'), 6000);
+
+      quickAiCall(
+        `Kamu adalah monster "${m.name}" (${p.elem}, ${p.rank}) yang sedang terbang bebas. Ucapkan 1 kalimat pendek maksimal 12 kata (tanpa tanda kutip) dalam bahasa Indonesia.`,
+        `Tuanmu baru saja mengetukmu di layar. Sapa dia sesuai kepribadianmu: ${p.tone}.`,
+        60
+      ).then(aiLine => {
+        if (aiLine && roamBubbleMonster && roamBubbleMonster.id === m.id && !rb.classList.contains('hidden')) {
+          document.getElementById('roam-bubble-txt').textContent = aiLine.replace(/^["']|["']$/g, '');
+        }
+      });
+    }
+
+    // ---- ARENA GLADIATOR AI (Commentary, Taunts, Adaptive Bot, Post-Duel Coach) ----
+    function setArenaCommentary(txt) {
+      const bar = document.getElementById('fs-ai-commentary');
+      const el = document.getElementById('fs-ai-commentary-txt');
+      if (!bar || !el || !txt) return;
+      el.textContent = txt;
+      bar.classList.remove('hidden');
+    }
+
+    function triggerArenaStartAI(oppObj) {
+      const oppName = oppObj?.name || battle?.oppName || 'Lawan';
+      const myName = state.monsterName || 'Kamu';
+      setArenaCommentary(`🎤 ${myName} vs ${oppName}! Siapa penguasa Colosseum hari ini?`);
+      quickAiCall(
+        'Kamu komentator esports duel monster berbahasa Indonesia yang heboh & singkat. Maksimal 1 kalimat pendek (<= 16 kata).',
+        `Duel baru dimulai: ${myName} melawan ${oppName} (rank ${getRankMeta(oppObj?.bot_tier || 'master').label}). Berikan kalimat pembuka dramatis atau taunt lawan!`,
+        70
+      ).then(line => { if (battle && line) setArenaCommentary('🎤 ' + line.replace(/^["']|["']$/g, '')); });
+    }
+
+    function triggerArenaCommentary(eventType, pName, bName) {
+      if (!battle) return;
+      const fallbackMap = {
+        overdrive_player: `🔥 OVERDRIVE! ${pName} menghantam tanpa ampun!`,
+        overdrive_bot: `⚡ BAHAYA! ${bName} melancarkan Overdrive mematikan!`
+      };
+      setArenaCommentary(fallbackMap[eventType] || '🎤 Pertarungan makin memanas!');
+      quickAiCall(
+        'Kamu komentator esports duel monster berbahasa Indonesia yang singkat & heboh. Maksimal 1 kalimat (<= 14 kata).',
+        eventType === 'overdrive_player'
+          ? `${pName} baru saja memicu OVERDRIVE dan memberi damage ekstra ke ${bName}!`
+          : `${bName} baru saja memicu OVERDRIVE dan menghajar ${pName}!`,
+        60
+      ).then(line => { if (battle && line) setArenaCommentary('🎤 ' + line.replace(/^["']|["']$/g, '')); });
+    }
+
+    function triggerArenaRoundAI() {
+      if (!battle || battle.mode !== 'bot') return;
+      const pPct = battle.pHp / Math.max(1, battle.pMax);
+      const bPct = battle.bHp / Math.max(1, battle.bMax);
+      if ((pPct < 0.35 || bPct < 0.35) && !battle._lowHpTaunted) {
+        battle._lowHpTaunted = true;
+        const lowName = pPct < bPct ? state.monsterName : battle.oppName;
+        setArenaCommentary(`⚠️ HP ${lowName} kritis! Satu serangan lagi bisa menentukan pemenang!`);
+        quickAiCall(
+          'Kamu komentator esports duel monster berbahasa Indonesia. Maksimal 1 kalimat pendek (<= 14 kata).',
+          `Ronde ${battle.round} selesai. HP ${lowName} tinggal kritis! Buat komentar tegang.`,
+          60
+        ).then(line => { if (battle && line) setArenaCommentary('🎤 ' + line.replace(/^["']|["']$/g, '')); });
+      }
+      // Background adaptive bot decision for next round (zero lag!)
+      const recent = playerHistoryMoves.slice(-8).join(',');
+      quickAiCall(
+        'Kamu AI taktik bot duel. Jawab HANYA JSON valid tanpa teks lain: {"atk":["fire|bolt","fire|bolt","fire|bolt","fire|bolt"],"def":["fire|bolt","fire|bolt","fire|bolt","fire|bolt"],"style":"singkat"}.',
+        `Ronde berikut: ${battle.round + 1}. Histori pertahanan pemain terakhir: [${recent || 'fire,bolt'}]. HP pemain ${battle.pHp}/${battle.pMax}, HP bot ${battle.bHp}/${battle.bMax}. Prediksi untuk meng-counter pemain.`,
+        120
+      ).then(raw => {
+        if (!battle || !raw) return;
+        try {
+          const m = raw.match(/\{[\s\S]*\}/);
+          if (!m) return;
+          const obj = JSON.parse(m[0]);
+          const norm = arr => Array.isArray(arr) && arr.length === 4 ? arr.map(v => String(v).toLowerCase().includes('bolt') ? 'bolt' : 'fire') : null;
+          const atk = norm(obj.atk), def = norm(obj.def);
+          if (atk && def) battle._aiNextMove = { atk, def };
+        } catch (e) {}
+      });
+    }
+
+    function triggerArenaCoachAI(resultLabel) {
+      if (!battle) return;
+      const summary = `Hasil: ${resultLabel} | Kamu (${state.monsterName}) HP akhir ${battle.pHp}/${battle.pMax} vs ${battle.oppName} HP akhir ${battle.bHp}/${battle.bMax} | Ronde ${battle.round}`;
+      setArenaCommentary(`📋 ${resultLabel}! Pelatih AI sedang menulis evaluasi ke menu Agen AI...`);
+      quickAiCall(
+        'Kamu pelatih duel game APEX HUB berbahasa Indonesia. Berikan evaluasi singkat 2-3 kalimat: penyebab hasil & 1 tips strategi ronde berikutnya.',
+        summary,
+        180
+      ).then(advice => {
+        const msg = advice || `${summary}. Cek pola elemen lawan di Ronde 1–2 lalu balikkan di slot 3–4!`;
+        if (typeof aiChats === 'object' && aiChats.groq) {
+          const target = getAiCfg().groqKey ? 'groq' : 'gemini';
+          aiChats[target].push({ role: 'model', text: `📋 Evaluasi Pelatih AI (${resultLabel}):\n${msg}` });
+          saveAiChat();
+          if (typeof renderAiChat === 'function') renderAiChat();
+        }
+        showToast(`Coach AI: Evaluasi ${resultLabel} tersimpan di ☰ Agen AI!`);
+      });
+    }
+
+    // Bind Monster AI & Roster Analysis listeners
+    (function initApexAiWorld() {
+      const rLayer = document.getElementById('roaming-layer');
+      if (rLayer) {
+        rLayer.addEventListener('click', e => {
+          const img = e.target.closest('[data-fly-idx]');
+          if (!img) return;
+          const idx = parseInt(img.dataset.flyIdx, 10);
+          const ent = flyingEntities[idx];
+          if (ent) showRoamingSpeechBubble(ent, img.getBoundingClientRect());
+        });
+      }
+      const rb = document.getElementById('roam-bubble');
+      if (rb) rb.addEventListener('click', () => { if (roamBubbleMonster) openMonsterAiModal(roamBubbleMonster); });
+
+      const maiClose = document.getElementById('mai-close-btn');
+      if (maiClose) maiClose.addEventListener('click', () => document.getElementById('monster-ai-modal').classList.add('hidden'));
+      const maiLore = document.getElementById('mai-lore-gen-btn');
+      if (maiLore) maiLore.addEventListener('click', () => generateMonsterLore(activeMaiMonster));
+      const maiSend = document.getElementById('mai-chat-send-btn');
+      if (maiSend) maiSend.addEventListener('click', () => {
+        const inp = document.getElementById('mai-chat-inp');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        inp.value = '';
+        sendMonsterChat(txt);
+      });
+      const maiInp = document.getElementById('mai-chat-inp');
+      if (maiInp) maiInp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('mai-chat-send-btn').click(); }
+      });
+
+      // Roster / Collection Analysis quick button inside Agen AI modal
+      const rosterBtn = document.getElementById('ai-tool-roster-btn');
+      if (rosterBtn) rosterBtn.addEventListener('click', () => {
+        const sample = cloudMonsters.slice(0, 20).map(m => `${m.name} (${getRankMeta(m.bot_tier || 'master').label}, HP:${m.hp||100}, ATK:${m.atk||16}, DEF:${m.def||10})`).join('; ');
+        const prompt = `Analisis koleksi monsterku di APEX HUB (total ${cloudMonsters.length} monster, rekor Menang ${state.wins} / Kalah ${state.losses}, koin ${state.coins}). Sampel teratas: ${sample || 'belum ada'}. Sarankan hero terbaik dan strategi duel Api vs Petir paling efektif!`;
+        callActiveAgentChat(prompt);
+      });
+    })();
+</script>
 </body>
 </html>
