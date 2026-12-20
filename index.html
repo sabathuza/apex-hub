@@ -1848,6 +1848,11 @@
     const PARAM_ROOM = (urlParams.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     const PARAM_PLAYER = (urlParams.get('player') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     const PARAM_THEME = (urlParams.get('theme') || '').trim().toLowerCase();
+    const PARAM_HERO_NAME = (urlParams.get('heroName') || '').trim().slice(0, 28);
+    const PARAM_HERO_GIF = (() => {
+      const u = (urlParams.get('heroGif') || '').trim();
+      return /^https:\/\//i.test(u) ? u : '';
+    })();
 
     // Rank / Label System (Mobile Legends style — Immortal locked until 1000 monsters!)
     const RANK_META = {
@@ -6165,6 +6170,12 @@
     }
 
     function ghGetHero() {
+      if (PARAM_HERO_GIF) {
+        return {
+          id: 'guest_hero', name: PARAM_HERO_NAME || 'Guest Hero', gif: PARAM_HERO_GIF,
+          elem: 'Air', rank: 'Epic', hp: 310, atk: 28, def: 12, spd: 92, tier: 'Epic', bonus: 0
+        };
+      }
       const pool = cloudMonsters.filter(m => m.gif_url);
       if (pool.length) {
         const m = pool[ghHeroIdx % pool.length];
@@ -8401,7 +8412,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v67 • ${rankInfo.shortLabel}` : `1v1 v67 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v68 • ${rankInfo.shortLabel}` : `1v1 v67 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
@@ -10275,7 +10286,7 @@ window.closeGameHubSafe = function() {
       <!-- Center: Badge + Clock + LV/EXP -->
       <div class="flex flex-col items-center justify-center shrink-0 px-1.5">
         <div class="flex items-center gap-1.5 leading-none">
-          <span id="cl-fs-mode-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9px] text-amber-200">3v3 v67</span>
+          <span id="cl-fs-mode-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9px] text-amber-200">3v3 v68</span>
           <span class="text-emerald-300 text-xs font-black tracking-wide">⏱️ <span id="cl-time">00:00</span></span>
           <span id="cl-bot-badge" class="hidden px-1.5 py-0.5 rounded bg-purple-600/80 border border-purple-300/60 text-[8.5px] font-black text-white">🤖 BOT</span>
         </div>
