@@ -8401,7 +8401,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v66 • ${rankInfo.shortLabel}` : `1v1 v66 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v67 • ${rankInfo.shortLabel}` : `1v1 v67 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
@@ -8562,6 +8562,7 @@
         assists: 0,
         minionKills: 0,
         jungleKills: 0,
+        normKills: 0,
         streak: 0,
         lastKillAt: -99,
         firstBloodDone: false,
@@ -8817,9 +8818,11 @@
           [0.26, 0.73, 260, 22, 85, 'Sekutu D']
         ];
         const extraAllyBots = Math.max(2, Math.min(4, aBal.heroes - 1));
+        const allyHeroRewardScale = 3 / (1 + extraAllyBots);
+        player.rewardScale = allyHeroRewardScale;
         for (let ai = 0; ai < extraAllyBots; ai++) {
           const [fx, fy, bhp, batk, bspd, aname] = allySlots[ai];
-          units.push(makeHero('ally', Math.round(W * fx), Math.round(H * fy), bhp * aBal.hpMult, batk * aBal.atkMult, bspd, false, aname, pickUrl(ai), 1));
+          const _ah = makeHero('ally', Math.round(W * fx), Math.round(H * fy), bhp * aBal.hpMult, batk * aBal.atkMult, bspd, false, aname, pickUrl(ai), 1); _ah.rewardScale = allyHeroRewardScale; units.push(_ah);
         }
         const enSlots = isVert ? [
           [0.50, 0.17, 275, 24, 86, 'Lawan 1'],
@@ -8835,9 +8838,10 @@
           [0.74, 0.26, 270, 23, 85, 'Lawan 5']
         ];
         const totalEnHeroes = Math.min(5, Math.max(3, eBal.heroes));
+        const enHeroRewardScale = 3 / totalEnHeroes;
         for (let ei = 0; ei < totalEnHeroes; ei++) {
           const [fx, fy, bhp, batk, bspd, ename] = enSlots[ei];
-          units.push(makeHero('enemy', Math.round(W * fx), Math.round(H * fy), bhp * eBal.hpMult, batk * eBal.atkMult, bspd, false, ename, pickUrl(2 + ei), -1));
+          const _eh = makeHero('enemy', Math.round(W * fx), Math.round(H * fy), bhp * eBal.hpMult, batk * eBal.atkMult, bspd, false, ename, pickUrl(2 + ei), -1); _eh.rewardScale = enHeroRewardScale; units.push(_eh);
         }
       } else {
         // By One 1v1: No heal, pure skill duel, Pro AI opponent!
@@ -8949,8 +8953,10 @@
 
           if (target.team === 'enemy') {
             s.allyScore++;
+            const heroScale = (isBrawl && typeof target.rewardScale === 'number') ? target.rewardScale : 1;
             if (attacker && attacker.isPlayer) {
               s.kills++;
+              s.normKills = (s.normKills || 0) + heroScale;
               s.streak = (s.elapsed - s.lastKillAt <= 16) ? s.streak + 1 : 1;
               s.lastKillAt = s.elapsed;
               if (!s.firstBloodDone) { s.firstBloodDone = true; showStreak('🩸 FIRST BLOOD!'); mobaAnnounce('First Blood!'); }
@@ -8958,12 +8964,12 @@
               else if (s.streak === 3) { showStreak('⚡ TRIPLE KILL!'); mobaAnnounce('Triple Kill!'); }
               else if (s.streak >= 4) { showStreak('👑 LEGENDARY!'); mobaAnnounce('Legendary!'); }
               else mobaAnnounce('You have slain an enemy!');
-              grantHeroExp(attacker, 85 + Math.max(0, (target.lv - attacker.lv) * 15));
+              grantHeroExp(attacker, (85 + Math.max(0, (target.lv - attacker.lv) * 15)) * heroScale);
             } else {
               if (!s.firstBloodDone) { s.firstBloodDone = true; showStreak('🩸 FIRST BLOOD!'); mobaAnnounce('First Blood!'); }
-              if (attacker && attacker.kind === 'hero') grantHeroExp(attacker, 85);
+              if (attacker && attacker.kind === 'hero') grantHeroExp(attacker, 85 * heroScale);
               if (player.alive && Math.hypot(player.x - target.x, player.y - target.y) < 320) {
-                s.assists++; gainExp(22);
+                s.assists++; gainExp(22 * heroScale);
               }
             }
             showFeed(`💀 ${killerName} mengeliminasi ${target.name}!`);
@@ -8984,7 +8990,7 @@
         } else if (target.kind === 'minion') {
           fxRings.push({ x: target.x, y: target.y, r: 4, maxR: 20, col: target.team === 'ally' ? '#38bdf8' : '#fb7185' });
           if (target.team === 'enemy' && Math.hypot(player.x - target.x, player.y - target.y) < 310) {
-            gainExp(13);
+            gainExp(typeof target.expVal === 'number' ? target.expVal : 13);
             if (attacker && attacker.isPlayer) s.minionKills++;
           }
         } else if (target.kind === 'jungle') {
@@ -9114,6 +9120,7 @@
               maxHp: Math.round((isTank ? 150 : 115) * bal.hpMult),
               atk: Math.round((isTank ? 10 : 12) * bal.atkMult),
               spd: 44, r: isTank ? 11 : 10,
+              expVal: (13 * 4) / Math.max(4, count),
               emoji: ['🐝','🕊️','🐠','🐡','🦅','🐦‍🔥','🦔'][i % 7],
               alive: true, cd: 0, hitFlash: 0, facing: dir, bobPhase: Math.random() * 6
             });
@@ -9379,7 +9386,7 @@
         } catch (e) {}
         stopMobaBgm(); mobaAnnounce(win ? 'Victory!' : 'Defeat!'); document.removeEventListener('visibilitychange', onVisChange); cleanupListeners(); ghClearLoops(); ov.classList.add('hidden');
         const baseCoins = (isBrawl ? 90 : 64) + (s.bonusCoins || 0) * 3 + Math.max(rankInfo.coinBonus || 0, matchBal.ally.coinBonus || 0);
-        const baseExp = (isBrawl ? 140 : 90) + s.kills * 15 + s.jungleKills * 20;
+        const baseExp = (isBrawl ? 140 : 90) + Math.round((isBrawl ? (s.normKills || 0) : s.kills) * 15) + s.jungleKills * 20;
         const bonusDm = isBrawl ? 3 : 2;
         ghActiveGame = gameId;
         ghReward(win, baseCoins, baseExp, reason, bonusDm);
@@ -10268,7 +10275,7 @@ window.closeGameHubSafe = function() {
       <!-- Center: Badge + Clock + LV/EXP -->
       <div class="flex flex-col items-center justify-center shrink-0 px-1.5">
         <div class="flex items-center gap-1.5 leading-none">
-          <span id="cl-fs-mode-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9px] text-amber-200">3v3 v66</span>
+          <span id="cl-fs-mode-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9px] text-amber-200">3v3 v67</span>
           <span class="text-emerald-300 text-xs font-black tracking-wide">⏱️ <span id="cl-time">00:00</span></span>
           <span id="cl-bot-badge" class="hidden px-1.5 py-0.5 rounded bg-purple-600/80 border border-purple-300/60 text-[8.5px] font-black text-white">🤖 BOT</span>
         </div>
