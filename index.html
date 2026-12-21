@@ -948,55 +948,74 @@
   </div>
 
 
-  <!-- AMBIENT RELAXATION SOUND MIXER MODAL (16 Procedural Sounds + Screen-Off Keepalive) -->
+  <!-- AMBIENT RELAXATION SOUND MIXER MODAL (GitHub sounds/ + Multi-Upload Auto-Name + Custom Presets + Sleep Timer + Screen-Off) -->
   <audio id="relax-keepalive-audio" loop preload="none" playsinline></audio>
   <div id="relax-modal" class="hidden fixed inset-0 z-[96] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3">
-    <div class="glass-card rounded-3xl w-full max-w-md p-4 space-y-3 border border-teal-400/35 shadow-2xl max-h-[90vh] flex flex-col">
+    <div class="glass-card rounded-3xl w-full max-w-md p-4 space-y-2.5 border border-teal-400/35 shadow-2xl max-h-[92vh] flex flex-col">
       <div class="flex items-center justify-between gap-2 shrink-0">
         <div>
           <h3 class="text-sm font-extrabold text-white">🌿 Suara Relaksasi Alam</h3>
-          <p class="text-[10px] text-slate-400">Kombinasikan bebas • Tetap nyala saat layar mati</p>
+          <p id="relax-subtitle" class="text-[10px] text-slate-400">Memuat daftar suara... • Tetap nyala saat layar mati</p>
         </div>
-        <button id="relax-close-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold shrink-0">✕</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="relax-refresh-gh-btn" type="button" title="Muat ulang daftar suara dari GitHub" class="w-8 h-8 rounded-xl bg-slate-800 border border-white/10 text-teal-300 text-xs font-bold">🔄</button>
+          <button id="relax-close-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+        </div>
       </div>
 
-      <!-- Quick Presets -->
-      <div class="flex gap-1.5 overflow-x-auto hide-scrollbar shrink-0 pb-0.5">
-        <button type="button" data-relax-preset="rain_night" class="shrink-0 px-2.5 py-1 rounded-xl bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-200">🌧️ Hujan Malam</button>
-        <button type="button" data-relax-preset="storm" class="shrink-0 px-2.5 py-1 rounded-xl bg-indigo-500/20 border border-indigo-400/40 text-[10px] font-bold text-indigo-200">⛈️ Badai Petir</button>
-        <button type="button" data-relax-preset="forest" class="shrink-0 px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-200">🌲 Hutan & Sungai</button>
-        <button type="button" data-relax-preset="beach" class="shrink-0 px-2.5 py-1 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-bold text-cyan-200">🌊 Pantai</button>
-        <button type="button" data-relax-preset="camp" class="shrink-0 px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold text-amber-200">🔥 Api Unggun</button>
-      </div>
-
-      <!-- Custom Real MP3/OGG Audio Attach + Offline Download -->
-      <div class="bg-slate-900/75 border border-white/10 rounded-2xl p-2.5 space-y-1.5 shrink-0">
-        <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-extrabold text-teal-300">🎧 Pasang Audio Asli (.mp3/.ogg) per Suara</p>
-          <select id="relax-target-sel" class="bg-slate-950 border border-white/15 rounded-lg px-2 py-0.5 text-[10px] text-white max-w-[140px]"></select>
-        </div>
+      <!-- Saved Custom Presets (User-Named Mixes) -->
+      <div class="bg-slate-900/65 border border-white/10 rounded-2xl p-2 space-y-1.5 shrink-0">
         <div class="flex gap-1.5">
-          <input id="relax-custom-url" type="url" placeholder="Tempel URL https://... .mp3/.ogg" class="flex-1 bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-[10px] text-sky-200 focus:outline-none" />
-          <button id="relax-url-save-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-teal-600 text-[10px] font-bold text-white shrink-0">Pasang</button>
-          <button id="relax-cache-btn" type="button" title="Download & Simpan Offline ke Browser" class="px-2.5 py-1.5 rounded-xl bg-sky-600 text-[10px] font-bold text-white shrink-0">⬇️ Offline</button>
+          <input id="relax-preset-name" type="text" maxlength="30" placeholder="Nama racikan (mis: Tidur Pulas)" class="flex-1 bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-[10px] text-white focus:outline-none focus:border-teal-400" />
+          <button id="relax-preset-save-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-teal-600 text-[10px] font-extrabold text-white shrink-0">💾 Simpan</button>
         </div>
-        <div class="flex items-center gap-1.5">
-          <input id="relax-file-input" type="file" accept="audio/*" class="flex-1 text-[9px] text-slate-300 bg-slate-950 border border-white/15 rounded-xl p-1 file:mr-2 file:py-0.5 file:px-2 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:text-[9px] file:font-bold" />
-          <button id="relax-upload-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-[10px] font-bold text-white shrink-0">Upload</button>
-        </div>
-        <p id="relax-audio-status" class="text-[9px] text-slate-400">Tanpa file asli, suara memakai mode sintetis lembut (anti-ngeresek).</p>
+        <div id="relax-custom-presets" class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5"></div>
       </div>
+
+      <!-- Collapsible Add / Upload Real Audio (Multi-Upload Auto-Name from Filename) -->
+      <details class="bg-slate-900/75 border border-white/10 rounded-2xl px-2.5 py-1.5 shrink-0">
+        <summary class="text-[10px] font-extrabold text-teal-300 cursor-pointer select-none">➕ Tambah / Upload Audio Baru (Otomatis dari Nama File)</summary>
+        <div class="pt-2 space-y-1.5">
+          <div class="flex items-center gap-1.5">
+            <input id="relax-file-input" type="file" accept="audio/*" multiple class="flex-1 text-[9px] text-slate-300 bg-slate-950 border border-white/15 rounded-xl p-1 file:mr-2 file:py-0.5 file:px-2 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:text-[9px] file:font-bold" />
+            <button id="relax-upload-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-[10px] font-bold text-white shrink-0">Upload</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/5">
+            <span class="text-[9px] text-slate-400">Pasang URL manual:</span>
+            <select id="relax-target-sel" class="bg-slate-950 border border-white/15 rounded-lg px-2 py-0.5 text-[10px] text-white max-w-[140px]"></select>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="relax-custom-url" type="url" placeholder="https://... .mp3/.ogg" class="flex-1 bg-slate-950 border border-white/15 rounded-xl px-2.5 py-1.5 text-[10px] text-sky-200 focus:outline-none" />
+            <button id="relax-url-save-btn" type="button" class="px-2 py-1.5 rounded-xl bg-teal-600 text-[10px] font-bold text-white shrink-0">Pasang</button>
+            <button id="relax-cache-btn" type="button" title="Download & Simpan Offline ke Browser" class="px-2 py-1.5 rounded-xl bg-sky-600 text-[10px] font-bold text-white shrink-0">⬇️</button>
+          </div>
+          <p id="relax-audio-status" class="text-[9px] text-slate-400">File di folder GitHub sounds/ dimuat otomatis sesuai nama filenya.</p>
+        </div>
+      </details>
 
       <!-- Sound Grid -->
       <div id="relax-grid" class="grid grid-cols-2 gap-2 overflow-y-auto pr-0.5 flex-1 min-h-0"></div>
 
+      <!-- Sleep Timer Row -->
+      <div class="flex items-center justify-between gap-1.5 pt-1.5 border-t border-white/10 shrink-0">
+        <span class="text-[10px] font-bold text-indigo-200 shrink-0">⏰</span>
+        <div class="flex items-center gap-1 overflow-x-auto hide-scrollbar flex-1">
+          <button type="button" data-relax-timer="15" class="px-2 py-1 rounded-lg bg-slate-800 border border-white/10 text-[9.5px] font-bold text-slate-200 shrink-0">15m</button>
+          <button type="button" data-relax-timer="30" class="px-2 py-1 rounded-lg bg-slate-800 border border-white/10 text-[9.5px] font-bold text-slate-200 shrink-0">30m</button>
+          <button type="button" data-relax-timer="60" class="px-2 py-1 rounded-lg bg-slate-800 border border-white/10 text-[9.5px] font-bold text-slate-200 shrink-0">60m</button>
+          <button type="button" data-relax-timer="90" class="px-2 py-1 rounded-lg bg-slate-800 border border-white/10 text-[9.5px] font-bold text-slate-200 shrink-0">90m</button>
+          <button type="button" data-relax-timer="0" class="px-2 py-1 rounded-lg bg-slate-800/60 border border-white/10 text-[9.5px] font-bold text-slate-400 shrink-0">Off</button>
+        </div>
+        <span id="relax-timer-lbl" class="text-[9.5px] font-extrabold text-amber-300 shrink-0"></span>
+      </div>
+
       <!-- Footer Controls -->
-      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10 shrink-0">
+      <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-white/10 shrink-0">
         <div class="flex items-center gap-2 flex-1">
           <span class="text-[10px] text-slate-300 font-bold">Master</span>
           <input id="relax-master-vol" type="range" min="0" max="1" step="0.05" value="0.8" class="flex-1 accent-teal-400" />
         </div>
-        <button id="relax-stop-all-btn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/25 border border-rose-400/40 text-[10px] font-extrabold text-rose-200 shrink-0">⏹ Matikan Semua</button>
+        <button id="relax-stop-all-btn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/25 border border-rose-400/40 text-[10px] font-extrabold text-rose-200 shrink-0">⏹ Matikan</button>
       </div>
     </div>
   </div>
@@ -4926,61 +4945,377 @@
       }).join('');
     }
 
-    function initRelaxMixer() {
+    const RELAX_GH_API = 'https://api.github.com/repos/sabathuza/apex-hub/contents/sounds';
+    const RELAX_AUDIO_EXT_RE = /\.(mp3|ogg|wav|m4a|flac|webm)$/i;
+    const RELAX_GH_CACHE_KEY = 'apex_relax_gh_sounds_v1';
+    const RELAX_EXTRA_KEY = 'apex_relax_extra_sounds_v1';
+    const RELAX_CUSTOM_PRESETS_KEY = 'apex_relax_custom_presets_v1';
+    let relaxGhSounds = [];
+    let relaxExtraSounds = [];
+    let relaxCustomPresets = [];
+    let relaxTimerEndsAt = 0;
+    let relaxTimerIv = null;
+    let relaxLastSavedMixIds = [];
+    let relaxSavedMasterVol = 0.8;
+
+    try {
+      const g = localStorage.getItem(RELAX_GH_CACHE_KEY);
+      if (g) relaxGhSounds = JSON.parse(g);
+    } catch (e) {}
+    try {
+      const ex = localStorage.getItem(RELAX_EXTRA_KEY);
+      if (ex) relaxExtraSounds = JSON.parse(ex);
+    } catch (e) {}
+    try {
+      const cp = localStorage.getItem(RELAX_CUSTOM_PRESETS_KEY);
+      if (cp) relaxCustomPresets = JSON.parse(cp);
+    } catch (e) {}
+
+    function relaxNameFromFilename(fname) {
+      const base = String(fname || '').replace(/^.*[\/\\]/, '').replace(RELAX_AUDIO_EXT_RE, '').replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!base) return 'Suara';
+      return base.split(' ').map(w => w ? w.charAt(0).toUpperCase() + w.slice(1) : '').join(' ');
+    }
+    function relaxIconFromName(name) {
+      const n = String(name || '').toLowerCase();
+      if (/thunder|petir|guntur|storm|badai/.test(n)) return '⛈️';
+      if (/rain|hujan|drizzle|umbrella|tent|roof|window/.test(n)) return '🌧️';
+      if (/wave|ocean|ombak|pantai|beach|whale/.test(n)) return '🌊';
+      if (/river|stream|sungai|creek|waterfall|air terjun|water|drop/.test(n)) return '🏞️';
+      if (/wind|angin/.test(n)) return '💨';
+      if (/fire|camp|unggun|api|crackl/.test(n)) return '🔥';
+      if (/bird|burung|owl|crow|seagull/.test(n)) return '🐦';
+      if (/frog|katak/.test(n)) return '🐸';
+      if (/cricket|jangkrik/.test(n)) return '🦗';
+      if (/forest|jungle|pine|hutan|leaves|tree/.test(n)) return '🌲';
+      if (/cat|purr|kucing/.test(n)) return '🐱';
+      if (/night|malam|sleep|tidur/.test(n)) return '🌙';
+      if (/chime|bell|lonceng|bowl/.test(n)) return '🔔';
+      if (/train|kereta|plane|pesawat|car|traffic/.test(n)) return '🚆';
+      if (/noise|brown|pink|white/.test(n)) return '🌌';
+      if (/cafe|coffee|kopi|keyboard|clock|fan/.test(n)) return '☕';
+      return '🎧';
+    }
+    function relaxSlugId(prefix, raw) {
+      const s = String(raw || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 48);
+      return `${prefix}_${s || Date.now()}`;
+    }
+    function rebuildRelaxSoundsList() {
+      const realList = [...relaxGhSounds, ...relaxExtraSounds];
+      const targetList = realList.length ? realList : RELAX_SOUNDS.filter(s => !s._dynamic);
+      // Clear & replace in place? Keep reference for legacy helpers
+      window._relaxAllSounds = targetList;
+      targetList.forEach(s => {
+        if (s.url && !relaxCustomUrls[s.id]) relaxCustomUrls[s.id] = s.url;
+        if (relaxVols[s.id] === undefined) relaxVols[s.id] = s.defVol ?? 0.6;
+      });
+      const sub = document.getElementById('relax-subtitle');
+      if (sub) {
+        sub.textContent = realList.length
+          ? `${realList.length} suara asli siap • Tetap nyala saat layar mati`
+          : 'Mode sintetis sementara • Tetap nyala saat layar mati';
+      }
       const tSel = document.getElementById('relax-target-sel');
       if (tSel) {
-        tSel.innerHTML = RELAX_SOUNDS.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+        const prev = tSel.value;
+        tSel.innerHTML = targetList.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+        if (prev && targetList.some(s => s.id === prev)) tSel.value = prev;
+      }
+    }
+
+    async function fetchRelaxSoundsFromGitHub(force = false) {
+      if (!force && relaxGhSounds.length > 0) {
+        rebuildRelaxSoundsList();
+        renderRelaxGrid();
+      }
+      try {
+        const res = await fetch(RELAX_GH_API, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const items = await res.json();
+        if (!Array.isArray(items)) return;
+        const audioItems = items.filter(it => it && it.type === 'file' && RELAX_AUDIO_EXT_RE.test(it.name));
+        relaxGhSounds = audioItems.map(it => {
+          const name = relaxNameFromFilename(it.name);
+          const id = relaxSlugId('gh', it.name.replace(RELAX_AUDIO_EXT_RE, ''));
+          return {
+            id,
+            icon: relaxIconFromName(name),
+            name,
+            defVol: 0.65,
+            url: `./sounds/${encodeURIComponent(it.name)}`,
+            fileName: it.name,
+            _dynamic: true
+          };
+        }).sort((a, b) => a.name.localeCompare(b.name, 'id'));
+        try { localStorage.setItem(RELAX_GH_CACHE_KEY, JSON.stringify(relaxGhSounds)); } catch (e) {}
+        rebuildRelaxSoundsList();
+        renderRelaxGrid();
+        const st = document.getElementById('relax-audio-status');
+        if (st && relaxGhSounds.length) st.textContent = `✓ ${relaxGhSounds.length} suara asli dimuat otomatis dari folder sounds/ GitHub!`;
+      } catch (err) {
+        const sub = document.getElementById('relax-subtitle');
+        if (sub && !relaxGhSounds.length && !relaxExtraSounds.length) {
+          sub.textContent = 'Gagal baca folder sounds/ • Gunakan mode cadangan atau upload';
+        }
+      }
+    }
+
+    function renderRelaxCustomPresets() {
+      const box = document.getElementById('relax-custom-presets');
+      if (!box) return;
+      if (!relaxCustomPresets.length) {
+        box.innerHTML = '<span class="text-[9px] text-slate-500 py-0.5">Belum ada racikan tersimpan. Nyalakan suara lalu klik Simpan!</span>';
+        return;
+      }
+      box.innerHTML = relaxCustomPresets.map((p, idx) =>
+        `<span class="shrink-0 inline-flex items-center rounded-xl bg-teal-500/20 border border-teal-400/40 overflow-hidden">
+          <button type="button" data-relax-cp-load="${idx}" class="px-2.5 py-1 text-[10px] font-bold text-teal-100 whitespace-nowrap">🎵 ${p.name} (${Object.keys(p.mix || {}).length})</button>
+          <button type="button" data-relax-cp-del="${idx}" title="Hapus" class="px-1.5 py-1 text-[10px] font-bold text-rose-300 border-l border-white/10">×</button>
+        </span>`
+      ).join('');
+    }
+
+    function clearRelaxTimer() {
+      if (relaxTimerIv) { clearInterval(relaxTimerIv); relaxTimerIv = null; }
+      relaxTimerEndsAt = 0;
+      const lbl = document.getElementById('relax-timer-lbl');
+      if (lbl) lbl.textContent = '';
+      document.querySelectorAll('[data-relax-timer]').forEach(b => {
+        b.classList.remove('bg-indigo-600', 'border-indigo-300', 'text-white');
+      });
+    }
+
+    function setRelaxSleepTimer(mins) {
+      clearRelaxTimer();
+      const mvEl = document.getElementById('relax-master-vol');
+      if (mvEl) relaxSavedMasterVol = parseFloat(mvEl.value) || 0.8;
+      if (!mins || mins <= 0) {
+        showToast('Timer relaksasi dimatikan');
+        return;
+      }
+      relaxTimerEndsAt = Date.now() + mins * 60 * 1000;
+      document.querySelectorAll(`[data-relax-timer="${mins}"]`).forEach(b => {
+        b.classList.add('bg-indigo-600', 'border-indigo-300', 'text-white');
+      });
+      const lbl = document.getElementById('relax-timer-lbl');
+      const tick = () => {
+        const remMs = relaxTimerEndsAt - Date.now();
+        if (remMs <= 0) {
+          stopAllRelax();
+          clearRelaxTimer();
+          if (mvEl) {
+            mvEl.value = String(relaxSavedMasterVol);
+            if (relaxMasterGain) relaxMasterGain.gain.value = relaxSavedMasterVol;
+          }
+          showToast('⏰ Timer selesai — semua suara dimatikan.');
+          return;
+        }
+        const remSec = Math.ceil(remMs / 1000);
+        const mm = Math.floor(remSec / 60);
+        const ss = remSec % 60;
+        if (lbl) lbl.textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+        // Smooth 8-second fade-out before stopping
+        if (remMs <= 8000) {
+          const f = Math.max(0, remMs / 8000) * relaxSavedMasterVol;
+          if (relaxMasterGain) relaxMasterGain.gain.value = f;
+          Object.keys(relaxActive).forEach(k => {
+            const a = relaxActive[k].audioEl;
+            if (a) a.volume = Math.max(0, Math.min(1, (relaxVols[k] ?? 0.6) * f));
+          });
+        }
+      };
+      tick();
+      relaxTimerIv = setInterval(tick, 1000);
+      showToast(`⏰ Suara mati otomatis dalam ${mins} menit`);
+    }
+
+    // Override renderRelaxGrid to display all dynamic GitHub + uploaded sounds!
+    renderRelaxGrid = function () {
+      const grid = document.getElementById('relax-grid');
+      if (!grid) return;
+      const list = (window._relaxAllSounds && window._relaxAllSounds.length) ? window._relaxAllSounds : RELAX_SOUNDS;
+      grid.innerHTML = list.map(s => {
+        const on = Boolean(relaxActive[s.id]);
+        const v = relaxVols[s.id] ?? s.defVol ?? 0.6;
+        return `<div class="rounded-2xl p-2.5 border transition ${on ? 'bg-teal-500/20 border-teal-400/70' : 'bg-slate-900/75 border-white/10'} space-y-1.5">
+          <button type="button" data-relax-toggle="${s.id}" class="w-full flex items-center justify-between gap-1 text-left">
+            <span class="text-[10px] font-bold text-white truncate">${s.icon} ${s.name}${relaxCachedSet.has(s.id) ? ' ✓' : ''}</span>
+            <span class="w-2 h-2 rounded-full shrink-0 ${on ? 'bg-teal-300 animate-pulse' : 'bg-slate-600'}"></span>
+          </button>
+          <input type="range" data-relax-vol="${s.id}" min="0" max="1" step="0.05" value="${v}" class="w-full accent-teal-400 h-1.5" />
+        </div>`;
+      }).join('');
+    };
+
+    // Upgrade MediaSession for full lock-screen Play / Pause / Stop control!
+    syncRelaxKeepAlive = function () {
+      const keys = Object.keys(relaxActive);
+      const hasAny = keys.length > 0;
+      if (hasAny) relaxLastSavedMixIds = [...keys];
+      const dot = document.getElementById('relax-active-dot');
+      if (dot) dot.classList.toggle('hidden', !hasAny);
+      const ka = document.getElementById('relax-keepalive-audio');
+      if (ka) {
+        if (hasAny) ka.play().catch(() => {});
+        else ka.pause();
+      }
+      if ('mediaSession' in navigator) {
+        try {
+          if (hasAny) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: `Suara Relaksasi (${keys.length} aktif)`,
+              artist: 'APEX HUB • Alam & Fokus',
+              album: 'Relaxation Mixer'
+            });
+            navigator.mediaSession.playbackState = 'playing';
+          } else {
+            navigator.mediaSession.playbackState = 'paused';
+          }
+          navigator.mediaSession.setActionHandler('play', () => {
+            if (!Object.keys(relaxActive).length && relaxLastSavedMixIds.length) {
+              relaxLastSavedMixIds.forEach(id => startRelaxSound(id));
+            }
+          });
+          navigator.mediaSession.setActionHandler('pause', () => stopAllRelax());
+          navigator.mediaSession.setActionHandler('stop', () => stopAllRelax());
+        } catch (e) {}
+      }
+    };
+
+    function initRelaxMixer() {
+      rebuildRelaxSoundsList();
+      renderRelaxCustomPresets();
+      const tSel = document.getElementById('relax-target-sel');
+      if (tSel) {
         tSel.addEventListener('change', () => {
           document.getElementById('relax-custom-url').value = relaxCustomUrls[tSel.value] || '';
         });
       }
       document.getElementById('relax-url-save-btn')?.addEventListener('click', () => {
-        const id = tSel.value;
+        const id = tSel?.value;
         const u = document.getElementById('relax-custom-url').value.trim();
-        if (!u.startsWith('https://')) return showToast('Masukkan URL audio https:// yang valid!');
+        if (!id || !u.startsWith('https://')) return showToast('Masukkan URL audio https:// yang valid!');
         relaxCustomUrls[id] = u;
         try { localStorage.setItem('apex_relax_custom_urls', JSON.stringify(relaxCustomUrls)); } catch (e) {}
         if (relaxActive[id]) { stopRelaxSound(id); startRelaxSound(id); }
         renderRelaxGrid();
-        document.getElementById('relax-audio-status').textContent = 'URL audio dipasang! Klik ⬇️ Offline agar bisa diputar tanpa internet.';
+        document.getElementById('relax-audio-status').textContent = 'URL audio dipasang!';
         showToast('Audio asli dipasang!');
       });
       document.getElementById('relax-cache-btn')?.addEventListener('click', () => downloadSoundOffline(tSel.value));
+      // Multi-file Upload with Automatic Naming directly from Filename!
       document.getElementById('relax-upload-btn')?.addEventListener('click', async () => {
-        const id = tSel.value;
-        const file = document.getElementById('relax-file-input')?.files?.[0];
+        const files = Array.from(document.getElementById('relax-file-input')?.files || []);
         const st = document.getElementById('relax-audio-status');
-        if (!file) return showToast('Pilih file .mp3 / .ogg dulu!');
+        if (!files.length) return showToast('Pilih minimal 1 file .mp3 / .ogg / .wav!');
         if (!db) return showToast('Supabase belum terhubung.');
-        st.textContent = 'Mengupload audio ke Supabase...';
+        let ok = 0;
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const autoName = relaxNameFromFilename(file.name);
+          st.textContent = `Mengupload (${i + 1}/${files.length}): ${autoName}...`;
+          try {
+            const ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
+            const safeSlug = file.name.replace(RELAX_AUDIO_EXT_RE, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 32);
+            const path = `relax_${safeSlug}_${Date.now()}_${i}.${ext}`;
+            const { error } = await db.storage.from('arena-media').upload(path, file, { upsert: true });
+            if (error) throw error;
+            const { data } = db.storage.from('arena-media').getPublicUrl(path);
+            const newId = relaxSlugId('up', `${safeSlug}_${Date.now()}_${i}`);
+            relaxExtraSounds.push({
+              id: newId,
+              icon: relaxIconFromName(autoName),
+              name: autoName,
+              defVol: 0.65,
+              url: data.publicUrl,
+              _dynamic: true
+            });
+            relaxCustomUrls[newId] = data.publicUrl;
+            ok++;
+          } catch (err) {
+            st.textContent = `Gagal upload ${file.name}: ${err.message || err}`;
+          }
+        }
         try {
-          const ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
-          const path = `relax_${id}_${Date.now()}.${ext}`;
-          const { error } = await db.storage.from('arena-media').upload(path, file, { upsert: true });
-          if (error) throw error;
-          const { data } = db.storage.from('arena-media').getPublicUrl(path);
-          relaxCustomUrls[id] = data.publicUrl;
-          try { localStorage.setItem('apex_relax_custom_urls', JSON.stringify(relaxCustomUrls)); } catch (e) {}
-          document.getElementById('relax-custom-url').value = data.publicUrl;
-          renderRelaxGrid();
-          st.textContent = 'Upload sukses! Mengklik ⬇️ Offline untuk simpan di HP...';
-          downloadSoundOffline(id);
-        } catch (err) {
-          st.textContent = 'Gagal upload: ' + (err.message || err);
+          localStorage.setItem(RELAX_EXTRA_KEY, JSON.stringify(relaxExtraSounds));
+          localStorage.setItem('apex_relax_custom_urls', JSON.stringify(relaxCustomUrls));
+        } catch (e) {}
+        rebuildRelaxSoundsList();
+        renderRelaxGrid();
+        st.textContent = `✓ ${ok}/${files.length} file berhasil diupload & otomatis dinamai sesuai nama file!`;
+        if (ok) showToast(`${ok} suara baru ditambahkan!`);
+        const inp = document.getElementById('relax-file-input');
+        if (inp) inp.value = '';
+      });
+
+      // Save & Recall User-Named Custom Presets
+      document.getElementById('relax-preset-save-btn')?.addEventListener('click', () => {
+        const nameInp = document.getElementById('relax-preset-name');
+        const name = (nameInp?.value || '').trim();
+        const activeIds = Object.keys(relaxActive);
+        if (!activeIds.length) return showToast('Nyalakan minimal 1 suara dulu!');
+        if (!name) return showToast('Masukkan nama racikan dulu!');
+        const mix = {};
+        activeIds.forEach(id => { mix[id] = relaxVols[id] ?? 0.6; });
+        const existingIdx = relaxCustomPresets.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+        if (existingIdx >= 0) relaxCustomPresets[existingIdx] = { name, mix };
+        else relaxCustomPresets.unshift({ name, mix });
+        try { localStorage.setItem(RELAX_CUSTOM_PRESETS_KEY, JSON.stringify(relaxCustomPresets)); } catch (e) {}
+        if (nameInp) nameInp.value = '';
+        renderRelaxCustomPresets();
+        showToast(`Racikan "${name}" disimpan!`);
+      });
+      document.getElementById('relax-custom-presets')?.addEventListener('click', e => {
+        const loadBtn = e.target.closest('[data-relax-cp-load]');
+        if (loadBtn) {
+          const p = relaxCustomPresets[Number(loadBtn.dataset.relaxCpLoad)];
+          if (!p || !p.mix) return;
+          stopAllRelax();
+          Object.entries(p.mix).forEach(([id, v]) => {
+            relaxVols[id] = Number(v);
+            startRelaxSound(id);
+          });
+          showToast(`Memutar "${p.name}"`);
+          return;
+        }
+        const delBtn = e.target.closest('[data-relax-cp-del]');
+        if (delBtn) {
+          const idx = Number(delBtn.dataset.relaxCpDel);
+          relaxCustomPresets.splice(idx, 1);
+          try { localStorage.setItem(RELAX_CUSTOM_PRESETS_KEY, JSON.stringify(relaxCustomPresets)); } catch (e) {}
+          renderRelaxCustomPresets();
         }
       });
+
+      // Sleep Timer Buttons
+      document.querySelectorAll('[data-relax-timer]').forEach(btn => {
+        btn.addEventListener('click', () => setRelaxSleepTimer(Number(btn.dataset.relaxTimer)));
+      });
+
+      document.getElementById('relax-refresh-gh-btn')?.addEventListener('click', () => {
+        showToast('Memuat ulang folder sounds/ GitHub...');
+        fetchRelaxSoundsFromGitHub(true);
+      });
+
       renderRelaxGrid();
       refreshRelaxCachedStatus();
+      fetchRelaxSoundsFromGitHub(false);
+
       document.getElementById('menu-relax-btn').addEventListener('click', () => {
         document.getElementById('menu-drawer').classList.add('hidden');
         document.getElementById('relax-modal').classList.remove('hidden');
+        fetchRelaxSoundsFromGitHub(false);
       });
       document.getElementById('relax-close-btn').addEventListener('click', () => {
         document.getElementById('relax-modal').classList.add('hidden');
       });
-      document.getElementById('relax-stop-all-btn').addEventListener('click', stopAllRelax);
+      document.getElementById('relax-stop-all-btn').addEventListener('click', () => {
+        stopAllRelax();
+        clearRelaxTimer();
+      });
       document.getElementById('relax-master-vol').addEventListener('input', e => {
         const mv = parseFloat(e.target.value);
+        relaxSavedMasterVol = mv;
         if (relaxMasterGain) relaxMasterGain.gain.value = mv;
         Object.keys(relaxActive).forEach(k => {
           const a = relaxActive[k].audioEl;
@@ -5000,13 +5335,6 @@
         const v = parseFloat(inp.value);
         relaxVols[id] = v;
         if (relaxActive[id]) relaxActive[id].gain.gain.value = v;
-      });
-      document.querySelectorAll('[data-relax-preset]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const list = RELAX_PRESETS[btn.dataset.relaxPreset] || [];
-          stopAllRelax();
-          list.forEach(id => startRelaxSound(id));
-        });
       });
     }
 
