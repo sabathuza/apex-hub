@@ -1908,7 +1908,11 @@
 
     const FALLBACK_BOT = { id: 'bot_shadow', name: 'Shadow Slime', hp: 100, atk: 16, def: 10, gif_url: '', is_bot: true, bot_tier: 'master' };
 
-    const STORAGE_KEY = 'apex_hub_v1';
+    // v69: Separate isolated profile storage per external/guest player (never shares owner's coins/diamonds/rank!)
+    const GUEST_PROFILE_ID = PARAM_PLAYER
+      ? PARAM_PLAYER
+      : (IS_GUEST_MODE ? `EXT_${(PARAM_HERO_NAME || 'GUEST').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20) || 'GUEST'}` : '');
+    const STORAGE_KEY = GUEST_PROFILE_ID ? `apex_hub_guest_${GUEST_PROFILE_ID}` : 'apex_hub_v1';
     const DEFAULT_STATE = {
       pin: '0000',
       adminPin: '1234',
@@ -5989,7 +5993,7 @@
       if (!box) return;
       const g = gameId || ghActiveGame;
       const lvMeta = g ? ghGetLvlMeta(g) : { unlocked: 1, selected: 1 };
-      const canNext = g && g !== 'arena' && ghMode === 'solo' && win;
+      const canNext = g && g !== 'arena' && g !== 'byone' && ghMode === 'solo' && win;
       if (repBtn) {
         repBtn.textContent = '🔄 Main Lagi';
         repBtn.onclick = () => { if (g) ghEnterGame(g); };
@@ -6317,7 +6321,7 @@
       const retryBtn = document.getElementById('gh-sum-retry');
       const nextBtn = document.getElementById('gh-sum-next');
       const lobbyBtn = document.getElementById('gh-sum-lobby');
-      const canNext = info.win && info.isSolo && info.gameId && info.gameId !== 'arena';
+      const canNext = info.win && info.isSolo && info.gameId && info.gameId !== 'arena' && info.gameId !== 'byone';
       nextBtn.classList.toggle('hidden', !canNext);
       if (canNext) {
         retryBtn.className = 'py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-extrabold text-white';
@@ -7706,7 +7710,7 @@
     function ghRenderLevelBar(gameId) {
       const bar = document.getElementById('gh-level-bar');
       if (!bar) return;
-      if (!gameId || gameId === 'arena' || ghMode === 'pvp') { bar.classList.add('hidden'); return; }
+      if (!gameId || gameId === 'arena' || gameId === 'byone' || ghMode === 'pvp') { bar.classList.add('hidden'); return; }
       const d = ghGetLvlMeta(gameId);
       bar.classList.remove('hidden');
       const maxShow = Math.max(10, d.unlocked + 1);
@@ -8080,6 +8084,23 @@
 
 
     // ---- GAMES 13 & 14: 🔥 BRAWL ML (3v3) & ⚔️ BY ONE ML (1v1) - HORIZONTAL FULLSCREEN + SPELLS + IN-MATCH LEVELING ----
+    // v71: Per-hero base facing flip (saved per GIF URL so left-facing heroes always face forward!)
+    function ghGetFlipMap() {
+      try { return JSON.parse(localStorage.getItem('apex_hero_flip_map') || '{}'); } catch (e) { return {}; }
+    }
+    function ghIsHeroFlipped(gifUrl) {
+      if (!gifUrl) return false;
+      const m = ghGetFlipMap();
+      return Boolean(m[gifUrl]);
+    }
+    function ghToggleHeroFlip(gifUrl) {
+      if (!gifUrl) return false;
+      const m = ghGetFlipMap();
+      m[gifUrl] = !m[gifUrl];
+      try { localStorage.setItem('apex_hero_flip_map', JSON.stringify(m)); } catch (e) {}
+      return Boolean(m[gifUrl]);
+    }
+
     const GH_MOBA_SPELLS = [
       { id: 'flicker', icon: '✨', name: 'Flicker', desc: 'Teleport singkat ke arah kursor gerak', cd: 18 },
       { id: 'execute', icon: '💀', name: 'Execute', desc: 'Habisi lawan terdekat (True Damage tinggi!)', cd: 20 },
@@ -8096,11 +8117,13 @@
 
       // Build Hero Roster from cloudMonsters (always include active pet as fallback)
       const rawPool = (typeof cloudMonsters !== 'undefined' ? cloudMonsters : []).filter(m => m && m.gif_url);
-      const roster = rawPool.length
-        ? rawPool.map((m, idx) => ({ id: String(m.id || idx), name: m.name || `Hero ${idx + 1}`, gif: m.gif_url }))
-        : [{ id: 'default', name: defaultHero.name || 'Hero', gif: defaultHero.gif || '' }];
+      const roster = PARAM_HERO_GIF
+        ? [{ id: 'guest_hero', name: PARAM_HERO_NAME || 'Guest Hero', gif: PARAM_HERO_GIF }]
+        : (rawPool.length
+            ? rawPool.map((m, idx) => ({ id: String(m.id || idx), name: m.name || `Hero ${idx + 1}`, gif: m.gif_url }))
+            : [{ id: 'default', name: defaultHero.name || 'Hero', gif: defaultHero.gif || '' }]);
 
-      let selectedHeroId = localStorage.getItem('apex_moba_hero_id') || roster[0].id;
+      let selectedHeroId = PARAM_HERO_GIF ? 'guest_hero' : (localStorage.getItem('apex_moba_hero_id') || roster[0].id);
       if (!roster.some(r => r.id === selectedHeroId)) selectedHeroId = roster[0].id;
 
       let selectedSpell = localStorage.getItem('apex_moba_spell') || 'flicker';
@@ -8114,7 +8137,10 @@
           <div class="rounded-3xl border border-white/10 bg-slate-900/90 p-4 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                ${picked.gif ? `<img src="${picked.gif}" class="w-12 h-12 rounded-2xl object-contain bg-slate-950 border border-amber-400/50 shrink-0">` : `<div class="w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center text-xl shrink-0">🐉</div>`}
+                <div class="flex flex-col items-center gap-1 shrink-0">
+                  ${picked.gif ? `<img src="${picked.gif}" style="transform:scaleX(${ghIsHeroFlipped(picked.gif) ? -1 : 1})" class="w-12 h-12 rounded-2xl object-contain bg-slate-950 border border-amber-400/50">` : `<div class="w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center text-xl">🐉</div>`}
+                  ${picked.gif ? `<button type="button" id="gh-flip-hero-btn" class="px-1.5 py-0.5 rounded-lg bg-slate-800 border border-amber-400/40 text-[8.5px] font-bold text-amber-200 active:scale-95">↔ Hadap</button>` : ''}
+                </div>
                 <div class="min-w-0">
                   <p class="text-sm font-black text-white truncate">${isBrawl ? '🔥 3v3 • Diagonal' : '⚔️ 1v1 • Duel Kill'}</p>
                   <p class="text-[11px] text-amber-300 font-bold truncate">${picked.name} • Stage LV ${lv}</p>
@@ -8169,6 +8195,8 @@
             </button>
           </div>`;
 
+        const _flipBtn = body.querySelector('#gh-flip-hero-btn');
+        if (_flipBtn && picked.gif) _flipBtn.onclick = () => { ghToggleHeroFlip(picked.gif); renderPicker(); };
         body.querySelectorAll('[data-pick-hero]').forEach(btn => btn.onclick = () => {
           selectedHeroId = btn.dataset.pickHero;
           try { localStorage.setItem('apex_moba_hero_id', selectedHeroId); } catch (e) {}
@@ -8386,8 +8414,8 @@
       const elSpellBtn = document.getElementById('cl-spell-btn');
       const elAtkBtn = document.getElementById('cl-atk');
       const elSkillPad = document.getElementById('cl-skill-pad');
-      if (elAtkBtn) elAtkBtn.classList.add('hidden'); // Auto-Attack ON: no manual ATK button needed!
-      if (elSkillPad) elSkillPad.classList.toggle('hidden', isBrawl); // 3v3: pure Joystick + Auto-Attack!
+      if (elAtkBtn) elAtkBtn.classList.toggle('hidden', isBrawl); // 1v1: FULL manual ATK + Skills! 3v3: Auto-Attack!
+      if (elSkillPad) elSkillPad.classList.toggle('hidden', isBrawl);
       if (elS1) elS1.classList.toggle('hidden', isBrawl);
       if (elS2) elS2.classList.toggle('hidden', isBrawl);
       if (elUlt) elUlt.classList.toggle('hidden', isBrawl);
@@ -8412,7 +8440,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v68 • ${rankInfo.shortLabel}` : `1v1 v67 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v78 • ${rankInfo.shortLabel}` : `1v1 v78 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
@@ -8629,7 +8657,7 @@
       const allTurrets = [...allyTurrets, ...enemyTurrets];
 
       // Exact Curved & Straight Semi-Transparent (~45%) Stone Polyline Barriers (traced from user yellow lines!)
-      const coverWalls = isBrawl ? (isVert ? [{"pts":[[214,242],[214,316]],"r":6},{"pts":[[326,242],[326,316]],"r":6},{"pts":[[214,644],[214,718]],"r":6},{"pts":[[326,644],[326,718]],"r":6},{"pts":[[214,358],[214,418]],"r":6},{"pts":[[326,358],[326,418]],"r":6},{"pts":[[214,542],[214,602]],"r":6},{"pts":[[326,542],[326,602]],"r":6},{"pts":[[148,382],[158,412],[188,426]],"r":6},{"pts":[[392,382],[382,412],[352,426]],"r":6},{"pts":[[148,578],[158,548],[188,534]],"r":6},{"pts":[[392,578],[382,548],[352,534]],"r":6},{"pts":[[140,256],[122,286],[104,306]],"r":6},{"pts":[[378,288],[402,306],[436,306],[452,286]],"r":6},{"pts":[[162,672],[138,654],[104,654],[88,674]],"r":6},{"pts":[[400,704],[418,674],[436,654]],"r":6},{"pts":[[144,116],[112,132],[96,154]],"r":6},{"pts":[[396,116],[428,132],[444,154]],"r":6},{"pts":[[144,844],[112,828],[96,806]],"r":6},{"pts":[[396,844],[428,828],[444,806]],"r":6}] : [{"pts":[[221,82],[231,92],[240,102]],"r":6},{"pts":[[291,68],[313,69],[336,71],[357,72]],"r":6},{"pts":[[472,71],[494,72],[516,75],[537,79]],"r":6},{"pts":[[272,160],[274,145],[285,134],[304,128],[325,132],[341,143]],"r":6},{"pts":[[419,131],[412,143],[415,156],[425,166],[440,171]],"r":6},{"pts":[[608,152],[595,158],[575,166],[557,174],[547,177]],"r":6},{"pts":[[622,235],[604,244],[586,254],[571,263]],"r":6},{"pts":[[692,198],[709,195],[730,194],[749,198],[764,210],[769,217]],"r":6},{"pts":[[116,295],[116,305],[116,321]],"r":6},{"pts":[[127,202],[122,216],[126,231],[137,242],[148,247]],"r":6},{"pts":[[382,266],[362,276],[345,285],[333,293]],"r":6},{"pts":[[725,290],[715,303],[710,319],[712,329]],"r":6},{"pts":[[842,266],[842,248],[842,229],[845,215]],"r":6},{"pts":[[293,322],[274,330],[256,337]],"r":6},{"pts":[[830,308],[836,321],[838,339],[834,347]],"r":6},{"pts":[[341,390],[361,382],[381,373],[399,364],[414,355]],"r":6},{"pts":[[481,388],[498,382],[517,382],[530,392],[533,405]],"r":6},{"pts":[[680,386],[664,399],[645,406],[624,405],[608,396],[599,381]],"r":6},{"pts":[[776,384],[791,395],[811,402],[821,404]],"r":6},{"pts":[[361,437],[368,456],[374,473]],"r":6},{"pts":[[434,467],[457,470],[478,474],[498,477]],"r":6},{"pts":[[668,476],[646,473],[625,472],[603,471],[582,471],[562,471],[548,472]],"r":6},{"pts":[[720,442],[734,453],[741,461]],"r":6},{"pts":[[245,216],[243,229],[238,239],[229,247]],"r":6},{"pts":[[117,157],[120,143],[129,134],[143,133]],"r":6},{"pts":[[590,77],[592,84],[598,99]],"r":6}]) : [{"pts":[[306,204],[480,204],[654,204]],"r":8},{"pts":[[306,336],[480,336],[654,336]],"r":8},{"pts":[[245,118],[295,110],[345,118]],"r":7},{"pts":[[245,422],[295,430],[345,422]],"r":7},{"pts":[[615,118],[665,110],[715,118]],"r":7},{"pts":[[615,422],[665,430],[715,422]],"r":7}];
+      const coverWalls = isBrawl ? (isVert ? [{"pts":[[214,242],[214,316]],"r":6},{"pts":[[326,242],[326,316]],"r":6},{"pts":[[214,644],[214,718]],"r":6},{"pts":[[326,644],[326,718]],"r":6},{"pts":[[214,358],[214,418]],"r":6},{"pts":[[326,358],[326,418]],"r":6},{"pts":[[214,542],[214,602]],"r":6},{"pts":[[326,542],[326,602]],"r":6},{"pts":[[148,382],[158,412],[188,426]],"r":6},{"pts":[[392,382],[382,412],[352,426]],"r":6},{"pts":[[148,578],[158,548],[188,534]],"r":6},{"pts":[[392,578],[382,548],[352,534]],"r":6},{"pts":[[140,256],[122,286],[104,306]],"r":6},{"pts":[[378,288],[402,306],[436,306],[452,286]],"r":6},{"pts":[[162,672],[138,654],[104,654],[88,674]],"r":6},{"pts":[[400,704],[418,674],[436,654]],"r":6},{"pts":[[144,116],[112,132],[96,154]],"r":6},{"pts":[[396,116],[428,132],[444,154]],"r":6},{"pts":[[144,844],[112,828],[96,806]],"r":6},{"pts":[[396,844],[428,828],[444,806]],"r":6}] : [{"pts":[[221,82],[231,92],[240,102]],"r":6},{"pts":[[291,68],[313,69],[336,71],[357,72]],"r":6},{"pts":[[472,71],[494,72],[516,75],[537,79]],"r":6},{"pts":[[272,160],[274,145],[285,134],[304,128],[325,132],[341,143]],"r":6},{"pts":[[419,131],[412,143],[415,156],[425,166],[440,171]],"r":6},{"pts":[[608,152],[595,158],[575,166],[557,174],[547,177]],"r":6},{"pts":[[622,235],[604,244],[586,254],[571,263]],"r":6},{"pts":[[692,198],[709,195],[730,194],[749,198],[764,210],[769,217]],"r":6},{"pts":[[116,295],[116,305],[116,321]],"r":6},{"pts":[[127,202],[122,216],[126,231],[137,242],[148,247]],"r":6},{"pts":[[382,266],[362,276],[345,285],[333,293]],"r":6},{"pts":[[725,290],[715,303],[710,319],[712,329]],"r":6},{"pts":[[842,266],[842,248],[842,229],[845,215]],"r":6},{"pts":[[293,322],[274,330],[256,337]],"r":6},{"pts":[[830,308],[836,321],[838,339],[834,347]],"r":6},{"pts":[[341,390],[361,382],[381,373],[399,364],[414,355]],"r":6},{"pts":[[481,388],[498,382],[517,382],[530,392],[533,405]],"r":6},{"pts":[[680,386],[664,399],[645,406],[624,405],[608,396],[599,381]],"r":6},{"pts":[[776,384],[791,395],[811,402],[821,404]],"r":6},{"pts":[[361,437],[368,456],[374,473]],"r":6},{"pts":[[434,467],[457,470],[478,474],[498,477]],"r":6},{"pts":[[668,476],[646,473],[625,472],[603,471],[582,471],[562,471],[548,472]],"r":6},{"pts":[[720,442],[734,453],[741,461]],"r":6},{"pts":[[245,216],[243,229],[238,239],[229,247]],"r":6},{"pts":[[117,157],[120,143],[129,134],[143,133]],"r":6},{"pts":[[590,77],[592,84],[598,99]],"r":6}]) : [];
 
       const closestPtOnSeg = (px, py, ax, ay, bx, by) => {
         const abx = bx - ax, aby = by - ay;
@@ -8801,11 +8829,11 @@
 
       let nextUid = 1;
       const makeHero = (team, x, y, maxHp, atk, spd, isPlayer, name, imgUrl, facing = 1) => ({
-        uid: nextUid++, kind: 'hero', team, x, y, spawnX: x, spawnY: y,
+        uid: nextUid++, kind: 'hero', team, gif: imgUrl || '', x, y, spawnX: x, spawnY: y,
         hp: Math.round(maxHp), maxHp: Math.round(maxHp), atk: Math.round(atk), spd, isPlayer, name,
         facing, shield: 0, inspireT: 0, regenT: 0, blueT: 0, redT: 0,
         lv: 1, exp: 0, expNeed: 60,
-        cdAtk: 0, alive: true, respawnTimer: 0,
+        cdAtk: 0, cdS2: 0, cdUlt: 0, spinT: 0, alive: true, respawnTimer: 0,
         r: isBrawl ? (isPlayer ? 18 : 16) : 30,
         hitFlash: 0, bobPhase: Math.random() * Math.PI * 2,
         domRefs: createSpriteEl(imgUrl, isPlayer, team, name)
@@ -8855,16 +8883,16 @@
           const _eh = makeHero('enemy', Math.round(W * fx), Math.round(H * fy), bhp * eBal.hpMult, batk * eBal.atkMult, bspd, false, ename, pickUrl(2 + ei), -1); _eh.rewardScale = enHeroRewardScale; units.push(_eh);
         }
       } else {
-        // By One 1v1: No heal, pure skill duel, Pro AI opponent!
-        player = makeHero('ally', Math.round(W * 0.21), laneY, 380, 28, 100, true, hero.name || 'Kamu', hero.gif, 1);
+        // By One 1v1 (v77): Spawn & respawn BEHIND own turret/Base (myBase 9.2%, enBase 90.8%)
+        player = makeHero('ally', Math.round(W * 0.042), laneY, 850, 26, 100, true, hero.name || 'Kamu', hero.gif, 1);
         units.push(player);
-        units.push(makeHero('enemy', Math.round(W * 0.79), laneY, 380, 27, 92, false, 'Lawan', pickUrl(0), -1));
+        units.push(makeHero('enemy', Math.round(W * 0.958), laneY, 850, 27, 100, false, 'Lawan PRO', pickUrl(0), -1));
       }
 
       // Progression & Cooldowns
       let heroLv = 1, heroExp = 0, expNeed = 45;
       const cd = { s1: 0, s2: 0, ult: 0, spell: 0 };
-      const minions = [], shots = [], floats = [], fxRings = [];
+      const minions = [], shots = [], floats = [], fxRings = [], clones = [];
       let waveTimer = 2.0, lastFeedT = 0, lastStreakT = 0, hudTick = 0, deathUiTick = 0;
 
       // Input State
@@ -8883,23 +8911,41 @@
       const showFeed = (txt) => { elFeed.textContent = txt; elFeed.classList.remove('hidden'); lastFeedT = s.elapsed; };
       const showStreak = (txt) => { elStreak.textContent = txt; elStreak.classList.remove('hidden'); lastStreakT = s.elapsed; };
 
-      // MLBB-style per-hero Leveling (LV 1 -> LV 15) for 3v3!
+      // MLBB-style per-hero Leveling (LV 1 -> LV 15) for BOTH 3v3 & 1v1!
       const grantHeroExp = (u, amt) => {
-        if (!isBrawl || !u || u.kind !== 'hero' || u.lv >= 15) return;
+        if (!u || u.kind !== 'hero' || u.lv >= 15) return;
         u.exp += amt;
         while (u.exp >= u.expNeed && u.lv < 15) {
           u.exp -= u.expNeed;
           u.lv += 1;
-          // MLBB-inspired escalating EXP curve
-          u.expNeed = Math.round(60 + u.lv * 26);
-          u.maxHp += 42;
-          if (u.alive) u.hp = Math.min(u.maxHp, u.hp + 60);
-          u.atk += 4.2;
-          u.spd = Math.min(126, u.spd + 1.8);
+          if (isBrawl) {
+            u.expNeed = Math.round(60 + u.lv * 26);
+            u.maxHp += 42;
+            if (u.alive) u.hp = Math.min(u.maxHp, u.hp + 60);
+            u.atk += 4.2;
+            u.spd = Math.min(126, u.spd + 1.8);
+          } else {
+            u.expNeed = Math.round(50 + u.lv * 18);
+            u.maxHp += 75;
+            if (u.alive) u.hp = Math.min(u.maxHp, u.hp + 110);
+            u.atk += 4.5;
+            u.spd = Math.min(126, u.spd + 1.5);
+          }
           if (u.isPlayer) {
             heroLv = u.lv;
             fxRings.push({ x: u.x, y: u.y, r: 8, maxR: 52, col: '#fde047' });
-            addFloat(u.x, u.y - 34, `⭐ LV ${u.lv}!`, '#fde047', true);
+            if (!isBrawl && u.lv === 2) {
+              addFloat(u.x, u.y - 34, `🔓 LV 2 • S2 TERBUKA!`, '#67e8f9', true);
+              showFeed('🔓 LV 2! Skill 2 (🌪️) sekarang terbuka!');
+            } else if (!isBrawl && u.lv === 4) {
+              addFloat(u.x, u.y - 34, `🔓 LV 4 • ULT TERBUKA!`, '#f0abfc', true);
+              showFeed('🔓 LV 4! Ultimate (👥 Bayangan) sekarang terbuka!');
+            } else if (!isBrawl && (u.lv === 8 || u.lv === 12)) {
+              addFloat(u.x, u.y - 34, `⚡ LV ${u.lv} • ULT UPGRADE!`, '#fde047', true);
+              showFeed(`⚡ LV ${u.lv}! Ultimate Bayangan makin kuat!`);
+            } else {
+              addFloat(u.x, u.y - 34, `⭐ LV ${u.lv}!`, '#fde047', true);
+            }
             playSfx(740);
           }
         }
@@ -8987,6 +9033,7 @@
             s.log.unshift(`💀 ${killerName} membunuh ${target.name} (${s.allyScore}-${s.enemyScore})`);
           } else {
             s.enemyScore++;
+            if (attacker && attacker.kind === 'hero') grantHeroExp(attacker, 85);
             if (target.isPlayer) {
               s.deaths++; s.streak = 0;
               mobaAnnounce('You have been slain!');
@@ -9197,7 +9244,9 @@
         const atkRange = isBrawl ? 98 : 116;
         const t = findNearestEnemyForHero(player, atkRange);
         if (!t) return;
-        player.facing = t.x >= player.x ? 1 : -1;
+        // v72: NEVER overwrite player facing while actively moving (prevents moonwalking / flickering!)
+        const _isMoving = Math.hypot(joyX, joyY) > 0.12 || keys['a'] || keys['d'] || keys['w'] || keys['s'] || keys['arrowleft'] || keys['arrowright'] || keys['arrowup'] || keys['arrowdown'];
+        if (!_isMoving) player.facing = t.x >= player.x ? 1 : -1;
         fireShot(player, t, effAtk(), 330, isBrawl ? 5.5 : 6.5, player.redT > 0 ? '#fb7185' : '#fde047', isBrawl ? 114 : 132);
         const baseCd = isBrawl ? Math.max(0.32, 0.48 - (player.lv - 1) * 0.01) : 0.46;
         player.cdAtk = (player.inspireT > 0 ? 0.30 : baseCd) * (player.blueT > 0 ? 0.7 : 1);
@@ -9220,32 +9269,53 @@
         playImpactSfx();
       };
 
+      const fireTornado = (caster) => {
+        const t2 = findNearestEnemyForHero(caster, 280);
+        const ang2 = t2 ? Math.atan2(t2.y - caster.y, t2.x - caster.x) : (caster.facing < 0 ? Math.PI : 0);
+        shots.push({
+          team: caster.team, attacker: caster,
+          x: caster.x, y: caster.y,
+          vx: Math.cos(ang2) * 310, vy: Math.sin(ang2) * 310,
+          dmg: Math.round(caster.atk * 1.35 + 16), r: 12, color: '#22d3ee',
+          emoji: '🌪️', isTornado: true,
+          dist: 0, maxDist: 320
+        });
+        fxRings.push({ x: caster.x, y: caster.y, r: 6, maxR: 36, col: '#22d3ee' });
+        addFloat(caster.x, caster.y - 28, '🌪️ PUTING!', '#67e8f9');
+        playShieldSfx();
+      };
+
+      const spawnHeroClone = (caster) => {
+        const ultRank = caster.lv >= 12 ? 3 : (caster.lv >= 8 ? 2 : 1);
+        const cloneAtkMult = ultRank === 3 ? 0.90 : (ultRank === 2 ? 0.80 : 0.70);
+        const cloneLife = ultRank === 3 ? 11.0 : (ultRank === 2 ? 9.5 : 8.5);
+        const domRefs = createSpriteEl(caster.gif || '', false, caster.team, `${caster.name} (Bayangan)`);
+        if (domRefs && domRefs.el) domRefs.el.style.opacity = '0.78';
+        clones.push({
+          uid: nextUid++, kind: 'clone', team: caster.team, owner: caster, gif: caster.gif || '',
+          x: Math.max(40, Math.min(W - 40, caster.x + (caster.team === 'ally' ? 28 : -28))),
+          y: Math.max(50, Math.min(H - 42, caster.y - 18)),
+          atk: Math.max(10, Math.round(caster.atk * cloneAtkMult)),
+          facing: caster.facing, cdAtk: 0.25, life: cloneLife, bobPhase: Math.random() * 6,
+          domRefs
+        });
+        fxRings.push({ x: caster.x, y: caster.y, r: 10, maxR: 68, col: '#e879f9' });
+        addFloat(caster.x, caster.y - 32, '👥 BAYANGAN!', '#f0abfc', true);
+        playExplosionSfx();
+      };
+
       const doS2 = () => {
         if (!player.alive || cd.s2 > 0) return;
-        const dx = Math.abs(joyX) + Math.abs(joyY) > 0.1 ? joyX : player.facing;
-        const dy = Math.abs(joyX) + Math.abs(joyY) > 0.1 ? joyY : 0;
-        const mag = Math.hypot(dx, dy) || 1;
-        player.x = Math.max(38, Math.min(W - 38, player.x + (dx / mag) * 86));
-        player.y = Math.max(52, Math.min(H - 42, player.y + (dy / mag) * 86));
-        player.shield = Math.max(player.shield, 80 + heroLv * 5);
-        cd.s2 = 6.0 * (player.blueT > 0 ? 0.65 : 1);
-        fxRings.push({ x: player.x, y: player.y, r: 6, maxR: 42, col: '#22d3ee' });
-        addFloat(player.x, player.y - 28, 'PERISAI!', '#67e8f9');
-        playShieldSfx();
+        if (!isBrawl && player.lv < 2) { addFloat(player.x, player.y - 28, '🔒 S2 terbuka di LV 2!', '#94a3b8'); return; }
+        fireTornado(player);
+        cd.s2 = 5.5 * (player.blueT > 0 ? 0.65 : 1);
       };
 
       const doUlt = () => {
         if (!player.alive || cd.ult > 0) return;
-        const t = findNearestEnemyForHero(player, 255) || { x: player.x + player.facing * 115, y: player.y };
-        const dmg = Math.round(effAtk() * 2.9 + 46);
-        fxRings.push({ x: t.x, y: t.y, r: 10, maxR: 92, col: '#e879f9' });
-        for (const u of units) if (u.alive && u.team === 'enemy' && Math.hypot(u.x - t.x, u.y - t.y) < 92) applyDamage(u, dmg, player, '#f0abfc');
-        for (const jc of jungleCamps) if (jc.alive && Math.hypot(jc.x - t.x, jc.y - t.y) < 92) applyDamage(jc, dmg, player, '#f0abfc');
-        for (const m of minions) if (m.alive && m.team === 'enemy' && Math.hypot(m.x - t.x, m.y - t.y) < 92) applyDamage(m, dmg, player);
-        for (const st of [...enemyTurrets, enBase]) if (st.alive && Math.hypot(st.x - t.x, st.y - t.y) < 96) applyDamage(st, Math.round(dmg * 0.65), player);
-        cd.ult = 12.0 * (player.blueT > 0 ? 0.65 : 1);
-        addFloat(t.x, t.y - 22, '💥 ULT!', '#e879f9', true);
-        playExplosionSfx();
+        if (!isBrawl && player.lv < 4) { addFloat(player.x, player.y - 28, '🔒 ULT terbuka di LV 4!', '#94a3b8'); return; }
+        spawnHeroClone(player);
+        cd.ult = 13.0 * (player.blueT > 0 ? 0.65 : 1);
       };
 
       const doSpell = () => {
@@ -9307,7 +9377,9 @@
       };
       joy.ontouchstart = (e) => {
         if (!e.changedTouches || !e.changedTouches.length) return;
+        if (joyTouchId !== null) return;
         e.preventDefault();
+        e.stopPropagation();
         const t = e.changedTouches[0]; markPlayerActive(); joyTouchId = t.identifier;
         updateJoyAt(t.clientX, t.clientY);
       };
@@ -9361,14 +9433,73 @@
       window.addEventListener('keyup', kuHandler);
 
       const atkBtn = document.getElementById('cl-atk');
-      atkBtn.onpointerdown = (e) => { e.preventDefault(); atkHeld = true; doBasicAtk(); };
-      atkBtn.onpointerup = atkBtn.onpointerleave = atkBtn.onpointercancel = () => { atkHeld = false; };
-      document.getElementById('cl-s1').onclick = doS1;
-      elS2.onclick = doS2;
-      elUlt.onclick = doUlt;
-      document.getElementById('cl-spell-btn').onclick = doSpell;
+      const s1Btn = document.getElementById('cl-s1');
+      const spellBtn = document.getElementById('cl-spell-btn');
+      const atkTouchIds = new Set();
+      let atkMouseDown = false;
+      const syncAtkHeld = () => { atkHeld = atkTouchIds.size > 0 || atkMouseDown; };
+      const bindMultiBtn = (el, fn, isAtk = false) => {
+        if (!el) return;
+        el.style.touchAction = 'none';
+        el.style.userSelect = 'none';
+        el.style.webkitTapHighlightColor = 'transparent';
+        el.onclick = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+        const onTS = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          markPlayerActive();
+          if (isAtk) {
+            for (const t of (e.changedTouches || [])) atkTouchIds.add(t.identifier);
+            syncAtkHeld();
+          }
+          fn();
+        };
+        const onTE = (e) => {
+          if (!isAtk) return;
+          for (const t of (e.changedTouches || [])) atkTouchIds.delete(t.identifier);
+          syncAtkHeld();
+        };
+        const onPD = (e) => {
+          if (e.pointerType === 'touch') return;
+          e.preventDefault();
+          e.stopPropagation();
+          markPlayerActive();
+          if (isAtk) { atkMouseDown = true; syncAtkHeld(); }
+          fn();
+        };
+        const onPU = (e) => {
+          if (!isAtk || e.pointerType === 'touch') return;
+          atkMouseDown = false; syncAtkHeld();
+        };
+        el.addEventListener('touchstart', onTS, { passive: false });
+        if (isAtk) {
+          el.addEventListener('touchend', onTE, { passive: true });
+          el.addEventListener('touchcancel', onTE, { passive: true });
+          el.addEventListener('pointerup', onPU);
+          el.addEventListener('pointerleave', onPU);
+          el.addEventListener('pointercancel', onPU);
+        }
+        el.addEventListener('pointerdown', onPD);
+        el._clCleanup = () => {
+          el.removeEventListener('touchstart', onTS);
+          if (isAtk) {
+            el.removeEventListener('touchend', onTE);
+            el.removeEventListener('touchcancel', onTE);
+            el.removeEventListener('pointerup', onPU);
+            el.removeEventListener('pointerleave', onPU);
+            el.removeEventListener('pointercancel', onPU);
+          }
+          el.removeEventListener('pointerdown', onPD);
+        };
+      };
+      bindMultiBtn(atkBtn, doBasicAtk, true);
+      bindMultiBtn(s1Btn, doS1);
+      bindMultiBtn(elS2, doS2);
+      bindMultiBtn(elUlt, doUlt);
+      bindMultiBtn(spellBtn, doSpell);
 
       const cleanupListeners = () => {
+        for (const b of [atkBtn, s1Btn, elS2, elUlt, spellBtn]) { if (b && b._clCleanup) b._clCleanup(); }
         window.removeEventListener('resize', syncLayout);
         joy.removeEventListener('pointerdown', onJoyPtrDown);
         window.removeEventListener('pointermove', onJoyPtrMove);
@@ -9595,7 +9726,7 @@
         if (player.alive) {
           if (player.cdAtk > 0) player.cdAtk -= dt;
           if (player.inspireT > 0) player.inspireT -= dt;
-          if (isBrawl && s.elapsed > 5) grantHeroExp(player, 4 * dt);
+          if (s.elapsed > 2) grantHeroExp(player, (isBrawl ? 4 : 12) * dt);
           if (player.blueT > 0) player.hp = Math.min(player.maxHp, player.hp + 12 * dt);
           if (player.blueT > 0) { player.blueT -= dt; player.hp = Math.min(player.maxHp, player.hp + 9 * dt); }
           if (player.redT > 0) player.redT -= dt;
@@ -9607,13 +9738,21 @@
           if (keys['w'] || keys['arrowup']) my -= 1;
           if (keys['s'] || keys['arrowdown']) my += 1;
 
-          const md = Math.hypot(mx, my);
+          if (player.spinT > 0) { player.spinT = Math.max(0, player.spinT - dt); }
+          const md = (player.spinT > 0) ? 0 : Math.hypot(mx, my);
           if (md > 0.04) {
             moveTarget = null;
             const nx = mx / Math.max(1, md), ny = my / Math.max(1, md);
             const pSpd = player.spd * (player.blueT > 0 ? 1.35 : 1); player.x += nx * pSpd * dt; player.y += ny * pSpd * dt;
             if (Math.abs(nx) > 0.08) player.facing = nx > 0 ? 1 : -1;
-          } else if (false && moveTarget) {
+          } else {
+            // v73: When standing still near any enemy/minion/turret, continuously auto-face them every frame!
+            const _near = findNearestEnemyForHero(player, 210);
+            if (_near && Math.abs(_near.x - player.x) > 4) {
+              player.facing = _near.x >= player.x ? 1 : -1;
+            }
+          }
+          if (false && moveTarget) {
             const dx = moveTarget.x - player.x, dy = moveTarget.y - player.y;
             const d = Math.hypot(dx, dy);
             if (d > 6) {
@@ -9649,6 +9788,10 @@
             }
             continue;
           }
+          if (!u.isPlayer && !isBrawl && s.elapsed > 2) grantHeroExp(u, 12 * dt);
+          if (u.cdS2 > 0) u.cdS2 -= dt;
+          if (u.cdUlt > 0) u.cdUlt -= dt;
+          if (u.spinT > 0) { u.spinT = Math.max(0, u.spinT - dt); continue; }
           const ownBase = u.team === 'ally' ? myBase : enBase;
           const ownFnt = u.team === 'ally' ? allyFountain : enemyFountain;
           if (isBrawl && Math.hypot(u.x - ownFnt.x, u.y - ownFnt.y) < 60) {
@@ -9676,7 +9819,7 @@
           // Smart Bot AI
           const eList = u.team === 'ally' ? enemyTurrets : allyTurrets;
           const frontSt = getFrontEnemyStructure(u.team);
-          const insideDanger = isBrawl && eList.some(et => et.alive && Math.hypot(u.x - et.x, u.y - et.y) < TURRET_RANGE + 8 && !hasMinionInTurret(et, u.team));
+          const insideDanger = (!isBrawl && u.hp / u.maxHp < 0.62 && Math.hypot(u.x - (u.team === 'ally' ? enBase.x : myBase.x), u.y - (u.team === 'ally' ? enBase.y : myBase.y)) < TURRET_RANGE + 26) || isBrawl && eList.some(et => et.alive && Math.hypot(u.x - et.x, u.y - et.y) < TURRET_RANGE + 8 && !hasMinionInTurret(et, u.team));
           // Emergency Base Defense check: rush out even if not 100% HP when Main Base is critically threatened
           const oppTeamCheck = u.team === 'ally' ? 'enemy' : 'ally';
           const baseHpRatio = ownBase.hp / ownBase.maxHp;
@@ -9770,14 +9913,32 @@
               u.x += (wdx / wd) * moveSpd * dt;
               u.y += (wdy / wd) * moveSpd * dt;
               u.facing = wdx >= 0 ? 1 : -1;
-            } else if (d > rng) {
-              u.x += (dx / d) * moveSpd * dt;
-              u.y += (dy / d) * moveSpd * dt;
-            } else if (u.cdAtk <= 0) {
-              const dmgOut = Math.round(u.atk * (u.redT > 0 ? 1.4 : 1)) + (u.redT > 0 ? 14 : 0);
-              fireShot(u, tgt, dmgOut, 300, 5, u.team === 'ally' ? '#7dd3fc' : '#fda4af', isBrawl ? 114 : 132);
-              const baseCd = isBrawl ? Math.max(0.42, 0.74 - (u.lv - 1) * 0.018) : 0.62;
-              u.cdAtk = baseCd * (u.blueT > 0 ? 0.7 : 1);
+            } else {
+              if (!isBrawl && u.lv >= 4 && u.cdUlt <= 0 && tgt.kind === 'hero' && d < 280) {
+                spawnHeroClone(u);
+                u.cdUlt = 12.5;
+              } else if (!isBrawl && u.lv >= 2 && u.cdS2 <= 0 && tgt.kind === 'hero' && d < 280) {
+                fireTornado(u);
+                u.cdS2 = 5.8;
+              }
+              if (d > rng) {
+                u.x += (dx / d) * moveSpd * dt;
+                u.y += (dy / d) * moveSpd * dt;
+              } else if (!isBrawl && d > 1) {
+                // Pro AI 1v1 strafe/kite while attacking so it feels sharp & alive!
+                const strafeSign = Math.sin(s.elapsed * 2.4 + u.uid) >= 0 ? 1 : -1;
+                const px = (-dy / d) * strafeSign;
+                const py = (dx / d) * strafeSign;
+                const keepDist = d < 78 ? -0.55 : 0;
+                u.x += (px * 0.65 + (dx / d) * keepDist) * moveSpd * dt;
+                u.y += (py * 0.65 + (dy / d) * keepDist) * moveSpd * dt;
+              }
+              if (d <= rng + 12 && u.cdAtk <= 0) {
+                const dmgOut = Math.round(u.atk * (u.redT > 0 ? 1.4 : 1)) + (u.redT > 0 ? 14 : 0);
+                fireShot(u, tgt, dmgOut, 300, 5, u.team === 'ally' ? '#7dd3fc' : '#fda4af', isBrawl ? 114 : 148);
+                const baseCd = isBrawl ? Math.max(0.42, 0.74 - (u.lv - 1) * 0.018) : 0.50;
+                u.cdAtk = baseCd * (u.blueT > 0 ? 0.7 : 1);
+              }
             }
           }
           resolveWallCollision(u);
@@ -9864,6 +10025,52 @@
           } else if (!tgt) { tur.streakShots = 0; tur.lastTargetId = null; }
         }
 
+        // Hero Shadow Clones Update (ULT v78 — independent hunter AI, does NOT follow owner!)
+        for (let i = clones.length - 1; i >= 0; i--) {
+          const cl = clones[i];
+          cl.life -= dt;
+          if (cl.life <= 0) {
+            if (cl.domRefs && cl.domRefs.el) cl.domRefs.el.remove();
+            fxRings.push({ x: cl.x, y: cl.y, r: 4, maxR: 32, col: '#e879f9' });
+            clones.splice(i, 1);
+            continue;
+          }
+          if (cl.cdAtk > 0) cl.cdAtk -= dt;
+          // Prioritize enemy hero anywhere on the map, fallback to nearest enemy/base
+          let tgt = findNearestEnemyForHero(cl, 1200);
+          if (!tgt) tgt = cl.team === 'ally' ? enBase : myBase;
+          if (tgt && tgt.alive) {
+            const dx = tgt.x - cl.x, dy = tgt.y - cl.y;
+            const d = Math.hypot(dx, dy) || 1;
+            cl.facing = dx >= 0 ? 1 : -1;
+            const atkRng = 122;
+            if (d > atkRng) {
+              cl.x += (dx / d) * 124 * dt;
+              cl.y += (dy / d) * 124 * dt;
+            } else {
+              // Orbit/strafe slightly while firing independently
+              const sgn = Math.sin(s.elapsed * 3.0 + cl.uid) >= 0 ? 1 : -1;
+              cl.x += ((-dy / d) * sgn) * 48 * dt;
+              cl.y += ((dx / d) * sgn) * 48 * dt;
+            }
+            cl.x = Math.max(36, Math.min(W - 36, cl.x));
+            cl.y = Math.max(46, Math.min(H - 36, cl.y));
+            if (d <= atkRng + 75 && cl.cdAtk <= 0) {
+              fireShot(cl, tgt, cl.atk, 330, 4.5, '#e879f9', 220);
+              cl.cdAtk = 0.50;
+            }
+          }
+          if (cl.domRefs) {
+            const { el, hpWrap } = cl.domRefs;
+            const bob = Math.sin(s.elapsed * 6 + cl.bobPhase) * 2;
+            el.style.left = `${(cl.x / W) * 100}%`;
+            el.style.top = `${((cl.y + bob) / H) * 100}%`;
+            const _sx = (cl.facing < 0 ? -1 : 1) * (ghIsHeroFlipped(cl.gif) ? -1 : 1);
+            el.style.transform = `translate(-50%, -62%) scaleX(${_sx})`;
+            if (hpWrap) hpWrap.style.display = 'none';
+          }
+        }
+
         // Shots Update
         for (let i = shots.length - 1; i >= 0; i--) {
           const sh = shots[i];
@@ -9878,7 +10085,14 @@
           let hit = false;
           for (const u of units) {
             if (!u.alive || u.team === sh.team) continue;
-            if (Math.hypot(u.x - sh.x, u.y - sh.y) < u.r + sh.r) { applyDamage(u, sh.dmg, sh.attacker, sh.color); hit = true; break; }
+            if (Math.hypot(u.x - sh.x, u.y - sh.y) < u.r + sh.r) {
+              applyDamage(u, sh.dmg, sh.attacker, sh.color);
+              if (sh.isTornado && u.alive) {
+                u.spinT = 1.6;
+                addFloat(u.x, u.y - 34, '🌪️ BERPUTAR!', '#67e8f9', true);
+              }
+              hit = true; break;
+            }
           }
           if (!hit && sh.attacker && sh.attacker.kind === 'hero') {
             for (const jc of jungleCamps) {
@@ -9906,12 +10120,26 @@
           hudTick = 0;
           uiDirty = true;
           elTime.textContent = `${String(Math.floor(s.elapsed / 60)).padStart(2, '0')}:${String(Math.floor(s.elapsed % 60)).padStart(2, '0')}`;
+          const s2Locked = !isBrawl && player.lv < 2;
+          const ultLocked = !isBrawl && player.lv < 4;
           elCd1.textContent = cd.s1 > 0 ? cd.s1.toFixed(1) : 'SIAP';
-          elCd2.textContent = cd.s2 > 0 ? cd.s2.toFixed(1) : 'SIAP';
-          elCd3.textContent = cd.ult > 0 ? cd.ult.toFixed(1) : 'SIAP';
+          elCd2.textContent = s2Locked ? '🔒LV2' : (cd.s2 > 0 ? cd.s2.toFixed(1) : 'SIAP');
+          elCd3.textContent = ultLocked ? '🔒LV4' : (cd.ult > 0 ? cd.ult.toFixed(1) : 'SIAP');
           elCdSpell.textContent = cd.spell > 0 ? cd.spell.toFixed(0) : '';
-          elS2.style.opacity = cd.s2 > 0 ? '0.68' : '1';
-          elUlt.style.opacity = cd.ult > 0 ? '0.68' : '1';
+          elS2.classList.toggle('bg-slate-900/50', s2Locked);
+          elS2.classList.toggle('border-slate-400/50', s2Locked);
+          elS2.classList.toggle('text-slate-200', s2Locked);
+          elS2.classList.toggle('bg-white/50', !s2Locked);
+          elS2.classList.toggle('border-white/80', !s2Locked);
+          elS2.classList.toggle('text-slate-900', !s2Locked);
+          elUlt.classList.toggle('bg-slate-900/50', ultLocked);
+          elUlt.classList.toggle('border-slate-400/50', ultLocked);
+          elUlt.classList.toggle('text-slate-200', ultLocked);
+          elUlt.classList.toggle('bg-white/50', !ultLocked);
+          elUlt.classList.toggle('border-white/80', !ultLocked);
+          elUlt.classList.toggle('text-slate-900', !ultLocked);
+          elS2.style.opacity = cd.s2 > 0 ? '0.62' : '1';
+          elUlt.style.opacity = cd.ult > 0 ? '0.62' : '1';
           if (!elFeed.classList.contains('hidden') && s.elapsed - lastFeedT > 3.2) elFeed.classList.add('hidden');
           if (!elStreak.classList.contains('hidden') && s.elapsed - lastStreakT > 2.6) elStreak.classList.add('hidden');
           if (!player.alive) { elRespawn.classList.remove('hidden'); elRespawnNum.textContent = String(Math.ceil(player.respawnTimer)); }
@@ -9977,23 +10205,37 @@
             const bob = Math.sin(s.elapsed * 5.2 + u.bobPhase) * 2.2;
             el.style.left = `${(u.x / W) * 100}%`;
             el.style.top = `${((u.y + bob) / H) * 100}%`;
-            el.style.transform = `translate(-50%, -62%) scaleX(${u.facing < 0 ? -1 : 1})`;
-            // Keep HP bar & name text un-mirrored when hero faces left
-            hpWrap.style.transform = `translateX(-50%) scaleX(${u.facing < 0 ? -1 : 1})`;
+            const _sx = (u.facing < 0 ? -1 : 1) * (ghIsHeroFlipped(u.gif) ? -1 : 1);
+            el.style.transform = `translate(-50%, -62%) scaleX(${_sx})${u.spinT > 0 ? ` rotate(${Math.round(u.spinT * 900)}deg)` : ''}`;
+            // Keep HP bar & name text un-mirrored regardless of facing/flip
+            hpWrap.style.transform = `translateX(-50%) scaleX(${_sx})`;
             el.classList.toggle('cl-hit', u.hitFlash > 0);
             if (uiDirty) {
               const pct = Math.round(Math.max(0, Math.min(100, u.maxHp > 0 ? (u.hp / u.maxHp) * 100 : 0)));
               if (u._lastPct !== pct) { u._lastPct = pct; hpFill.style.width = `${pct}%`; }
               const shPct = u.shield > 0 ? Math.min(100, Math.round((u.shield / u.maxHp) * 100)) : 0;
               if (u._lastSh !== shPct) { u._lastSh = shPct; shFill.style.width = `${shPct}%`; }
-              const txt = isBrawl ? `${u.isPlayer && playerBotMode ? '🤖 ' : ''}LV${u.lv} • ${Math.ceil(u.hp)}` : `${u.isPlayer && playerBotMode ? '🤖 ' : ''}${u.isPlayer ? '' : u.name + ' '}${Math.ceil(u.hp)}`;
+              const txt = isBrawl ? `${u.isPlayer && playerBotMode ? '🤖 ' : ''}LV${u.lv} • ${Math.ceil(u.hp)}` : `${u.isPlayer && playerBotMode ? '🤖 ' : ''}LV${u.lv} ${u.isPlayer ? '' : u.name + ' '}${Math.ceil(u.hp)}`;
               if (u._lastTxt !== txt) { u._lastTxt = txt; lbl.textContent = txt; }
             }
           }
         }
 
         uiDirty = false;
-        for (const sh of shots) { ctx.fillStyle = sh.color; ctx.beginPath(); ctx.arc(toSX(sh.x), toSY(sh.y), sh.r, 0, Math.PI * 2); ctx.fill(); }
+        for (const sh of shots) {
+          if (sh.emoji) {
+            ctx.save();
+            ctx.translate(toSX(sh.x), toSY(sh.y));
+            ctx.rotate(s.elapsed * 14);
+            ctx.font = `${Math.round(sh.r * 2.2)}px serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.globalAlpha = 1; ctx.fillStyle = '#ffffff';
+            ctx.fillText(sh.emoji, 0, 0);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = sh.color; ctx.beginPath(); ctx.arc(toSX(sh.x), toSY(sh.y), sh.r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
         for (let i = fxRings.length - 1; i >= 0; i--) {
           const fx = fxRings[i]; fx.r += 175 * dt;
           ctx.strokeStyle = fx.col; ctx.globalAlpha = Math.max(0, 1 - fx.r / fx.maxR); ctx.lineWidth = 3;
@@ -10286,7 +10528,7 @@ window.closeGameHubSafe = function() {
       <!-- Center: Badge + Clock + LV/EXP -->
       <div class="flex flex-col items-center justify-center shrink-0 px-1.5">
         <div class="flex items-center gap-1.5 leading-none">
-          <span id="cl-fs-mode-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9px] text-amber-200">3v3 v68</span>
+          <span id="cl-fs-mode-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9px] text-amber-200">3v3 v78</span>
           <span class="text-emerald-300 text-xs font-black tracking-wide">⏱️ <span id="cl-time">00:00</span></span>
           <span id="cl-bot-badge" class="hidden px-1.5 py-0.5 rounded bg-purple-600/80 border border-purple-300/60 text-[8.5px] font-black text-white">🤖 BOT</span>
         </div>
@@ -10343,29 +10585,29 @@ window.closeGameHubSafe = function() {
         <div id="cl-knob" class="w-14 h-14 aspect-square rounded-full bg-gradient-to-br from-sky-400/95 to-indigo-500/95 border-2 border-white/80 shadow-lg pointer-events-none"></div>
       </div>
 
-      <!-- Right Skill Pad (Battle Spell + S1 + S2 + ULT + Hold-to-Attack) -->
-      <div id="cl-skill-pad" class="flex items-end gap-1.5 touch-none">
-        <button id="cl-spell-btn" type="button" class="relative w-11 h-11 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 border-2 border-emerald-200/80 shadow-xl flex flex-col items-center justify-center text-white active:scale-90 transition">
+      <!-- Right Skill Pad (v70: 1v1 ONLY — Enlarged S1-ULT + White 50% Translucent Buttons) -->
+      <div id="cl-skill-pad" class="flex items-end gap-2 touch-none">
+        <button id="cl-spell-btn" type="button" class="relative w-12 h-12 rounded-full bg-white/50 border-2 border-white/80 shadow-xl flex flex-col items-center justify-center text-slate-900 font-black active:scale-90 transition">
           <span id="cl-spell-ico" class="text-base leading-none">✨</span>
-          <span id="cl-cd-spell" class="text-[8px] font-black leading-none mt-0.5"></span>
+          <span id="cl-cd-spell" class="text-[8.5px] font-black leading-none mt-0.5"></span>
         </button>
 
-        <div class="grid grid-cols-2 gap-1.5 items-end">
-          <button id="cl-s2" type="button" class="relative w-12 h-12 rounded-full bg-gradient-to-br from-cyan-500 to-sky-700 border-2 border-cyan-200/75 shadow-xl flex flex-col items-center justify-center text-white font-black active:scale-90 transition">
-            <span class="text-[10px] leading-none">💨S2</span>
-            <span id="cl-cd2" class="text-[8px] font-bold leading-none mt-0.5">LV2</span>
+        <div class="grid grid-cols-2 gap-2 items-end">
+          <button id="cl-s2" type="button" class="relative w-14 h-14 rounded-full bg-slate-900/50 border-2 border-slate-400/50 shadow-xl flex flex-col items-center justify-center text-slate-200 font-black active:scale-90 transition">
+            <span class="text-[11px] leading-none">🌪️S2</span>
+            <span id="cl-cd2" class="text-[8.5px] font-black leading-none mt-0.5">🔒LV2</span>
           </button>
-          <button id="cl-ult" type="button" class="relative w-[54px] h-[54px] rounded-full bg-gradient-to-br from-purple-500 to-fuchsia-700 border-2 border-purple-200/80 shadow-xl flex flex-col items-center justify-center text-white font-black active:scale-90 transition">
-            <span class="text-[10px] leading-none">💥ULT</span>
-            <span id="cl-cd3" class="text-[8px] font-bold leading-none mt-0.5">LV4</span>
+          <button id="cl-ult" type="button" class="relative w-16 h-16 rounded-full bg-slate-900/50 border-2 border-slate-400/50 shadow-xl flex flex-col items-center justify-center text-slate-200 font-black active:scale-90 transition">
+            <span class="text-[11px] leading-none">👥ULT</span>
+            <span id="cl-cd3" class="text-[8.5px] font-black leading-none mt-0.5">🔒LV4</span>
           </button>
-          <button id="cl-s1" type="button" class="relative w-12 h-12 rounded-full bg-gradient-to-br from-rose-500 to-orange-600 border-2 border-rose-200/75 shadow-xl flex flex-col items-center justify-center text-white font-black active:scale-90 transition">
-            <span class="text-[10px] leading-none">🔥S1</span>
-            <span id="cl-cd1" class="text-[8px] font-bold leading-none mt-0.5"></span>
+          <button id="cl-s1" type="button" class="relative w-14 h-14 rounded-full bg-white/50 border-2 border-white/80 shadow-xl flex flex-col items-center justify-center text-slate-900 font-black active:scale-90 transition">
+            <span class="text-[11px] leading-none">🔥S1</span>
+            <span id="cl-cd1" class="text-[8.5px] font-black leading-none mt-0.5">SIAP</span>
           </button>
-          <button id="cl-atk" type="button" class="relative w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 border-2 border-amber-100 shadow-2xl flex flex-col items-center justify-center text-slate-950 font-black active:scale-90 transition">
-            <span class="text-lg leading-none">⚔️</span>
-            <span class="text-[9px] font-black leading-none mt-0.5">ATK</span>
+          <button id="cl-atk" type="button" class="relative w-[68px] h-[68px] rounded-full bg-white/50 border-2 border-white/90 shadow-2xl flex flex-col items-center justify-center text-slate-950 font-black active:scale-90 transition">
+            <span class="text-xl leading-none">⚔️</span>
+            <span class="text-[9.5px] font-black leading-none mt-0.5">ATK</span>
           </button>
         </div>
       </div>
