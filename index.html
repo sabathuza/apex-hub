@@ -1775,7 +1775,7 @@
         <div class="glass-card rounded-3xl p-4 space-y-3">
           <div>
             <h3 class="text-xs font-extrabold text-white">➕ Upload Monster Baru (GIF / PNG / WebP)</h3>
-            <p class="text-[10px] text-slate-400 mt-0.5">Nama unik & label rank (Master → Glory, Immortal di 1.000 monster) otomatis diberikan!</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">Bisa pilih banyak file sekaligus! Nama unik & rank (Master → Glory, Immortal di 1.000 monster) otomatis diberikan.</p>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
@@ -1791,12 +1791,12 @@
               <input id="up-m-def" type="number" value="12" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 text-xs text-white" />
             </div>
           </div>
-          <input id="up-m-file" type="file" accept="image/gif,image/png,image/webp" class="w-full text-[11px] bg-slate-900 border border-slate-700 rounded-xl p-2 text-slate-300" />
+          <input id="up-m-file" type="file" accept="image/gif,image/png,image/webp" multiple class="w-full text-[11px] bg-slate-900 border border-slate-700 rounded-xl p-2 text-slate-300" />
           <div class="flex flex-wrap gap-3 text-[11px] text-slate-300">
             <label class="flex items-center gap-1.5"><input id="up-m-isbot" type="checkbox" checked /> Jadikan Bot Arena</label>
             <label class="flex items-center gap-1.5"><input id="up-m-isfly" type="checkbox" checked /> Ikut Terbang</label>
           </div>
-          <button id="up-m-btn" type="button" class="accent-btn w-full py-2.5 rounded-2xl text-xs font-bold">🚀 Upload Monster</button>
+          <button id="up-m-btn" type="button" class="accent-btn w-full py-2.5 rounded-2xl text-xs font-bold">🚀 Upload Monster (Bisa Banyak)</button>
         </div>
 
         <!-- Monster Collection List -->
@@ -1809,7 +1809,7 @@
         <div class="glass-card rounded-3xl p-4 space-y-3">
           <h3 class="text-xs font-extrabold text-white">✨ Upload Item Baru (PNG / WebP / GIF Transparan)</h3>
           <div class="grid grid-cols-2 gap-2">
-            <input id="up-i-name" type="text" placeholder="Nama item" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+            <input id="up-i-name" type="text" placeholder="Nama item (opsional jika banyak)" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
             <select id="up-i-cat" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white">
               <option value="aura">Aura (+HP & +ATK)</option>
               <option value="halo">Halo / Ring (+HP & +DEF)</option>
@@ -1830,8 +1830,8 @@
               <input id="up-i-offy" type="range" min="-80" max="80" value="0" class="w-full" />
             </div>
           </div>
-          <input id="up-i-file" type="file" accept="image/png,image/webp,image/gif" class="w-full text-[11px] bg-slate-900 border border-slate-700 rounded-xl p-2 text-slate-300" />
-          <button id="up-i-btn" type="button" class="accent-btn w-full py-2.5 rounded-2xl text-xs font-bold">🚀 Upload Item ke Toko</button>
+          <input id="up-i-file" type="file" accept="image/png,image/webp,image/gif" multiple class="w-full text-[11px] bg-slate-900 border border-slate-700 rounded-xl p-2 text-slate-300" />
+          <button id="up-i-btn" type="button" class="accent-btn w-full py-2.5 rounded-2xl text-xs font-bold">🚀 Upload Item (Bisa Banyak)</button>
         </div>
 
         <!-- Uploaded Items List -->
@@ -3593,65 +3593,117 @@
       return `${AUTO_MONSTER_NAMES[Math.floor(Math.random() * AUTO_MONSTER_NAMES.length)]} #${Math.floor(10 + Math.random() * 89)}`;
     }
 
-    // ---- Uploads (Admin) ----
+    // ---- Uploads (Admin — Multi-File Batch Support!) ----
+    function cleanNameFromFilename(filename) {
+      return String(filename || 'Item')
+        .replace(/\.[^.]+$/, '')
+        .replace(/[_-]+/g, ' ')
+        .trim()
+        .slice(0, 36) || 'Item';
+    }
+
     async function uploadMonster() {
       if (!db) return showToast('Supabase belum terhubung.');
-      const file = document.getElementById('up-m-file').files[0];
-      if (!file) return showToast('Pilih file GIF/PNG/WebP dulu ya.');
-      const name = generateCoolMonsterName();
-      const assignedRank = rollMonsterRank(cloudMonsters.length + 1);
-      const rkMeta = getRankMeta(assignedRank);
-      const btn = document.getElementById('up-m-btn'); btn.disabled = true; btn.textContent = '⏳ Mengunggah...';
-      const ext = (file.name.split('.').pop() || 'gif').toLowerCase();
-      const path = `monsters/${Date.now()}_${Math.random().toString(36).slice(2,6)}.${ext}`;
-      const { error: upErr } = await db.storage.from(BUCKET).upload(path, file);
-      if (upErr) { btn.disabled = false; btn.textContent = '🚀 Upload Monster'; return showToast('Upload gagal: ' + upErr.message); }
-      const gifUrl = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-      const { data: row, error } = await db.from('monsters').insert([{
-        name,
-        element: 'unique',
-        hp: parseInt(document.getElementById('up-m-hp').value || '100', 10),
-        atk: parseInt(document.getElementById('up-m-atk').value || '18', 10),
-        def: parseInt(document.getElementById('up-m-def').value || '12', 10),
-        bot_tier: assignedRank,
-        is_bot: document.getElementById('up-m-isbot').checked,
-        is_flying: document.getElementById('up-m-isfly').checked,
-        gif_url: gifUrl
-      }]).select().single();
-      btn.disabled = false; btn.textContent = '🚀 Upload Monster';
-      if (error) return showToast('Gagal simpan DB: ' + error.message);
-      document.getElementById('up-m-file').value = '';
-      if (!state.activeMonsterId && row) { state.activeMonsterId = row.id; state.monsterName = row.name; saveState(); }
-      showToast(`"${name}" [${rkMeta.label.toUpperCase()}] berhasil diupload!`);
-      if (window.confetti && assignedRank !== 'master') confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+      const input = document.getElementById('up-m-file');
+      const files = Array.from(input.files || []);
+      if (!files.length) return showToast('Pilih satu atau banyak file GIF/PNG/WebP dulu ya.');
+      const btn = document.getElementById('up-m-btn');
+      const hpVal = parseInt(document.getElementById('up-m-hp').value || '100', 10);
+      const atkVal = parseInt(document.getElementById('up-m-atk').value || '18', 10);
+      const defVal = parseInt(document.getElementById('up-m-def').value || '12', 10);
+      const isBotVal = document.getElementById('up-m-isbot').checked;
+      const isFlyVal = document.getElementById('up-m-isfly').checked;
+      btn.disabled = true;
+      let okCount = 0, failCount = 0, rareFound = false, lastName = '', lastRank = '';
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        btn.textContent = `⏳ Mengunggah ${i + 1}/${files.length}...`;
+        const name = generateCoolMonsterName();
+        const assignedRank = rollMonsterRank(cloudMonsters.length + okCount + 1);
+        const rkMeta = getRankMeta(assignedRank);
+        const ext = (file.name.split('.').pop() || 'gif').toLowerCase();
+        const path = `monsters/${Date.now()}_${i}_${Math.random().toString(36).slice(2,6)}.${ext}`;
+        const { error: upErr } = await db.storage.from(BUCKET).upload(path, file);
+        if (upErr) { failCount++; continue; }
+        const gifUrl = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        const { data: row, error } = await db.from('monsters').insert([{
+          name,
+          element: 'unique',
+          hp: hpVal,
+          atk: atkVal,
+          def: defVal,
+          bot_tier: assignedRank,
+          is_bot: isBotVal,
+          is_flying: isFlyVal,
+          gif_url: gifUrl
+        }]).select().single();
+        if (error) { failCount++; continue; }
+        okCount++;
+        lastName = name;
+        lastRank = rkMeta.label.toUpperCase();
+        if (assignedRank !== 'master') rareFound = true;
+        if (!state.activeMonsterId && row) { state.activeMonsterId = row.id; state.monsterName = row.name; saveState(); }
+      }
+      btn.disabled = false;
+      btn.textContent = '🚀 Upload Monster (Bisa Banyak)';
+      input.value = '';
+      if (files.length === 1 && okCount === 1) {
+        showToast(`"${lastName}" [${lastRank}] berhasil diupload!`);
+      } else {
+        showToast(`Selesai! ${okCount} monster berhasil diupload${failCount ? `, ${failCount} gagal` : ''}.`);
+      }
+      if (window.confetti && rareFound) confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       await loadCloudData();
     }
 
     async function uploadItem() {
       if (!db) return showToast('Supabase belum terhubung.');
-      const name = document.getElementById('up-i-name').value.trim();
-      const file = document.getElementById('up-i-file').files[0];
-      if (!name || !file) return showToast('Isi nama item dan pilih PNG/WebP/GIF dulu.');
-      const btn = document.getElementById('up-i-btn'); btn.disabled = true; btn.textContent = '⏳ Mengunggah...';
-      const ext = (file.name.split('.').pop() || 'png').toLowerCase();
-      const path = `items/${Date.now()}_${Math.random().toString(36).slice(2,6)}.${ext}`;
-      const { error: upErr } = await db.storage.from(BUCKET).upload(path, file);
-      if (upErr) { btn.disabled = false; btn.textContent = '🚀 Upload Item ke Toko'; return showToast('Upload gagal: ' + upErr.message); }
-      const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-      const { error } = await db.from('items').insert([{
-        name,
-        category: document.getElementById('up-i-cat').value,
-        price: parseInt(document.getElementById('up-i-price').value || '60', 10),
-        scale: parseFloat(document.getElementById('up-i-scale').value || '1.0'),
-        offset_x: parseInt(document.getElementById('up-i-offx').value || '0', 10),
-        offset_y: parseInt(document.getElementById('up-i-offy').value || '0', 10),
-        image_url: url
-      }]);
-      btn.disabled = false; btn.textContent = '🚀 Upload Item ke Toko';
-      if (error) return showToast('Gagal simpan item: ' + error.message);
+      const input = document.getElementById('up-i-file');
+      const files = Array.from(input.files || []);
+      const baseName = document.getElementById('up-i-name').value.trim();
+      if (!files.length) return showToast('Pilih satu atau banyak file PNG/WebP/GIF dulu.');
+      if (files.length === 1 && !baseName) return showToast('Isi nama item dulu (atau pilih banyak file untuk auto-nama).');
+      const btn = document.getElementById('up-i-btn');
+      const catVal = document.getElementById('up-i-cat').value;
+      const priceVal = parseInt(document.getElementById('up-i-price').value || '60', 10);
+      const scaleVal = parseFloat(document.getElementById('up-i-scale').value || '1.0');
+      const offXVal = parseInt(document.getElementById('up-i-offx').value || '0', 10);
+      const offYVal = parseInt(document.getElementById('up-i-offy').value || '0', 10);
+      btn.disabled = true;
+      let okCount = 0, failCount = 0, lastName = '';
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        btn.textContent = `⏳ Mengunggah ${i + 1}/${files.length}...`;
+        const itemName = files.length === 1
+          ? baseName
+          : (baseName ? `${baseName} #${i + 1}` : cleanNameFromFilename(file.name));
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+        const path = `items/${Date.now()}_${i}_${Math.random().toString(36).slice(2,6)}.${ext}`;
+        const { error: upErr } = await db.storage.from(BUCKET).upload(path, file);
+        if (upErr) { failCount++; continue; }
+        const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        const { error } = await db.from('items').insert([{
+          name: itemName,
+          category: catVal,
+          price: priceVal,
+          scale: scaleVal,
+          offset_x: offXVal,
+          offset_y: offYVal,
+          image_url: url
+        }]);
+        if (error) { failCount++; continue; }
+        okCount++;
+        lastName = itemName;
+      }
+      btn.disabled = false;
+      btn.textContent = '🚀 Upload Item (Bisa Banyak)';
       document.getElementById('up-i-name').value = '';
-      document.getElementById('up-i-file').value = '';
-      showToast(`Item "${name}" ditambahkan ke Toko!`);
+      input.value = '';
+      if (files.length === 1 && okCount === 1) {
+        showToast(`Item "${lastName}" ditambahkan ke Toko!`);
+      } else {
+        showToast(`Selesai! ${okCount} item berhasil diupload${failCount ? `, ${failCount} gagal` : ''}.`);
+      }
       await loadCloudData();
     }
 
@@ -8812,7 +8864,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v89 • ${rankInfo.shortLabel}` : `1v1 v89 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v90 • ${rankInfo.shortLabel}` : `1v1 v90 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
