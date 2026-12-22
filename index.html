@@ -6192,7 +6192,7 @@
     // =========================================================
     const GH_GAMES = [
       { id: 'byone', icon: '⚔️', name: '1v1', desc: 'Duel 1v1 tanpa minion & tanpa heal! First to 5 Kill (3 menit). Keluar awal: -15 Poin.', pvp: false, reward: '+40 Poin • +18🪙 +2💎' },
-      { id: 'brawl', icon: '🔥', name: '3v3', desc: 'MOBA diagonal 3v3 LV 1–15 sampai Base hancur (≥5 mnt)! Khusus ATK & Buff Hijau/Merah. Keluar awal: -25 Poin.', pvp: false, reward: 'TERTINGGI +60 Poin • +25🪙 +3💎' },
+      { id: 'brawl', icon: '🔥', name: '3v3', desc: 'MOBA diagonal 3v3 LV 1–17 sampai Base hancur (≥5 mnt)! Khusus ATK & Buff Hijau/Merah. Keluar awal: -25 Poin.', pvp: false, reward: 'TERTINGGI +60 Poin • +25🪙 +3💎' },
       { id: 'arena', icon: '🏟️', name: 'Arena Gladiator', desc: 'Pertarungan utama Api vs Petir 3D di Colosseum + Komentator AI', pvp: true, reward: 'Taruhan Koin + EXP' },
       { id: 'shadow', icon: '⚔️', name: 'Shadow Duel', desc: 'Tebak serang & tangkis 3 jalur (Atas/Tengah/Bawah)', pvp: true, reward: 'Bot +11🪙 • PvP +26🪙 +2💎' },
       { id: 'cards', icon: '🃏', name: 'Kartu Elemen', desc: 'Pilih 1 dari 3 kartu tiap giliran: Serang, Perisai, Counter, Heal', pvp: true, reward: 'Bot +13🪙 • PvP +29🪙 +2💎' },
@@ -8454,8 +8454,17 @@
       let selectedHeroId = PARAM_HERO_GIF ? 'guest_hero' : (localStorage.getItem('apex_moba_hero_id') || roster[0].id);
       if (!roster.some(r => r.id === selectedHeroId)) selectedHeroId = roster[0].id;
 
-      let selectedSpell = localStorage.getItem('apex_moba_spell') || 'flicker';
-      if (!GH_MOBA_SPELLS.some(sp => sp.id === selectedSpell)) selectedSpell = 'flicker';
+      const _loadSpells = () => {
+        try {
+          const arr = JSON.parse(localStorage.getItem('apex_moba_spells_v1') || 'null');
+          if (Array.isArray(arr) && arr.length === 3 && arr.every(id => GH_MOBA_SPELLS.some(sp => sp.id === id))) return arr;
+        } catch (e) {}
+        const single = localStorage.getItem('apex_moba_spell') || 'flicker';
+        const valid = GH_MOBA_SPELLS.some(sp => sp.id === single) ? single : 'flicker';
+        return [valid, 'execute', 'inspire'];
+      };
+      let selectedSpells = _loadSpells();
+      let activeSpellSlot = 0;
       let selectedOrient = localStorage.getItem('apex_moba_map_orient') || 'horiz';
       if (selectedOrient !== 'vert' && selectedOrient !== 'horiz') selectedOrient = 'horiz';
 
@@ -8491,15 +8500,30 @@
             </div>
 
             <div class="${isBrawl ? 'hidden' : ''}">
-              <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">2. Pilih Battle Spell</p>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">2. Pilih 3 Battle Spell (boleh kembar!)</p>
+                <button type="button" id="gh-spell-triple-btn" class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-[9px] font-black text-amber-200 active:scale-95">3× Sama</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 mb-2">
+                ${selectedSpells.map((sid, si) => {
+                  const spObj = GH_MOBA_SPELLS.find(x => x.id === sid) || GH_MOBA_SPELLS[0];
+                  return `<button type="button" data-spell-slot="${si}" class="px-2 py-1.5 rounded-xl border text-center transition active:scale-95 ${si === activeSpellSlot ? 'bg-amber-500/25 border-amber-400 shadow-md shadow-amber-500/15' : 'bg-slate-950/85 border-white/15'}">
+                    <p class="text-[8.5px] font-bold uppercase tracking-wider ${si === activeSpellSlot ? 'text-amber-300' : 'text-slate-400'}">Slot ${si + 1}</p>
+                    <p class="text-[11px] font-black text-white truncate">${spObj.icon} ${spObj.name}</p>
+                  </button>`;
+                }).join('')}
+              </div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                ${GH_MOBA_SPELLS.map(sp => `
-                  <button type="button" data-pick-spell="${sp.id}" class="p-2 rounded-2xl border text-left transition active:scale-95 ${sp.id === selectedSpell ? 'bg-amber-500/20 border-amber-400 shadow-lg shadow-amber-500/15' : 'bg-slate-950/75 border-white/10'}">
+                ${GH_MOBA_SPELLS.map(sp => {
+                  const countUsed = selectedSpells.filter(id => id === sp.id).length;
+                  const isActiveHere = selectedSpells[activeSpellSlot] === sp.id;
+                  return `<button type="button" data-pick-spell="${sp.id}" class="relative p-2 rounded-2xl border text-left transition active:scale-95 ${isActiveHere ? 'bg-amber-500/20 border-amber-400 shadow-lg shadow-amber-500/15' : (countUsed > 0 ? 'bg-amber-500/10 border-amber-400/40' : 'bg-slate-950/75 border-white/10')}">
+                    ${countUsed > 0 ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[8px] font-black leading-none">${countUsed}×</span>` : ''}
                     <p class="text-xs font-black text-white">${sp.icon} ${sp.name}</p>
                     <p class="text-[9px] text-slate-300 mt-0.5 leading-snug">${sp.desc}</p>
                     <p class="text-[9px] text-emerald-300 font-bold mt-0.5">CD ${sp.cd}d</p>
-                  </button>
-                `).join('')}
+                  </button>`;
+                }).join('')}
               </div>
             </div>
 
@@ -8531,9 +8555,27 @@
           playSfx(620);
           renderPicker();
         });
+        body.querySelectorAll('[data-spell-slot]').forEach(btn => btn.onclick = () => {
+          activeSpellSlot = Number(btn.dataset.spellSlot) || 0;
+          playSfx(520);
+          renderPicker();
+        });
+        const _tripleBtn = body.querySelector('#gh-spell-triple-btn');
+        if (_tripleBtn) _tripleBtn.onclick = () => {
+          const spId = selectedSpells[activeSpellSlot] || 'execute';
+          selectedSpells = [spId, spId, spId];
+          try { localStorage.setItem('apex_moba_spells_v1', JSON.stringify(selectedSpells)); } catch (e) {}
+          playSfx(680);
+          renderPicker();
+        };
         body.querySelectorAll('[data-pick-spell]').forEach(btn => btn.onclick = () => {
-          selectedSpell = btn.dataset.pickSpell;
-          try { localStorage.setItem('apex_moba_spell', selectedSpell); } catch (e) {}
+          const spId = btn.dataset.pickSpell;
+          selectedSpells[activeSpellSlot] = spId;
+          activeSpellSlot = (activeSpellSlot + 1) % 3;
+          try {
+            localStorage.setItem('apex_moba_spells_v1', JSON.stringify(selectedSpells));
+            localStorage.setItem('apex_moba_spell', selectedSpells[0]);
+          } catch (e) {}
           playSfx(580);
           renderPicker();
         });
@@ -8560,11 +8602,11 @@
               if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
             } catch (e) {}
           }
-          ghStartMobaMatch(gameId, selectedSpell, chosen, orient);
+          ghStartMobaMatch(gameId, selectedSpells.slice(), chosen, orient);
         };
       };
 
-      ghSetBanner(`${isBrawl ? '🔥 3v3' : '⚔️ 1v1'} • ${isBrawl ? 'Pilih Hero (Khusus ATK • LV 1–15)' : 'Pilih Hero & Battle Spell!'}`);
+      ghSetBanner(`${isBrawl ? '🔥 3v3' : '⚔️ 1v1'} • ${isBrawl ? 'Pilih Hero (Khusus ATK • LV 1–17)' : 'Pilih Hero & Battle Spell!'}`);
       renderPicker();
     }
 
@@ -8708,7 +8750,8 @@
       const stageLv = dm.lv || 1;
       const hpMult = Math.min(1.45, Math.max(1, Number(dm.hpMult) || 1));
       const atkMult = Math.min(1.35, Math.max(1, Number(dm.atkMult) || 1));
-      const spell = GH_MOBA_SPELLS.find(sp => sp.id === spellId) || GH_MOBA_SPELLS[0];
+      const rawSpellList = Array.isArray(spellId) ? spellId : [spellId, 'execute', 'inspire'];
+      const playerSpells = [0, 1, 2].map(i => GH_MOBA_SPELLS.find(sp => sp.id === rawSpellList[i]) || GH_MOBA_SPELLS[0]);
       const mapImg = ghGetMobaMapImg(isBrawl, isVert);
 
       // DOM References
@@ -8721,7 +8764,7 @@
       const hintEl = document.getElementById('cl-orient-hint');
 
       const elBadge = document.getElementById('cl-fs-mode-badge');
-      const elSpellIco = document.getElementById('cl-spell-ico');
+      const elSpellIcos = [0, 1, 2].map(i => document.getElementById(`cl-spell-ico-${i}`));
       const elLv = document.getElementById('cl-lv');
       const elExp = document.getElementById('cl-exp-bar');
       const elBotBadge = document.getElementById('cl-bot-badge');
@@ -8735,11 +8778,12 @@
       const elCd1 = document.getElementById('cl-cd1');
       const elCd2 = document.getElementById('cl-cd2');
       const elCd3 = document.getElementById('cl-cd3');
-      const elCdSpell = document.getElementById('cl-cd-spell');
+      const elCdSpells = [0, 1, 2].map(i => document.getElementById(`cl-cd-spell-${i}`));
       const elS1 = document.getElementById('cl-s1');
       const elS2 = document.getElementById('cl-s2');
       const elUlt = document.getElementById('cl-ult');
-      const elSpellBtn = document.getElementById('cl-spell-btn');
+      const elSpellWrap = document.getElementById('cl-spell-wrap');
+      const elSpellBtns = [0, 1, 2].map(i => document.getElementById(`cl-spell-btn-${i}`));
       const elAtkBtn = document.getElementById('cl-atk');
       const elSkillPad = document.getElementById('cl-skill-pad');
       if (elAtkBtn) elAtkBtn.classList.toggle('hidden', isBrawl); // 1v1: FULL manual ATK + Skills! 3v3: Auto-Attack!
@@ -8747,7 +8791,7 @@
       if (elS1) elS1.classList.toggle('hidden', isBrawl);
       if (elS2) elS2.classList.toggle('hidden', isBrawl);
       if (elUlt) elUlt.classList.toggle('hidden', isBrawl);
-      if (elSpellBtn) elSpellBtn.classList.toggle('hidden', isBrawl);
+      if (elSpellWrap) elSpellWrap.classList.toggle('hidden', isBrawl);
       const elStreak = document.getElementById('cl-streak-banner');
       const elRespawn = document.getElementById('cl-respawn-box');
       const elRespawnNum = document.getElementById('cl-respawn-num');
@@ -8768,7 +8812,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v78 • ${rankInfo.shortLabel}` : `1v1 v78 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v89 • ${rankInfo.shortLabel}` : `1v1 v89 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
@@ -8861,7 +8905,7 @@
       }
       startMobaBgm();
       try { localStorage.setItem(GH_MOBA_ACTIVE_KEY, JSON.stringify({ mode: gameId, startedAt: Date.now() })); } catch (e) {}
-      elSpellIco.textContent = spell.icon;
+      elSpellIcos.forEach((el, i) => { if (el) el.textContent = playerSpells[i].icon; });
       if (elLv) elLv.textContent = 'MAX';
       if (elExp) elExp.style.width = '100%';
       if (elBotBadge) elBotBadge.classList.add('hidden');
@@ -8940,7 +8984,7 @@
       // ================= STRUCTURES =================
       // Brawl 3v3: Diagonal Bottom-Left -> Top-Right (3 structures per side: T1, T2, Base)
       // By One 1v1: Zoomed Pure Duel (ONLY 1 Main Base per side, NO T1/T2, NO minions, NO jungle)
-      const TURRET_RANGE = isBrawl ? 108 : 138;
+      const TURRET_RANGE = isBrawl ? 145 : 195;
       const myBase = isBrawl
         ? (isVert
             ? { kind: 'base', team: 'ally', name: 'BASE', x: Math.round(W * 0.50), y: Math.round(H * 0.904), hp: 6200, maxHp: 6200, r: 38, alive: true, cd: 0, aggroHero: null, aggroT: 0, streakShots: 0, lastTargetId: null, hitFlash: 0 }
@@ -9028,8 +9072,9 @@
         return false;
       };
 
-      const findBlockingWall = (x1, y1, x2, y2, pad = 3) => {
-        const steps = 10;
+      const findBlockingWall = (x1, y1, x2, y2, pad = 4) => {
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const steps = Math.max(8, Math.min(28, Math.ceil(dist / 16)));
         for (let sIdx = 1; sIdx < steps; sIdx++) {
           const t = sIdx / steps;
           const px = x1 + (x2 - x1) * t;
@@ -9046,6 +9091,123 @@
           }
         }
         return null;
+      };
+
+      // v86: Real 2D Grid BFS/Pathfinder baked ONCE from exact coverWalls coordinates — zero wall sticking!
+      const NAV_CELL = 20;
+      const NAV_W = Math.ceil(W / NAV_CELL);
+      const NAV_H = Math.ceil(H / NAV_CELL);
+      const navBlocked = new Uint8Array(NAV_W * NAV_H);
+      if (coverWalls.length) {
+        const navPad = 14;
+        for (let gy = 0; gy < NAV_H; gy++) {
+          const py = gy * NAV_CELL + NAV_CELL * 0.5;
+          for (let gx = 0; gx < NAV_W; gx++) {
+            const px = gx * NAV_CELL + NAV_CELL * 0.5;
+            if (px < 28 || px > W - 28 || py < 36 || py > H - 28) { navBlocked[gy * NAV_W + gx] = 1; continue; }
+            let hit = false;
+            for (let wi = 0; wi < coverWalls.length && !hit; wi++) {
+              const w = coverWalls[wi], pts = w.pts, hr = (w.r || 7) + navPad, hrSq = hr * hr;
+              for (let i = 0; i < pts.length - 1; i++) {
+                const c = closestPtOnSeg(px, py, pts[i][0], pts[i][1], pts[i+1][0], pts[i+1][1]);
+                const dx = px - c[0], dy = py - c[1];
+                if (dx * dx + dy * dy <= hrSq) { hit = true; break; }
+              }
+            }
+            if (hit) navBlocked[gy * NAV_W + gx] = 1;
+          }
+        }
+      }
+      const _navNearestFree = (gx, gy) => {
+        gx = Math.max(0, Math.min(NAV_W - 1, gx));
+        gy = Math.max(0, Math.min(NAV_H - 1, gy));
+        if (!navBlocked[gy * NAV_W + gx]) return [gx, gy];
+        for (let r = 1; r <= 6; r++) {
+          for (let dy = -r; dy <= r; dy++) {
+            for (let dx = -r; dx <= r; dx++) {
+              if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+              const nx = gx + dx, ny = gy + dy;
+              if (nx >= 0 && nx < NAV_W && ny >= 0 && ny < NAV_H && !navBlocked[ny * NAV_W + nx]) return [nx, ny];
+            }
+          }
+        }
+        return [gx, gy];
+      };
+      const _navDirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      const _findGridPath = (sx, sy, tx, ty) => {
+        const [sgx, sgy] = _navNearestFree(Math.floor(sx / NAV_CELL), Math.floor(sy / NAV_CELL));
+        const [tgx, tgy] = _navNearestFree(Math.floor(tx / NAV_CELL), Math.floor(ty / NAV_CELL));
+        const sIdx = sgy * NAV_W + sgx, tIdx = tgy * NAV_W + tgx;
+        if (sIdx === tIdx) return [];
+        const total = NAV_W * NAV_H;
+        const parent = new Int32Array(total).fill(-1);
+        const seen = new Uint8Array(total);
+        const q = new Int32Array(total);
+        let qh = 0, qt = 0;
+        q[qt++] = sIdx; seen[sIdx] = 1;
+        let found = false;
+        while (qh < qt) {
+          const cur = q[qh++];
+          if (cur === tIdx) { found = true; break; }
+          const cx = cur % NAV_W, cy = (cur - cx) / NAV_W;
+          for (let di = 0; di < 8; di++) {
+            const d = _navDirs[di], nx = cx + d[0], ny = cy + d[1];
+            if (nx < 0 || nx >= NAV_W || ny < 0 || ny >= NAV_H) continue;
+            const nIdx = ny * NAV_W + nx;
+            if (seen[nIdx] || navBlocked[nIdx]) continue;
+            // Prevent diagonal corner cutting through wall edges
+            if (d[0] !== 0 && d[1] !== 0 && (navBlocked[cy * NAV_W + nx] || navBlocked[ny * NAV_W + cx])) continue;
+            seen[nIdx] = 1; parent[nIdx] = cur; q[qt++] = nIdx;
+          }
+        }
+        if (!found) return [];
+        const path = [];
+        let cur = tIdx;
+        while (cur !== -1 && cur !== sIdx) {
+          const px = (cur % NAV_W) * NAV_CELL + NAV_CELL * 0.5;
+          const py = Math.floor(cur / NAV_W) * NAV_CELL + NAV_CELL * 0.5;
+          path.push([px, py]);
+          cur = parent[cur];
+        }
+        path.reverse();
+        return path;
+      };
+
+      const moveSmartAroundWalls = (u, tx, ty, speed, dt) => {
+        const dx = tx - u.x, dy = ty - u.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 1) return false;
+
+        // If no walls or clean direct line-of-sight, move straight
+        if (!coverWalls.length || !findBlockingWall(u.x, u.y, tx, ty, 10)) {
+          u._navPath = null;
+          u.x += (dx / d) * speed * dt;
+          u.y += (dy / d) * speed * dt;
+          u.facing = dx >= 0 ? 1 : -1;
+          return false;
+        }
+
+        // Recompute real shortest path around ALL walls every 0.35s or when target moves > 32px
+        u._navTimer = (u._navTimer || 0) - dt;
+        const goalMoved = Math.hypot((u._navGX || -999) - tx, (u._navGY || -999) - ty) > 32;
+        if (!u._navPath || !u._navPath.length || u._navTimer <= 0 || goalMoved) {
+          u._navPath = _findGridPath(u.x, u.y, tx, ty);
+          u._navTimer = 0.35;
+          u._navGX = tx; u._navGY = ty;
+        }
+
+        let wx = tx, wy = ty;
+        while (u._navPath && u._navPath.length) {
+          const wp = u._navPath[0];
+          if (Math.hypot(wp[0] - u.x, wp[1] - u.y) < 16) u._navPath.shift();
+          else { wx = wp[0]; wy = wp[1]; break; }
+        }
+        const wdx = wx - u.x, wdy = wy - u.y;
+        const wd = Math.hypot(wdx, wdy) || 1;
+        u.x += (wdx / wd) * speed * dt;
+        u.y += (wdy / wd) * speed * dt;
+        u.facing = wdx >= 0 ? 1 : -1;
+        return true;
       };
 
       // Render curved semi-transparent (~45%) stone barriers cleanly into any canvas context (baked into bgCache for 60fps!)
@@ -9161,7 +9323,7 @@
         hp: Math.round(maxHp), maxHp: Math.round(maxHp), atk: Math.round(atk), spd, isPlayer, name,
         facing, shield: 0, inspireT: 0, regenT: 0, blueT: 0, redT: 0,
         lv: 1, exp: 0, expNeed: 60,
-        cdAtk: 0, cdS2: 0, cdUlt: 0, spinT: 0, alive: true, respawnTimer: 0,
+        cdAtk: 0, cdS1: 0, cdS2: 0, cdUlt: 0, cdSpell: 0, spells: [], cdSpells: [0, 0, 0], spinT: 0, alive: true, respawnTimer: 0,
         r: isBrawl ? (isPlayer ? 18 : 16) : 30,
         hitFlash: 0, bobPhase: Math.random() * Math.PI * 2,
         domRefs: createSpriteEl(imgUrl, isPlayer, team, name)
@@ -9211,15 +9373,61 @@
           const _eh = makeHero('enemy', Math.round(W * fx), Math.round(H * fy), bhp * eBal.hpMult, batk * eBal.atkMult, bspd, false, ename, pickUrl(2 + ei), -1); _eh.rewardScale = enHeroRewardScale; units.push(_eh);
         }
       } else {
-        // By One 1v1 (v77): Spawn & respawn BEHIND own turret/Base (myBase 9.2%, enBase 90.8%)
+        // By One 1v1 (v82): Spawn & respawn BEHIND own turret/Base + Learned & Locked 3 Battle Spell Slots
         player = makeHero('ally', Math.round(W * 0.042), laneY, 850, 26, 100, true, hero.name || 'Kamu', hero.gif, 1);
+        player.spells = playerSpells.map(sp => sp.id);
         units.push(player);
-        units.push(makeHero('enemy', Math.round(W * 0.958), laneY, 850, 27, 100, false, 'Lawan PRO', pickUrl(0), -1));
+        const enBot = makeHero('enemy', Math.round(W * 0.958), laneY, 850, 27, 100, false, 'Lawan PRO', pickUrl(0), -1);
+        const _botChoice = (() => {
+          const BRAIN_KEY = 'apex_moba_bot_brain_v1';
+          const pool = ['execute', 'flicker', 'inspire', 'aegis'];
+          const allCombos = [];
+          for (let a = 0; a < pool.length; a++) {
+            for (let b = a; b < pool.length; b++) {
+              for (let c = b; c < pool.length; c++) {
+                allCombos.push([pool[a], pool[b], pool[c]]);
+              }
+            }
+          }
+          let brain = { totalMatches: 0, combos: {} };
+          try {
+            const raw = JSON.parse(localStorage.getItem(BRAIN_KEY) || 'null');
+            if (raw && typeof raw === 'object' && raw.combos) brain = raw;
+          } catch (e) {}
+          const untried = allCombos.filter(arr => !brain.combos[arr.join('+')]);
+          const exploreRate = Math.max(0.18, 0.45 - (brain.totalMatches || 0) * 0.02);
+          const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
+          if ((brain.totalMatches || 0) < 3 || (untried.length > 0 && Math.random() < exploreRate)) {
+            const picked = untried.length > 0 ? pickRandom(untried) : pickRandom(allCombos);
+            const shuffled = picked.slice().sort(() => Math.random() - 0.5);
+            return { spells: shuffled, key: picked.join('+'), mode: 'RISET', matchNo: (brain.totalMatches || 0) + 1, wrPct: 0, games: 0 };
+          }
+          const ranked = Object.entries(brain.combos)
+            .filter(([, st]) => st && st.games > 0)
+            .map(([key, st]) => {
+              const wr = (st.wins + 1) / (st.games + 2);
+              const kdaBonus = Math.max(-0.15, Math.min(0.15, ((st.kills - st.deaths) / Math.max(1, st.games)) * 0.04));
+              return { key, score: wr + kdaBonus + Math.random() * 0.02, wrPct: Math.round((st.wins / st.games) * 100), games: st.games };
+            })
+            .sort((x, y) => y.score - x.score);
+          if (!ranked.length) {
+            const picked = pickRandom(allCombos);
+            return { spells: picked.slice(), key: picked.join('+'), mode: 'RISET', matchNo: 1, wrPct: 0, games: 0 };
+          }
+          const best = ranked[0];
+          const shuffled = best.key.split('+').sort(() => Math.random() - 0.5);
+          return { spells: shuffled, key: best.key, mode: 'META', matchNo: (brain.totalMatches || 0) + 1, wrPct: best.wrPct, games: best.games };
+        })();
+        enBot.spells = _botChoice.spells.slice();
+        enBot.spellComboKey = _botChoice.key;
+        enBot.brainMeta = _botChoice;
+        enBot.cdSpells = [0, 0, 0];
+        units.push(enBot);
       }
 
       // Progression & Cooldowns
       let heroLv = 1, heroExp = 0, expNeed = 45;
-      const cd = { s1: 0, s2: 0, ult: 0, spell: 0 };
+      const cd = { s1: 0, s2: 0, ult: 0, spells: [0, 0, 0] };
       const minions = [], shots = [], floats = [], fxRings = [], clones = [];
       let waveTimer = 2.0, lastFeedT = 0, lastStreakT = 0, hudTick = 0, deathUiTick = 0;
 
@@ -9238,12 +9446,43 @@
       };
       const showFeed = (txt) => { elFeed.textContent = txt; elFeed.classList.remove('hidden'); lastFeedT = s.elapsed; };
       const showStreak = (txt) => { elStreak.textContent = txt; elStreak.classList.remove('hidden'); lastStreakT = s.elapsed; };
+      let lastBotThinkT = -10;
+      const _b3Strategy = (() => {
+        if (!isBrawl) return 'lane_farm';
+        const K = 'apex_moba_bot3v3_brain_v1';
+        const opts = ['buff_first', 'lane_farm', 'push_team'];
+        let mem = { total: 0, stats: {} };
+        try {
+          const r = JSON.parse(localStorage.getItem(K) || 'null');
+          if (r && r.stats) mem = r;
+        } catch (e) {}
+        const untried = opts.filter(o => !mem.stats[o] || !mem.stats[o].games);
+        if (untried.length && Math.random() < 0.40) return untried[Math.floor(Math.random() * untried.length)];
+        if (Math.random() < 0.22) return opts[Math.floor(Math.random() * opts.length)];
+        let best = opts[0], bs = -9;
+        for (const o of opts) {
+          const st = mem.stats[o] || { games: 0, wins: 0, avgLv: 1 };
+          const sc = ((st.wins + 1) / (st.games + 2)) + Math.min(0.18, ((st.avgLv || 1) - 1) * 0.015);
+          if (sc > bs) { bs = sc; best = o; }
+        }
+        return best;
+      })();
+      if (!isBrawl) {
+        const _eb = units.find(u => u.team === 'enemy' && u.kind === 'hero');
+        if (_eb && Array.isArray(_eb.spells) && _eb.spells.length === 3) {
+          const _bIcons = _eb.spells.map(id => (GH_MOBA_SPELLS.find(x => x.id === id) || {}).icon || '✨').join(' ');
+          const _bm = _eb.brainMeta || { mode: 'RISET', matchNo: 1, wrPct: 0, games: 0 };
+          const _tag = _bm.mode === 'META' ? `META ${_bm.wrPct}% WR (${_bm.games}×)` : `RISET #${_bm.matchNo}`;
+          showFeed(`🤖 Lawan PRO [${_tag}]: ${_bIcons}`);
+          lastFeedT = 3.6; // Keep visible through the 3s countdown!
+        }
+      }
 
-      // MLBB-style per-hero Leveling (LV 1 -> LV 15) for BOTH 3v3 & 1v1!
+      // MLBB-style per-hero Leveling (LV 1 -> LV 17) for BOTH 3v3 & 1v1!
       const grantHeroExp = (u, amt) => {
-        if (!u || u.kind !== 'hero' || u.lv >= 15) return;
+        if (!u || u.kind !== 'hero' || u.lv >= 17) return;
         u.exp += amt;
-        while (u.exp >= u.expNeed && u.lv < 15) {
+        while (u.exp >= u.expNeed && u.lv < 17) {
           u.exp -= u.expNeed;
           u.lv += 1;
           if (isBrawl) {
@@ -9268,7 +9507,7 @@
             } else if (!isBrawl && u.lv === 4) {
               addFloat(u.x, u.y - 34, `🔓 LV 4 • ULT TERBUKA!`, '#f0abfc', true);
               showFeed('🔓 LV 4! Ultimate (👥 Bayangan) sekarang terbuka!');
-            } else if (!isBrawl && (u.lv === 8 || u.lv === 12)) {
+            } else if (!isBrawl && (u.lv === 8 || u.lv === 12 || u.lv === 16)) {
               addFloat(u.x, u.y - 34, `⚡ LV ${u.lv} • ULT UPGRADE!`, '#fde047', true);
               showFeed(`⚡ LV ${u.lv}! Ultimate Bayangan makin kuat!`);
             } else {
@@ -9279,6 +9518,118 @@
         }
       };
       const gainExp = (amt) => grantHeroExp(player, amt);
+      // v87: Real Combat Math — estimates DPS, Effective HP (HP+Shield), and Time-To-Kill (TTK)
+      const estimateHeroDps = (att) => {
+        if (!att || !att.alive) return 1;
+        const dmgShot = Math.round((att.atk || 20) * (att.redT > 0 ? 1.4 : 1)) + (att.redT > 0 ? 14 : 0) + (att.inspireT > 0 ? 10 : 0);
+        const baseCd = isBrawl ? Math.max(0.42, 0.74 - ((att.lv || 1) - 1) * 0.018) : 0.46;
+        const atkCd = (att.inspireT > 0 ? 0.30 : baseCd) * (att.blueT > 0 ? 0.7 : 1);
+        return dmgShot / Math.max(0.22, atkCd);
+      };
+      const estimateTtk = (att, def) => {
+        if (!def || !def.alive) return 999;
+        const ehp = Math.max(1, (def.hp || 0) + (def.shield || 0));
+        return ehp / Math.max(1, estimateHeroDps(att));
+      };
+      // v89: Real Movement Speed Calculator for EVERY hero (tracks Blue Buff / Inspire speed boosts!)
+      const getHeroMoveSpeed = (h) => {
+        if (!h) return 100;
+        const base = h.spd || 110;
+        const blueMult = h.blueT > 0 ? 1.35 : 1;
+        const inspMult = h.inspireT > 0 ? 1.12 : 1;
+        return base * blueMult * inspMult;
+      };
+      // v89: Team Combat Power Calculator (never fear a high-LV solo enemy when our team wins the math!)
+      const calcTeamPower = (u, radius = 275) => {
+        const allies = units.filter(a => a.alive && a.team === u.team && Math.hypot(a.x - u.x, a.y - u.y) <= radius);
+        const enemies = units.filter(o => o.alive && o.team !== u.team && Math.hypot(o.x - u.x, o.y - u.y) <= radius);
+        const teamDps = allies.reduce((sum, a) => sum + estimateHeroDps(a), 0);
+        const teamEhp = allies.reduce((sum, a) => sum + (a.hp || 0) + (a.shield || 0), 0);
+        const enDps = enemies.reduce((sum, o) => sum + estimateHeroDps(o), 0);
+        const enEhp = enemies.reduce((sum, o) => sum + (o.hp || 0) + (o.shield || 0), 0);
+        const teamKillTtk = enemies.length ? enEhp / Math.max(1, teamDps) : 0;
+        const enKillTeamTtk = enemies.length ? teamEhp / Math.max(1, enDps) : 999;
+        const teamOutnumbers = allies.length >= enemies.length + 1;
+        const teamWins = !enemies.length || (teamKillTtk <= enKillTeamTtk * 0.94) || (teamOutnumbers && teamKillTtk < 4.0);
+        return {
+          allyCount: allies.length, enemyCount: enemies.length,
+          teamDps, teamEhp, enDps, enEhp,
+          teamKillTtk, enKillTeamTtk, teamOutnumbers, teamWins
+        };
+      };
+      // v88: Total Incoming Threat Calculator (Enemy Heroes + Enemy Turrets/Base + Enemy Minions)
+      const calcIncomingThreat = (u, px, py) => {
+        const x = (typeof px === 'number') ? px : u.x;
+        const y = (typeof py === 'number') ? py : u.y;
+        const oppTeam = u.team === 'ally' ? 'enemy' : 'ally';
+        const structs = isBrawl
+          ? (u.team === 'ally' ? enemyTurrets : allyTurrets)
+          : [u.team === 'ally' ? enBase : myBase];
+        let turretDps = 0, turretDanger = false;
+        for (const tur of structs) {
+          if (!tur || !tur.alive) continue;
+          const dT = Math.hypot(x - tur.x, y - tur.y);
+          if (dT <= TURRET_RANGE + 18) {
+            const aggroMe = tur.aggroHero === u;
+            const noMinionTank = !hasMinionInTurret(tur, u.team);
+            if (aggroMe || noMinionTank) {
+              const nextStreak = Math.min(3, (tur.streakShots || 0) + (tur.lastTargetId === u.uid ? 1 : 0));
+              turretDps += (54 + nextStreak * 22) / 0.82;
+              turretDanger = true;
+            }
+          }
+        }
+        let minionDps = 0, minionCount = 0;
+        for (const m of minions) {
+          if (!m.alive || m.team !== oppTeam) continue;
+          if (Math.hypot(x - m.x, y - m.y) <= 125) {
+            minionDps += (m.atk || 14) / 1.05;
+            minionCount++;
+          }
+        }
+        let heroDps = 0, heroCount = 0;
+        for (const o of units) {
+          if (!o.alive || o.team !== oppTeam) continue;
+          if (Math.hypot(x - o.x, y - o.y) <= 195) {
+            heroDps += estimateHeroDps(o);
+            heroCount++;
+          }
+        }
+        const totalDps = heroDps + minionDps + turretDps;
+        const ehp = Math.max(1, (u.hp || 0) + (u.shield || 0));
+        return {
+          heroDps, minionDps, turretDps, totalDps,
+          turretDanger, minionCount, heroCount,
+          surviveTtk: totalDps > 0 ? ehp / totalDps : 999
+        };
+      };
+      // v88: Trapped / Isolated Enemy Collapse Calculator (middle-of-map surround check)
+      const evalCollapseTarget = (u, enemy) => {
+        if (!enemy || !enemy.alive) return { isTrapped: false, canCollapse: false, collapseTtk: 999, botSurviveTtk: 0, allyCount: 0 };
+        const enStructs = isBrawl
+          ? (enemy.team === 'ally' ? allyTurrets : enemyTurrets)
+          : [enemy.team === 'ally' ? myBase : enBase];
+        const nearEnStructDist = enStructs.reduce((minD, t) => (t && t.alive) ? Math.min(minD, Math.hypot(enemy.x - t.x, enemy.y - t.y)) : minD, 9999);
+        const distCenter = Math.hypot(enemy.x - W * 0.5, enemy.y - H * 0.5);
+        const nearMid = distCenter < Math.min(W, H) * 0.34;
+        const enBackup = units.filter(o => o.alive && o.team === enemy.team && o.uid !== enemy.uid && Math.hypot(o.x - enemy.x, o.y - enemy.y) < 220).length;
+        const nearAllies = units.filter(a => a.alive && a.team === u.team && a.uid !== u.uid && Math.hypot(a.x - enemy.x, a.y - enemy.y) < 340);
+        const awayFromSafety = nearEnStructDist > TURRET_RANGE + 55;
+        const outnumbered = nearAllies.length >= enBackup;
+        const isTrapped = awayFromSafety && (nearMid || (nearAllies.length >= 1 && enBackup === 0)) && outnumbered;
+        const teamDps = estimateHeroDps(u) + nearAllies.reduce((sum, a) => sum + estimateHeroDps(a) * 0.78, 0);
+        const enemyEhp = Math.max(1, (enemy.hp || 0) + (enemy.shield || 0));
+        const collapseTtk = enemyEhp / Math.max(1, teamDps);
+        const threatAtEnemy = calcIncomingThreat(u, enemy.x, enemy.y);
+        const canCollapse = isTrapped && (u.hp / u.maxHp) > 0.38 && !threatAtEnemy.turretDanger && collapseTtk <= threatAtEnemy.surviveTtk * 0.88 && threatAtEnemy.surviveTtk > 1.5;
+        return {
+          isTrapped, canCollapse, collapseTtk,
+          botSurviveTtk: threatAtEnemy.surviveTtk,
+          totalThreatDps: threatAtEnemy.totalDps,
+          allyCount: nearAllies.length,
+          closestAlly: nearAllies.sort((a, b) => Math.hypot(a.x - enemy.x, a.y - enemy.y) - Math.hypot(b.x - enemy.x, b.y - enemy.y))[0] || null
+        };
+      };
 
       const refreshScoreboard = () => {
         elScoreAlly.textContent = isBrawl ? String(s.allyScore) : `${s.allyScore}/5`;
@@ -9394,13 +9745,13 @@
               attacker.redT = 25;  // +40% ATK + Burn True Dmg + 120 Shield
               attacker.shield += 120;
             }
-            grantHeroExp(attacker, 75);
+            grantHeroExp(attacker, 38);
             if (attacker.isPlayer) {
               s.jungleKills++;
               s.bonusCoins = (s.bonusCoins || 0) + 12;
               showFeed(target.buff === 'blue' ? '🟢 Buff Hijau! +35% Speed, +30% ASPD, Regen & +12🪙' : '🔴 Buff Merah! +40% ATK, Perisai 120 & +12🪙');
             } else {
-              showFeed(`🐾 ${attacker.name} mengambil ${target.name} (+75 EXP)!`);
+              showFeed(`🐾 ${attacker.name} mengambil ${target.name} (+38 EXP)!`);
             }
             s.log.unshift(`🐾 ${attacker.isPlayer ? 'Kamu' : attacker.name} membunuh ${target.name}`);
           }
@@ -9646,9 +9997,10 @@
         cd.ult = 13.0 * (player.blueT > 0 ? 0.65 : 1);
       };
 
-      const doSpell = () => {
-        if (!player.alive || cd.spell > 0) return;
-        if (spell.id === 'flicker') {
+      const doSpell = (slotIdx = 0) => {
+        const sp = playerSpells[slotIdx] || playerSpells[0];
+        if (!player.alive || !sp || cd.spells[slotIdx] > 0) return;
+        if (sp.id === 'flicker') {
           const dx = Math.abs(joyX) + Math.abs(joyY) > 0.1 ? joyX : player.facing;
           const dy = Math.abs(joyX) + Math.abs(joyY) > 0.1 ? joyY : 0;
           const mag = Math.hypot(dx, dy) || 1;
@@ -9656,28 +10008,28 @@
           player.y = Math.max(52, Math.min(H - 42, player.y + (dy / mag) * 115));
           fxRings.push({ x: player.x, y: player.y, r: 4, maxR: 38, col: '#fef08a' });
           addFloat(player.x, player.y - 24, '✨ FLICKER', '#fef08a');
-        } else if (spell.id === 'execute') {
+        } else if (sp.id === 'execute') {
           const en = units.filter(u => u.alive && u.team === 'enemy' && Math.hypot(u.x - player.x, u.y - player.y) < 190)
             .sort((a, b) => a.hp - b.hp)[0];
           if (!en) { addFloat(player.x, player.y - 24, 'Terlalu jauh', '#94a3b8'); return; }
           fxRings.push({ x: en.x, y: en.y, r: 6, maxR: 48, col: '#ef4444' });
           applyDamage(en, 105 + heroLv * 12, player, '#fca5a5');
           addFloat(en.x, en.y - 30, '💀 EXECUTE!', '#fca5a5', true);
-        } else if (spell.id === 'revitalize') {
+        } else if (sp.id === 'revitalize') {
           if (!isBrawl) { addFloat(player.x, player.y - 24, 'NO HEAL 1v1!', '#fca5a5'); return; }
           player.regenT = 4.0;
           fxRings.push({ x: player.x, y: player.y, r: 10, maxR: 60, col: '#34d399' });
           addFloat(player.x, player.y - 24, '💚 REGEN', '#6ee7b7');
-        } else if (spell.id === 'aegis') {
+        } else if (sp.id === 'aegis') {
           player.shield += 115 + heroLv * 6;
           fxRings.push({ x: player.x, y: player.y, r: 10, maxR: 48, col: '#38bdf8' });
           addFloat(player.x, player.y - 24, '🛡️ AEGIS', '#7dd3fc');
-        } else if (spell.id === 'inspire') {
+        } else if (sp.id === 'inspire') {
           player.inspireT = 4.5;
           fxRings.push({ x: player.x, y: player.y, r: 8, maxR: 42, col: '#f59e0b' });
           addFloat(player.x, player.y - 24, '⚡ INSPIRE!', '#fde047');
         }
-        cd.spell = spell.cd;
+        cd.spells[slotIdx] = sp.cd;
         playShieldSfx();
       };
 
@@ -9754,7 +10106,9 @@
         if (e.key === '1') doS1();
         if (e.key === '2') doS2();
         if (e.key === '3') doUlt();
-        if (e.key.toLowerCase() === 'f') doSpell();
+        if (e.key.toLowerCase() === 'f') doSpell(0);
+        if (e.key.toLowerCase() === 'g') doSpell(1);
+        if (e.key.toLowerCase() === 'h') doSpell(2);
       };
       const kuHandler = (e) => { keys[e.key.toLowerCase()] = false; };
       window.addEventListener('keydown', kdHandler);
@@ -9762,7 +10116,7 @@
 
       const atkBtn = document.getElementById('cl-atk');
       const s1Btn = document.getElementById('cl-s1');
-      const spellBtn = document.getElementById('cl-spell-btn');
+      const spellBtns = elSpellBtns;
       const atkTouchIds = new Set();
       let atkMouseDown = false;
       const syncAtkHeld = () => { atkHeld = atkTouchIds.size > 0 || atkMouseDown; };
@@ -9824,10 +10178,10 @@
       bindMultiBtn(s1Btn, doS1);
       bindMultiBtn(elS2, doS2);
       bindMultiBtn(elUlt, doUlt);
-      bindMultiBtn(spellBtn, doSpell);
+      spellBtns.forEach((b, i) => bindMultiBtn(b, () => doSpell(i)));
 
       const cleanupListeners = () => {
-        for (const b of [atkBtn, s1Btn, elS2, elUlt, spellBtn]) { if (b && b._clCleanup) b._clCleanup(); }
+        for (const b of [atkBtn, s1Btn, elS2, elUlt, ...spellBtns]) { if (b && b._clCleanup) b._clCleanup(); }
         window.removeEventListener('resize', syncLayout);
         joy.removeEventListener('pointerdown', onJoyPtrDown);
         window.removeEventListener('pointermove', onJoyPtrMove);
@@ -9858,6 +10212,42 @@
         const baseCoins = (isBrawl ? 90 : 64) + (s.bonusCoins || 0) * 3 + Math.max(rankInfo.coinBonus || 0, matchBal.ally.coinBonus || 0);
         const baseExp = (isBrawl ? 140 : 90) + Math.round((isBrawl ? (s.normKills || 0) : s.kills) * 15) + s.jungleKills * 20;
         const bonusDm = isBrawl ? 3 : 2;
+        if (isBrawl) {
+          try {
+            const K = 'apex_moba_bot3v3_brain_v1';
+            let mem = { total: 0, stats: {} };
+            const r = JSON.parse(localStorage.getItem(K) || 'null');
+            if (r && r.stats) mem = r;
+            const enHeroes = units.filter(u => u.team === 'enemy' && u.kind === 'hero');
+            const avgLv = enHeroes.length ? enHeroes.reduce((a, b) => a + (b.lv || 1), 0) / enHeroes.length : 1;
+            const st = mem.stats[_b3Strategy] || { games: 0, wins: 0, avgLv: 1 };
+            st.avgLv = ((st.avgLv || 1) * st.games + avgLv) / (st.games + 1);
+            st.games += 1;
+            if (!win) st.wins += 1;
+            mem.stats[_b3Strategy] = st;
+            mem.total = (mem.total || 0) + 1;
+            localStorage.setItem(K, JSON.stringify(mem));
+          } catch (e) {}
+        }
+        if (!isBrawl) {
+          try {
+            const _eb = units.find(u => u.team === 'enemy' && u.kind === 'hero');
+            if (_eb && _eb.spellComboKey) {
+              const BRAIN_KEY = 'apex_moba_bot_brain_v1';
+              let brain = { totalMatches: 0, combos: {} };
+              const raw = JSON.parse(localStorage.getItem(BRAIN_KEY) || 'null');
+              if (raw && typeof raw === 'object' && raw.combos) brain = raw;
+              const k = _eb.spellComboKey;
+              if (!brain.combos[k]) brain.combos[k] = { games: 0, wins: 0, kills: 0, deaths: 0 };
+              brain.totalMatches = (brain.totalMatches || 0) + 1;
+              brain.combos[k].games += 1;
+              if (!win) brain.combos[k].wins += 1;
+              brain.combos[k].kills += (s.enemyScore || 0);
+              brain.combos[k].deaths += (s.allyScore || 0);
+              localStorage.setItem(BRAIN_KEY, JSON.stringify(brain));
+            }
+          } catch (e) {}
+        }
         ghActiveGame = gameId;
         ghReward(win, baseCoins, baseExp, reason, bonusDm);
       };
@@ -9910,6 +10300,16 @@
         if (!b.alive) return;
         const isAlly = b.team === 'ally';
         const bsx = toSX(b.x), bsy = toSY(b.y);
+        const oppTeam = b.team === 'ally' ? 'enemy' : 'ally';
+        const heroInside = units.some(u => u.alive && u.team === oppTeam && Math.hypot(u.x - b.x, u.y - b.y) <= TURRET_RANGE);
+        const dangerRed = !isAlly && ((b.aggroHero && b.aggroHero.isPlayer) || (heroInside && !hasMinionInTurret(b, 'ally')));
+        ctx.save();
+        ctx.strokeStyle = dangerRed ? 'rgba(244,63,94,0.88)' : (isAlly ? 'rgba(56,189,248,0.34)' : 'rgba(251,113,133,0.40)');
+        ctx.fillStyle = dangerRed ? 'rgba(244,63,94,0.10)' : (isAlly ? 'rgba(56,189,248,0.04)' : 'rgba(251,113,133,0.04)');
+        ctx.lineWidth = dangerRed ? 2.4 : 1.4;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.arc(bsx, bsy, TURRET_RANGE, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
         const locked = isStructureImmune(b);
         if (b.hitFlash > 0) {
           ctx.save();
@@ -10045,7 +10445,7 @@
         if (cd.s1 > 0) cd.s1 = Math.max(0, cd.s1 - dt);
         if (cd.s2 > 0) cd.s2 = Math.max(0, cd.s2 - dt);
         if (cd.ult > 0) cd.ult = Math.max(0, cd.ult - dt);
-        if (cd.spell > 0) cd.spell = Math.max(0, cd.spell - dt);
+        for (let _si = 0; _si < 3; _si++) { if (cd.spells[_si] > 0) cd.spells[_si] = Math.max(0, cd.spells[_si] - dt); }
         for (const st of [...allTurrets, myBase, enBase]) if (st.hitFlash > 0) st.hitFlash -= dt;
 
         if (isBrawl) { waveTimer -= dt; if (waveTimer <= 0) { waveTimer = 24; spawnWave(); } }
@@ -10117,8 +10517,11 @@
             continue;
           }
           if (!u.isPlayer && !isBrawl && s.elapsed > 2) grantHeroExp(u, 12 * dt);
+          if (u.cdS1 > 0) u.cdS1 -= dt;
           if (u.cdS2 > 0) u.cdS2 -= dt;
           if (u.cdUlt > 0) u.cdUlt -= dt;
+          if (Array.isArray(u.cdSpells)) { for (let _si = 0; _si < u.cdSpells.length; _si++) { if (u.cdSpells[_si] > 0) u.cdSpells[_si] = Math.max(0, u.cdSpells[_si] - dt); } }
+          if (!u.isPlayer && u.inspireT > 0) u.inspireT -= dt;
           if (u.spinT > 0) { u.spinT = Math.max(0, u.spinT - dt); continue; }
           const ownBase = u.team === 'ally' ? myBase : enBase;
           const ownFnt = u.team === 'ally' ? allyFountain : enemyFountain;
@@ -10172,32 +10575,214 @@
             const ty = isBrawl ? ownFnt.y : ownBase.y;
             const d = Math.hypot(tx - u.x, ty - u.y);
             if (d > 18) {
-              u.x += ((tx - u.x) / d) * u.spd * 0.92 * dt;
-              u.y += ((ty - u.y) / d) * u.spd * 0.92 * dt;
-              u.facing = (tx >= u.x) ? 1 : -1;
+              moveSmartAroundWalls(u, tx, ty, u.spd * 0.96, dt);
             }
             continue;
           }
 
           let tgt = null, bestD = 9999;
-          for (const o of units) {
-            if (!o.alive || o.team === u.team) continue;
-            const d = Math.hypot(o.x - u.x, o.y - u.y);
-            if ((isBrawl ? d < 220 : true) && d < bestD) { bestD = d; tgt = o; }
-          }
-          if (!tgt && isBrawl && (u.hp / u.maxHp) > 0.55 && u.blueT <= 0 && u.redT <= 0) {
-            // Pro Bot AI: proactively hunt nearby alive Green/Red Jungle Buffs!
-            for (const jc of jungleCamps) {
-              if (!jc.alive) continue;
-              const d = Math.hypot(jc.x - u.x, jc.y - u.y);
-              if (d < 340 && d < bestD) { bestD = d; tgt = jc; }
+          if (!isBrawl) {
+            for (const o of units) {
+              if (!o.alive || o.team === u.team) continue;
+              const d = Math.hypot(o.x - u.x, o.y - u.y);
+              if (d < bestD) { bestD = d; tgt = o; }
             }
-          }
-          if (!tgt && isBrawl) {
-            for (const m of minions) {
-              if (!m.alive || m.team === u.team) continue;
-              const d = Math.hypot(m.x - u.x, m.y - u.y);
-              if (d < 245 && d < bestD) { bestD = d; tgt = m; }
+          } else {
+            // v84 Smart 3v3 Pro AI: HP/LV threat scoring, Buff contest priority, Teamwork & Fast EXP!
+            const hpPct = u.hp / u.maxHp;
+            const hasBuff = u.blueT > 0 || u.redT > 0;
+            const nearbyEnemies = units.filter(o => o.alive && o.team !== u.team && Math.hypot(o.x - u.x, o.y - u.y) < 250);
+            const nearbyAllies = units.filter(a => a.alive && a.team === u.team && a.uid !== u.uid && Math.hypot(a.x - u.x, a.y - u.y) < 250);
+            const nearestEnemy = nearbyEnemies.slice().sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0] || null;
+            const activeBuff = jungleCamps.filter(jc => jc.alive && Math.hypot(jc.x - u.x, jc.y - u.y) < 165)
+              .sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0] || null;
+            const enAvgLv = (() => {
+              const es = units.filter(o => o.team !== u.team && o.kind === 'hero');
+              return es.length ? es.reduce((a, b) => a + (b.lv || 1), 0) / es.length : u.lv;
+            })();
+
+            u._flankX = null; u._flankY = null;
+            const myDps = estimateHeroDps(u);
+            const mySpdNow = getHeroMoveSpeed(u);
+            const teamPwr = calcTeamPower(u, 275);
+            // v89: Total Combined Incoming Threat RIGHT NOW (Heroes + Turrets + Minions!)
+            // Respects TEAM POWER: do NOT flee a lone high-LV enemy when our team outnumbers & wins the fight!
+            const myThreat = calcIncomingThreat(u);
+            const shouldPanicRetreat = myThreat.turretDanger || (myThreat.totalDps > 0 && myThreat.surviveTtk < 1.60 && hpPct < 0.56 && !teamPwr.teamWins);
+            if (!baseEmergency && shouldPanicRetreat) {
+              moveSmartAroundWalls(u, ownFnt.x, ownFnt.y, mySpdNow * 0.98, dt);
+              continue;
+            }
+            const isBuffSafe = (cx, cy) => {
+              const campThreat = calcIncomingThreat(u, cx, cy);
+              if (campThreat.turretDanger) return false;
+              const enGuard = units.filter(o => o.alive && o.team !== u.team && Math.hypot(o.x - cx, o.y - cy) < 220);
+              if (!enGuard.length) return campThreat.surviveTtk > 2.2;
+              const alHelp = units.filter(a => a.alive && a.team === u.team && a.uid !== u.uid && Math.hypot(a.x - cx, a.y - cy) < 260);
+              const totalAlDps = myDps + alHelp.reduce((sum, a) => sum + estimateHeroDps(a) * 0.85, 0);
+              const totalAlEhp = (u.hp + (u.shield || 0)) + alHelp.reduce((sum, a) => sum + (a.hp || 0) + (a.shield || 0), 0);
+              const enEhp = enGuard.reduce((sum, o) => sum + o.hp + (o.shield || 0), 0);
+              const enDps = enGuard.reduce((sum, o) => sum + estimateHeroDps(o), 0);
+              const teamTtk = enEhp / Math.max(1, totalAlDps);
+              const enKillTeamTtk = totalAlEhp / Math.max(1, enDps + campThreat.minionDps + campThreat.turretDps);
+              return hpPct > 0.38 && (teamTtk <= enKillTeamTtk * 1.04);
+            };
+
+            // 1) Buff-Contested Priority (v89 team-power & total-threat TTK math!)
+            if (activeBuff && nearestEnemy) {
+              const buffTtk = activeBuff.hp / Math.max(1, myDps);
+              const enKillBotTtk = Math.min(estimateTtk(nearestEnemy, u), myThreat.surviveTtk);
+              const buffLow = (activeBuff.hp / activeBuff.maxHp) <= 0.42 || buffTtk <= enKillBotTtk * 0.78;
+              if (buffLow) {
+                tgt = activeBuff;
+              } else if (!teamPwr.teamWins && !baseEmergency && (nearestEnemy.hp / nearestEnemy.maxHp) > 0.35 && hpPct < 0.55) {
+                moveSmartAroundWalls(u, ownFnt.x, ownFnt.y, mySpdNow * 0.96, dt);
+                continue;
+              }
+            }
+
+            // 1.5) v89 HIGH-PRIORITY Buff Control & Pre-Spawn Timing (ALL game, prevent enemy steals!)
+            // Even if bot has 1 buff, grab the OTHER buff type or deny an enemy buff so it doesn't get stolen!
+            const needBuffNow = !baseEmergency && hpPct > 0.42 && (!u.blueT || !u.redT || u.lv < enAvgLv + 2);
+            const easyFreeKill = nearbyEnemies.find(o => {
+              const dO = Math.hypot(o.x - u.x, o.y - u.y);
+              const faster = mySpdNow >= getHeroMoveSpeed(o) * 0.92;
+              return dO < 185 && ((o.hp / o.maxHp) < 0.28 || estimateTtk(u, o) < 1.6) && faster;
+            });
+            if (!tgt && needBuffNow && !easyFreeKill) {
+              // (a) Alive Buffs — prioritize own/nearest safe buff, also steal ANY safe enemy buff!
+              let bestCamp = null, bestCampScore = -9999;
+              for (const jc of jungleCamps) {
+                if (!jc.alive) continue;
+                const d = Math.hypot(jc.x - u.x, jc.y - u.y);
+                if (d > 680) continue;
+                if (!isBuffSafe(jc.x, jc.y)) continue;
+                // Bonus if bot doesn't already hold this buff type, or if enemy hero is racing toward it!
+                const lacksType = (jc.buff === 'red' && !(u.redT > 0)) || (jc.buff === 'blue' && !(u.blueT > 0));
+                const enRacing = units.some(o => {
+                  if (!o.alive || o.team === u.team) return false;
+                  const enD = Math.hypot(o.x - jc.x, o.y - jc.y);
+                  return enD < 320 && (enD / Math.max(40, getHeroMoveSpeed(o))) < 3.6;
+                });
+                const sc = 560 - d * 0.85 + (lacksType ? 140 : 40) + (enRacing ? 120 : 0) + (jc.buff === 'red' ? 25 : 20);
+                if (sc > bestCampScore) { bestCampScore = sc; bestCamp = jc; }
+              }
+              if (bestCamp) tgt = bestCamp;
+
+              // (b) Pre-Spawn Buff Rotation using EVERY hero's real movement speed!
+              if (!tgt) {
+                let bestWait = null, bestWaitScore = -9999;
+                for (const jc of jungleCamps) {
+                  if (jc.alive || jc.respawnTimer <= 0 || !isBuffSafe(jc.homeX, jc.homeY)) continue;
+                  const distHome = Math.hypot(jc.homeX - u.x, jc.homeY - u.y);
+                  if (distHome > 620) continue;
+                  const myTravelT = distHome / Math.max(40, mySpdNow);
+                  const lacksType = (jc.buff === 'red' && !(u.redT > 0)) || (jc.buff === 'blue' && !(u.blueT > 0));
+                  // Arrive right before spawn (or even earlier if an enemy could reach it fast!)
+                  const leadWindow = lacksType ? 3.2 : 2.2;
+                  if (jc.respawnTimer <= myTravelT + leadWindow) {
+                    const ws = 420 - jc.respawnTimer * 35 - myTravelT * 18 + (lacksType ? 90 : 0);
+                    if (ws > bestWaitScore) { bestWaitScore = ws; bestWait = jc; }
+                  }
+                }
+                if (bestWait) {
+                  const dw = Math.hypot(bestWait.homeX - u.x, bestWait.homeY - u.y);
+                  if (dw > 22) moveSmartAroundWalls(u, bestWait.homeX, bestWait.homeY, mySpdNow, dt);
+                  continue;
+                }
+              }
+            }
+
+            // 2) Team-Aware Caution vs Combined Threat (NO cowardice when our team outnumbers & wins!)
+            if (!tgt && nearestEnemy && !baseEmergency) {
+              const dEn = Math.hypot(nearestEnemy.x - u.x, nearestEnemy.y - u.y);
+              const enFaster = getHeroMoveSpeed(nearestEnemy) > mySpdNow * 1.05;
+              const losingTeamFight = !teamPwr.teamWins && (teamPwr.enKillTeamTtk < teamPwr.teamKillTtk * 0.78);
+              const dangerHero = losingTeamFight && (nearestEnemy.hp / nearestEnemy.maxHp) > 0.35 && (hpPct < 0.65 || enFaster || myThreat.minionCount >= 3);
+              if (dangerHero && dEn < 180) {
+                moveSmartAroundWalls(u, ownFnt.x, ownFnt.y, mySpdNow * 0.96, dt);
+                continue;
+              }
+            }
+
+            // 2.2) v88/v89 Trapped-Enemy Collapse / Surround Check (middle of map, safe from turret & minions!)
+            if (!tgt && !baseEmergency && hpPct > 0.40) {
+              let bestTrap = null, bestTrapTtk = 999, bestTrapInfo = null;
+              for (const o of units) {
+                if (!o.alive || o.team === u.team || o.kind !== 'hero') continue;
+                const dO = Math.hypot(o.x - u.x, o.y - u.y);
+                if (dO > 440) continue;
+                const info = evalCollapseTarget(u, o);
+                if (info.canCollapse && info.collapseTtk < bestTrapTtk) {
+                  bestTrapTtk = info.collapseTtk;
+                  bestTrap = o;
+                  bestTrapInfo = info;
+                }
+              }
+              if (bestTrap && bestTrapInfo) {
+                tgt = bestTrap;
+                if (bestTrapInfo.closestAlly) {
+                  const fa = Math.atan2(bestTrap.y - bestTrapInfo.closestAlly.y, bestTrap.x - bestTrapInfo.closestAlly.x);
+                  u._flankX = bestTrap.x + Math.cos(fa) * 68;
+                  u._flankY = bestTrap.y + Math.sin(fa) * 68;
+                } else { u._flankX = null; u._flankY = null; }
+                if (s.elapsed - lastBotThinkT > 7.5 && Math.hypot(bestTrap.x - u.x, bestTrap.y - u.y) < 320) {
+                  addFloat(u.x, u.y - 34, '🎯 KEPUNG!', '#fbbf24');
+                  lastBotThinkT = s.elapsed;
+                }
+              }
+            }
+
+            // 3) Objective Focus: push turret/Base if minions tanking & no low-TTK enemy nearby
+            const canPushObj = frontSt && frontSt.alive && (frontSt.kind === 'base' || hasMinionInTurret(frontSt, u.team));
+            const lowEnemyClose = nearbyEnemies.some(o => estimateTtk(u, o) < 2.2 && Math.hypot(o.x - u.x, o.y - u.y) < 185);
+            if (!tgt && canPushObj && !lowEnemyClose && Math.hypot(frontSt.x - u.x, frontSt.y - u.y) < (_b3Strategy === 'push_team' ? 290 : 195)) {
+              tgt = frontSt;
+            }
+
+            // 4) Score Enemy Heroes using REAL TTK / Team Power / Speed Advantage!
+            if (!tgt && nearbyEnemies.length) {
+              let bestScore = -9999;
+              for (const o of nearbyEnemies) {
+                const d = Math.hypot(o.x - u.x, o.y - u.y);
+                const oHp = o.hp / o.maxHp;
+                const myTtk = estimateTtk(u, o);
+                const enTtk = estimateTtk(o, u);
+                const fasterThanEn = mySpdNow >= getHeroMoveSpeed(o) * 0.98;
+                let sc = 120 - d * 0.36 - myTtk * 22;
+                if (teamPwr.teamOutnumbers && teamPwr.teamWins) sc += 140; // Gang up on solo high-LV enemy!
+                if (myTtk < enTtk) sc += 65;
+                if (oHp < 0.30 || myTtk < 1.8) sc += 210;
+                else if (oHp < 0.50) sc += 95;
+                if (fasterThanEn) sc += 28; else if (d > 145) sc -= 35; // Don't over-chase much faster enemy!
+                sc += (u.lv - (o.lv || 1)) * 16;
+                if (o.redT > 0 && oHp > 0.45 && !teamPwr.teamWins) sc -= 28;
+                if (sc > bestScore) { bestScore = sc; tgt = o; }
+              }
+            }
+
+            // 5) Teamwork Backup: help an ally actively fighting an enemy hero!
+            if (!tgt && hpPct > 0.42) {
+              for (const al of units) {
+                if (!al.alive || al.team !== u.team || al.uid === u.uid) continue;
+                const dAl = Math.hypot(al.x - u.x, al.y - u.y);
+                if (dAl > 340) continue;
+                const threat = units.find(o => o.alive && o.team !== u.team && Math.hypot(o.x - al.x, o.y - al.y) < 185);
+                if (threat) { tgt = threat; break; }
+              }
+            }
+
+            // 7) Last-Hit & Clear Minions for fast EXP
+            if (!tgt) {
+              let bestMS = -9999;
+              for (const m of minions) {
+                if (!m.alive || m.team === u.team) continue;
+                const d = Math.hypot(m.x - u.x, m.y - u.y);
+                if (d >= 265) continue;
+                let ms = 80 - d * 0.35;
+                if (m.hp <= u.atk * 2.2) ms += 95; // Last-hit priority!
+                if (ms > bestMS) { bestMS = ms; tgt = m; }
+              }
             }
           }
           if (!tgt && isBrawl && frontSt && frontSt.alive) {
@@ -10208,9 +10793,7 @@
               const holdY = frontSt.y + Math.sin(ang) * (TURRET_RANGE + 32);
               const d = Math.hypot(holdX - u.x, holdY - u.y);
               if (d > 14) {
-                u.x += ((holdX - u.x) / d) * u.spd * 0.72 * dt;
-                u.y += ((holdY - u.y) / d) * u.spd * 0.72 * dt;
-                u.facing = (frontSt.x >= u.x) ? 1 : -1;
+                moveSmartAroundWalls(u, holdX, holdY, u.spd * 0.78, dt);
               }
               continue;
             }
@@ -10221,51 +10804,180 @@
             const d = Math.hypot(dx, dy) || 1;
             const rng = (tgt.kind === 'turret' || tgt.kind === 'base') ? (TURRET_RANGE - 10) : (isBrawl ? 98 : 116);
             u.facing = dx >= 0 ? 1 : -1;
-            const moveSpd = u.spd * (u.blueT > 0 ? 1.35 : 1);
-            const blockWall = findBlockingWall(u.x, u.y, tgt.x, tgt.y, 4);
+            const moveSpd = getHeroMoveSpeed(u);
+            const blockWall = findBlockingWall(u.x, u.y, tgt.x, tgt.y, 6);
             if (blockWall) {
-              // Steer around the nearer vertical end (top or bottom edge) so bots NEVER shoot endlessly into walls!
-              const pts = blockWall.pts;
-              const p0 = pts[0], p1 = pts[1] || p0;
-              const pL = pts[pts.length - 1], pPrev = pts[pts.length - 2] || pL;
-              const a0 = Math.atan2(p0[1] - p1[1], p0[0] - p1[0]);
-              const aL = Math.atan2(pL[1] - pPrev[1], pL[0] - pPrev[0]);
-              const e1x = p0[0] + Math.cos(a0) * 26, e1y = p0[1] + Math.sin(a0) * 26;
-              const e2x = pL[0] + Math.cos(aL) * 26, e2y = pL[1] + Math.sin(aL) * 26;
-              const d1 = Math.hypot(u.x - e1x, u.y - e1y) + Math.hypot(tgt.x - e1x, tgt.y - e1y);
-              const d2 = Math.hypot(u.x - e2x, u.y - e2y) + Math.hypot(tgt.x - e2x, tgt.y - e2y);
-              const wayX = Math.max(36, Math.min(W - 36, d1 <= d2 ? e1x : e2x));
-              const wayY = Math.max(46, Math.min(H - 36, d1 <= d2 ? e1y : e2y));
-              const wdx = wayX - u.x, wdy = wayY - u.y;
-              const wd = Math.hypot(wdx, wdy) || 1;
-              u.x += (wdx / wd) * moveSpd * dt;
-              u.y += (wdy / wd) * moveSpd * dt;
-              u.facing = wdx >= 0 ? 1 : -1;
+              moveSmartAroundWalls(u, tgt.x, tgt.y, moveSpd, dt);
             } else {
-              if (!isBrawl && u.lv >= 4 && u.cdUlt <= 0 && tgt.kind === 'hero' && d < 280) {
-                spawnHeroClone(u);
-                u.cdUlt = 12.5;
-              } else if (!isBrawl && u.lv >= 2 && u.cdS2 <= 0 && tgt.kind === 'hero' && d < 280) {
-                fireTornado(u);
-                u.cdS2 = 5.8;
+              // v80: Elite 1v1 Pro AI — Instant full kit (S1, S2, ULT, Battle Spell) + Reflex Dodge!
+              if (!isBrawl && tgt.kind === 'hero') {
+                // Reflex Dodge: detect incoming player tornado / S1 skillshot heading straight at bot
+                let dodgeX = 0, dodgeY = 0, incomingTornado = false;
+                for (const sh of shots) {
+                  if (sh.team === u.team) continue;
+                  if (!sh.isTornado && sh.r < 8) continue;
+                  const rx = u.x - sh.x, ry = u.y - sh.y;
+                  const distSh = Math.hypot(rx, ry);
+                  if (distSh > 195 || distSh < 1) continue;
+                  const sp = Math.hypot(sh.vx, sh.vy) || 1;
+                  const dot = (rx * sh.vx + ry * sh.vy) / (distSh * sp);
+                  if (dot > 0.78) {
+                    const perpX = -sh.vy / sp, perpY = sh.vx / sp;
+                    const side = (rx * perpX + ry * perpY) >= 0 ? 1 : -1;
+                    dodgeX += perpX * side;
+                    dodgeY += perpY * side;
+                    if (sh.isTornado && distSh < 110) incomingTornado = true;
+                  }
+                }
+                const dodgeMag = Math.hypot(dodgeX, dodgeY);
+                if (dodgeMag > 0.01) {
+                  u.x += (dodgeX / dodgeMag) * moveSpd * 1.12 * dt;
+                  u.y += (dodgeY / dodgeMag) * moveSpd * 1.12 * dt;
+                }
+
+                // v82 Adaptive Pro AI: Observes player's cooldowns & active spells to counter in real time!
+                const _oppSpells = Array.isArray(tgt.spells) ? tgt.spells : [];
+                const _oppExecReady = _oppSpells.reduce((acc, sid, idx) => acc + ((sid === 'execute' && (cd.spells[idx] || 0) <= 0) ? 1 : 0), 0);
+                const _oppFlickerReady = _oppSpells.some((sid, idx) => sid === 'flicker' && (cd.spells[idx] || 0) <= 0);
+                const _oppS2Ready = tgt.lv >= 2 && cd.s2 <= 0;
+                const _oppUltReady = tgt.lv >= 4 && cd.ult <= 0;
+                const _oppShieldActive = tgt.shield > 25;
+                const _oppInspireActive = tgt.inspireT > 0;
+                const _oppVulnerable = !_oppS2Ready && !_oppUltReady && !_oppFlickerReady && !_oppInspireActive && !_oppShieldActive;
+                const _botTtk1v1 = estimateTtk(u, tgt);
+                const _enThreat1v1 = calcIncomingThreat(u);
+                const _enTtk1v1 = Math.min(estimateTtk(tgt, u), _enThreat1v1.surviveTtk);
+                u._tacticalKeep = null;
+                if (_enThreat1v1.turretDanger) {
+                  u._tacticalKeep = -1.0;
+                  if (s.elapsed - lastBotThinkT > 5.5) { addFloat(u.x, u.y - 34, '⚠️ BAHAYA TURRET!', '#f87171'); lastBotThinkT = s.elapsed; }
+                } else if (_oppExecReady > 0 && (u.hp / u.maxHp) < 0.40 && d < 215) {
+                  u._tacticalKeep = -0.85;
+                  if (s.elapsed - lastBotThinkT > 6.5) { addFloat(u.x, u.y - 34, '🧠 HINDARI EXEC!', '#fde047'); lastBotThinkT = s.elapsed; }
+                } else if (_oppInspireActive && d < 185) {
+                  u._tacticalKeep = -0.78;
+                  if (s.elapsed - lastBotThinkT > 6.5) { addFloat(u.x, u.y - 34, '🧠 JAGA JARAK!', '#7dd3fc'); lastBotThinkT = s.elapsed; }
+                } else if ((_oppVulnerable || _botTtk1v1 < _enTtk1v1 * 0.85) && (u.hp / u.maxHp) > 0.35 && d < 240 && _enThreat1v1.surviveTtk > 1.8) {
+                  u._tacticalKeep = 0.28;
+                  if (s.elapsed - lastBotThinkT > 6.5) { addFloat(u.x, u.y - 34, '🧠 PUNISH!', '#fca5a5'); lastBotThinkT = s.elapsed; }
+                } else if ((_enTtk1v1 < _botTtk1v1 * 0.72 || _enThreat1v1.minionCount >= 3) && d < 190) {
+                  u._tacticalKeep = -0.72;
+                  if (s.elapsed - lastBotThinkT > 6.5) { addFloat(u.x, u.y - 34, '🧠 KITE AMAN!', '#7dd3fc'); lastBotThinkT = s.elapsed; }
+                }
+
+                // v82 Locked 3-Slot Battle Spells (ONLY uses its 3 match-start spells; smart counter timing!)
+                if (Array.isArray(u.spells) && Array.isArray(u.cdSpells)) {
+                  const _getCd = (id) => (GH_MOBA_SPELLS.find(x => x.id === id) || { cd: 20 }).cd;
+                  const _execDmg = 105 + u.lv * 12;
+                  const _readyExecCount = u.spells.reduce((acc, sid, idx) => acc + ((sid === 'execute' && u.cdSpells[idx] <= 0) ? 1 : 0), 0);
+                  // 1) Simultaneous Execute Burst — holds off against big Aegis shields unless lethal!
+                  const _canExecute = tgt.alive && d < 190 && _readyExecCount > 0 && (
+                    (!_oppShieldActive && (tgt.hp / tgt.maxHp) < 0.36) ||
+                    (_readyExecCount * _execDmg >= tgt.hp + tgt.shield)
+                  );
+                  if (_canExecute) {
+                    let execCount = 0;
+                    for (let _si = 0; _si < 3; _si++) {
+                      if (u.spells[_si] === 'execute' && u.cdSpells[_si] <= 0 && tgt.alive) {
+                        fxRings.push({ x: tgt.x, y: tgt.y, r: 6, maxR: 48, col: '#ef4444' });
+                        applyDamage(tgt, _execDmg, u, '#fca5a5');
+                        u.cdSpells[_si] = _getCd('execute');
+                        execCount++;
+                      }
+                    }
+                    if (execCount > 0) addFloat(tgt.x, tgt.y - 30, execCount > 1 ? `💀 ${execCount}× EXECUTE!` : '💀 EXECUTE!', '#fca5a5', true);
+                  }
+                  // 2) Flicker dodge / escape (also anticipates lethal player Execute!)
+                  const _dangerExec = _oppExecReady > 0 && (u.hp / u.maxHp) < 0.38 && d < 205;
+                  if (incomingTornado || _dangerExec || (u.hp / u.maxHp) < 0.34) {
+                    const _fi = u.spells.findIndex((id, idx) => id === 'flicker' && u.cdSpells[idx] <= 0);
+                    if (_fi !== -1) {
+                      const escX = u.x - tgt.x, escY = u.y - tgt.y;
+                      const escM = Math.hypot(escX, escY) || 1;
+                      const fx = dodgeMag > 0.01 ? (dodgeX / dodgeMag) : (escX / escM);
+                      const fy = dodgeMag > 0.01 ? (dodgeY / dodgeMag) : (escY / escM);
+                      u.x = Math.max(38, Math.min(W - 38, u.x + fx * 115));
+                      u.y = Math.max(52, Math.min(H - 42, u.y + fy * 115));
+                      fxRings.push({ x: u.x, y: u.y, r: 4, maxR: 38, col: '#fef08a' });
+                      addFloat(u.x, u.y - 26, _dangerExec ? '✨ DODGE EXEC!' : '✨ FLICKER!', '#fef08a');
+                      u.cdSpells[_fi] = _getCd('flicker');
+                    }
+                  }
+                  // 3) Aegis shield (counters player Inspire, Execute threat, or pressure)
+                  const _needAegis = u.shield < 20 && d < 220 && ((_oppInspireActive && (u.hp / u.maxHp) < 0.85) || (_oppExecReady > 0 && (u.hp / u.maxHp) < 0.45) || (u.hp / u.maxHp) < 0.58);
+                  if (_needAegis) {
+                    const _ai = u.spells.findIndex((id, idx) => id === 'aegis' && u.cdSpells[idx] <= 0);
+                    if (_ai !== -1) {
+                      u.shield += 115 + u.lv * 6;
+                      fxRings.push({ x: u.x, y: u.y, r: 10, maxR: 48, col: '#38bdf8' });
+                      addFloat(u.x, u.y - 26, '🛡️ AEGIS!', '#7dd3fc');
+                      u.cdSpells[_ai] = _getCd('aegis');
+                    }
+                  }
+                  // 4) Inspire burst (pushes harder when player is vulnerable / burned skills!)
+                  const _inspireNow = u.inspireT <= 0.2 && ((_oppVulnerable && d < 185 && (u.hp / u.maxHp) > 0.40) || (d < 138 && (u.hp / u.maxHp) > 0.55));
+                  if (_inspireNow) {
+                    const _ii = u.spells.findIndex((id, idx) => id === 'inspire' && u.cdSpells[idx] <= 0);
+                    if (_ii !== -1) {
+                      u.inspireT = 4.5;
+                      fxRings.push({ x: u.x, y: u.y, r: 6, maxR: 42, col: '#fbbf24' });
+                      addFloat(u.x, u.y - 26, _oppVulnerable ? '⚡ PUNISH INSPIRE!' : '⚡ INSPIRE!', '#fde047');
+                      u.cdSpells[_ii] = _getCd('inspire');
+                    }
+                  }
+                }
+
+                // Instant Skill Casting off Cooldown (ULT -> S2 -> S1)
+                if (u.lv >= 4 && u.cdUlt <= 0 && d < 290) {
+                  spawnHeroClone(u);
+                  u.cdUlt = 12.0;
+                } else if (u.lv >= 2 && u.cdS2 <= 0 && d < 275) {
+                  fireTornado(u);
+                  u.cdS2 = 5.2;
+                } else if (u.cdS1 <= 0 && d < 245) {
+                  const s1Ang = Math.atan2(tgt.y - u.y, tgt.x - u.x);
+                  shots.push({
+                    team: u.team, attacker: u,
+                    x: u.x, y: u.y,
+                    vx: Math.cos(s1Ang) * 355, vy: Math.sin(s1Ang) * 355,
+                    dmg: Math.round((u.atk + (u.inspireT > 0 ? 10 : 0)) * 1.9 + 18), r: 10, color: '#fb7185',
+                    dist: 0, maxDist: 250
+                  });
+                  fxRings.push({ x: u.x, y: u.y, r: 6, maxR: 32, col: '#fb7185' });
+                  u.cdS1 = 4.0 * (u.blueT > 0 ? 0.65 : 1);
+                  playImpactSfx();
+                }
               }
+
               if (d > rng) {
-                u.x += (dx / d) * moveSpd * dt;
-                u.y += (dy / d) * moveSpd * dt;
+                if (isBrawl && typeof u._flankX === 'number' && typeof u._flankY === 'number') {
+                  const fdx = u._flankX - u.x, fdy = u._flankY - u.y;
+                  const fd = Math.hypot(fdx, fdy);
+                  if (fd > 20) {
+                    u.x += (fdx / fd) * moveSpd * dt;
+                    u.y += (fdy / fd) * moveSpd * dt;
+                  } else {
+                    u.x += (dx / d) * moveSpd * dt;
+                    u.y += (dy / d) * moveSpd * dt;
+                  }
+                } else {
+                  u.x += (dx / d) * moveSpd * dt;
+                  u.y += (dy / d) * moveSpd * dt;
+                }
               } else if (!isBrawl && d > 1) {
-                // Pro AI 1v1 strafe/kite while attacking so it feels sharp & alive!
-                const strafeSign = Math.sin(s.elapsed * 2.4 + u.uid) >= 0 ? 1 : -1;
+                // Sharp Pro AI 1v1 strafe/kite while firing
+                const strafeSign = Math.sin(s.elapsed * 2.8 + u.uid) >= 0 ? 1 : -1;
                 const px = (-dy / d) * strafeSign;
                 const py = (dx / d) * strafeSign;
-                const keepDist = d < 78 ? -0.55 : 0;
-                u.x += (px * 0.65 + (dx / d) * keepDist) * moveSpd * dt;
-                u.y += (py * 0.65 + (dy / d) * keepDist) * moveSpd * dt;
+                const keepDist = (typeof u._tacticalKeep === 'number') ? u._tacticalKeep : (d < 82 ? -0.60 : 0);
+                u.x += (px * 0.72 + (dx / d) * keepDist) * moveSpd * dt;
+                u.y += (py * 0.72 + (dy / d) * keepDist) * moveSpd * dt;
               }
               if (d <= rng + 12 && u.cdAtk <= 0) {
-                const dmgOut = Math.round(u.atk * (u.redT > 0 ? 1.4 : 1)) + (u.redT > 0 ? 14 : 0);
-                fireShot(u, tgt, dmgOut, 300, 5, u.team === 'ally' ? '#7dd3fc' : '#fda4af', isBrawl ? 114 : 148);
-                const baseCd = isBrawl ? Math.max(0.42, 0.74 - (u.lv - 1) * 0.018) : 0.50;
-                u.cdAtk = baseCd * (u.blueT > 0 ? 0.7 : 1);
+                const dmgOut = Math.round(u.atk * (u.redT > 0 ? 1.4 : 1)) + (u.redT > 0 ? 14 : 0) + (u.inspireT > 0 ? 10 : 0);
+                fireShot(u, tgt, dmgOut, isBrawl ? 300 : 330, isBrawl ? 5 : 6.5, u.team === 'ally' ? '#7dd3fc' : '#fda4af', isBrawl ? 114 : 148);
+                const baseCd = isBrawl ? Math.max(0.42, 0.74 - (u.lv - 1) * 0.018) : 0.46;
+                u.cdAtk = (u.inspireT > 0 ? 0.30 : baseCd) * (u.blueT > 0 ? 0.7 : 1);
               }
             }
           }
@@ -10348,8 +11060,19 @@
             if (tgt.kind === 'hero' && tur.lastTargetId === tgt.uid) tur.streakShots = Math.min(3, tur.streakShots + 1);
             else tur.streakShots = 0;
             tur.lastTargetId = tgt.uid;
-            fireShot(tur, tgt, tgt.kind === 'hero' ? (48 + tur.streakShots * 18) : 42, 340, 6.5, tur.team === 'ally' ? '#38bdf8' : '#ef4444', TURRET_RANGE + 18);
-            tur.cd = 0.88;
+            const _tdx = tgt.x - tur.x, _tdy = tgt.y - tur.y;
+            const _td = Math.hypot(_tdx, _tdy) || 1;
+            shots.push({
+              team: tur.team, attacker: tur,
+              x: tur.x, y: tur.y,
+              vx: (_tdx / _td) * 410, vy: (_tdy / _td) * 410,
+              dmg: tgt.kind === 'hero' ? (54 + tur.streakShots * 22) : 46,
+              r: 8, color: tur.team === 'ally' ? '#38bdf8' : '#ef4444',
+              dist: 0, maxDist: TURRET_RANGE + 140,
+              isTurretShot: true, homingTarget: tgt, spd: 410
+            });
+            fxRings.push({ x: tur.x, y: tur.y, r: 8, maxR: 34, col: tur.team === 'ally' ? '#38bdf8' : '#ef4444' });
+            tur.cd = 0.82;
           } else if (!tgt) { tur.streakShots = 0; tur.lastTargetId = null; }
         }
 
@@ -10402,10 +11125,16 @@
         // Shots Update
         for (let i = shots.length - 1; i >= 0; i--) {
           const sh = shots[i];
+          if (sh.isTurretShot && sh.homingTarget && sh.homingTarget.alive) {
+            const hdx = sh.homingTarget.x - sh.x, hdy = sh.homingTarget.y - sh.y;
+            const hd = Math.hypot(hdx, hdy) || 1;
+            const hspd = sh.spd || 410;
+            sh.vx = (hdx / hd) * hspd; sh.vy = (hdy / hd) * hspd;
+          }
           const sx = sh.vx * dt, sy = sh.vy * dt;
           sh.x += sx; sh.y += sy; sh.dist += Math.hypot(sx, sy);
           if (sh.dist >= sh.maxDist || sh.x < 0 || sh.x > W || sh.y < 0 || sh.y > H) { shots.splice(i, 1); continue; }
-          if (pointHitsWall(sh.x, sh.y, 2)) {
+          if (!sh.isTurretShot && pointHitsWall(sh.x, sh.y, 2)) {
             fxRings.push({ x: sh.x, y: sh.y, r: 2, maxR: 12, col: '#cbd5e1' });
             shots.splice(i, 1);
             continue;
@@ -10453,7 +11182,11 @@
           elCd1.textContent = cd.s1 > 0 ? cd.s1.toFixed(1) : 'SIAP';
           elCd2.textContent = s2Locked ? '🔒LV2' : (cd.s2 > 0 ? cd.s2.toFixed(1) : 'SIAP');
           elCd3.textContent = ultLocked ? '🔒LV4' : (cd.ult > 0 ? cd.ult.toFixed(1) : 'SIAP');
-          elCdSpell.textContent = cd.spell > 0 ? cd.spell.toFixed(0) : '';
+          for (let _si = 0; _si < 3; _si++) {
+            const _cEl = elCdSpells[_si], _bEl = elSpellBtns[_si];
+            if (_cEl) _cEl.textContent = cd.spells[_si] > 0 ? Math.ceil(cd.spells[_si]).toString() : '';
+            if (_bEl) _bEl.style.opacity = cd.spells[_si] > 0 ? '0.62' : '1';
+          }
           elS2.classList.toggle('bg-slate-900/50', s2Locked);
           elS2.classList.toggle('border-slate-400/50', s2Locked);
           elS2.classList.toggle('text-slate-200', s2Locked);
@@ -10856,7 +11589,7 @@ window.closeGameHubSafe = function() {
       <!-- Center: Badge + Clock + LV/EXP -->
       <div class="flex flex-col items-center justify-center shrink-0 px-1.5">
         <div class="flex items-center gap-1.5 leading-none">
-          <span id="cl-fs-mode-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9px] text-amber-200">3v3 v78</span>
+          <span id="cl-fs-mode-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9px] text-amber-200">3v3 v80</span>
           <span class="text-emerald-300 text-xs font-black tracking-wide">⏱️ <span id="cl-time">00:00</span></span>
           <span id="cl-bot-badge" class="hidden px-1.5 py-0.5 rounded bg-purple-600/80 border border-purple-300/60 text-[8.5px] font-black text-white">🤖 BOT</span>
         </div>
@@ -10915,10 +11648,20 @@ window.closeGameHubSafe = function() {
 
       <!-- Right Skill Pad (v70: 1v1 ONLY — Enlarged S1-ULT + White 50% Translucent Buttons) -->
       <div id="cl-skill-pad" class="flex items-end gap-2 touch-none">
-        <button id="cl-spell-btn" type="button" class="relative w-12 h-12 rounded-full bg-white/50 border-2 border-white/80 shadow-xl flex flex-col items-center justify-center text-slate-900 font-black active:scale-90 transition">
-          <span id="cl-spell-ico" class="text-base leading-none">✨</span>
-          <span id="cl-cd-spell" class="text-[8.5px] font-black leading-none mt-0.5"></span>
-        </button>
+        <div id="cl-spell-wrap" class="flex flex-row gap-1.5 items-end">
+          <button id="cl-spell-btn-0" type="button" class="relative w-11 h-11 rounded-full bg-white/50 border-2 border-white/80 shadow-xl flex flex-col items-center justify-center text-slate-900 font-black active:scale-90 transition">
+            <span id="cl-spell-ico-0" class="text-sm leading-none">✨</span>
+            <span id="cl-cd-spell-0" class="text-[8px] font-black leading-none mt-0.5"></span>
+          </button>
+          <button id="cl-spell-btn-1" type="button" class="relative w-11 h-11 rounded-full bg-white/50 border-2 border-white/80 shadow-xl flex flex-col items-center justify-center text-slate-900 font-black active:scale-90 transition">
+            <span id="cl-spell-ico-1" class="text-sm leading-none">💀</span>
+            <span id="cl-cd-spell-1" class="text-[8px] font-black leading-none mt-0.5"></span>
+          </button>
+          <button id="cl-spell-btn-2" type="button" class="relative w-11 h-11 rounded-full bg-white/50 border-2 border-white/80 shadow-xl flex flex-col items-center justify-center text-slate-900 font-black active:scale-90 transition">
+            <span id="cl-spell-ico-2" class="text-sm leading-none">⚡</span>
+            <span id="cl-cd-spell-2" class="text-[8px] font-black leading-none mt-0.5"></span>
+          </button>
+        </div>
 
         <div class="grid grid-cols-2 gap-2 items-end">
           <button id="cl-s2" type="button" class="relative w-14 h-14 rounded-full bg-slate-900/50 border-2 border-slate-400/50 shadow-xl flex flex-col items-center justify-center text-slate-200 font-black active:scale-90 transition">
