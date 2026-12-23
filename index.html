@@ -117,7 +117,16 @@
     }
     @keyframes haloHover {
       0%, 100% { transform: translateX(-50%) translateY(0px) rotateX(65deg); opacity: 0.92; }
-      50% { transform: translateX(-50%) translateY(-6px) rotateX(65deg); opacity: 1; }
+      50% { transform: translateX(-50%) translateY(-7px) rotateX(65deg); opacity: 1; }
+    }
+    @keyframes haloImgFollow {
+      0%, 100% { transform: translateX(calc(-50% + var(--halo-ox, 0px))) translateY(0px) scale(1); }
+      50% { transform: translateX(calc(-50% + var(--halo-ox, 0px))) translateY(-5px) scale(1.03); }
+    }
+    .halo-img-follow {
+      animation: haloImgFollow 3.4s ease-in-out infinite;
+      transform-origin: center bottom;
+      will-change: transform;
     }
     @keyframes weaponBob {
       0%, 100% { transform: translateY(0px) rotate(-6deg); }
@@ -163,8 +172,9 @@
 
     .monster-idle { animation: monsterFloat 3.4s ease-in-out infinite; }
     .halo-css {
-      position: absolute; top: 8px; left: 50%;
-      width: 82px; height: 82px; border-radius: 9999px;
+      position: absolute; top: -22px; left: 50%;
+      width: 64px; height: 22px; border-radius: 9999px;
+      transform: translateX(-50%);
       pointer-events: none;
       animation: haloHover 2.8s ease-in-out infinite;
     }
@@ -1231,6 +1241,28 @@
 
       <!-- TRADE / BARTER & MARKETPLACE PANEL -->
       <div id="gh-trade-panel" class="hidden space-y-3 pb-4">
+        <div class="bg-gradient-to-br from-amber-500/20 via-slate-900/95 to-emerald-500/15 border border-amber-400/45 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-extrabold text-amber-300">🏆 Jual Hero Utama (Display Pasar)</h4>
+            <span class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">UTAMA</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div id="tr-my-hero-thumb" class="w-14 h-14 rounded-xl bg-slate-950/70 border border-amber-400/30 flex items-center justify-center overflow-hidden shrink-0 text-2xl">🐉</div>
+            <div class="min-w-0 flex-1">
+              <p id="tr-my-hero-name" class="text-xs font-black text-white truncate">Hero Utama</p>
+              <p id="tr-my-hero-meta" class="text-[10px] text-amber-200/90 truncate">Rank • PWR</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="tr-hero-price" type="number" min="1000" step="500" value="15000" placeholder="Harga jual" class="col-span-2 bg-slate-950 border border-amber-400/30 rounded-xl px-3 py-2 text-xs text-amber-200 font-bold focus:outline-none" />
+            <select id="tr-hero-curr" class="bg-slate-950 border border-white/15 rounded-xl px-2 py-2 text-[11px] text-white font-bold">
+              <option value="coins">🪙 Koin</option>
+              <option value="diamonds">💎 Diamond</option>
+            </select>
+          </div>
+          <button id="tr-hero-post-btn" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-xs font-black text-slate-950 shadow-lg">📢 Pajang Hero Saya di Display Trade</button>
+        </div>
+
         <div class="bg-slate-900/90 border border-emerald-400/35 rounded-2xl p-3 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <h4 class="text-xs font-extrabold text-emerald-300">📤 Pasang Iklan Jual / Barter</h4>
@@ -1269,6 +1301,13 @@
             <p class="text-[9px] text-slate-400">100 🪙 = 5 💎 (Maks 1× sehari)</p>
           </div>
           <button id="gh-exchange-btn" type="button" class="px-3 py-2 rounded-xl bg-cyan-600 text-[10px] font-extrabold text-white shrink-0">Tukar</button>
+        </div>
+        <input id="gh-shop-search" type="search" placeholder="🔍 Cari item di toko..." class="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-[11px] text-white focus:outline-none" />
+        <div id="gh-shop-filters" class="flex gap-1.5 overflow-x-auto pb-0.5">
+          <button type="button" data-gh-scat="all" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-sky-500 text-white">Semua</button>
+          <button type="button" data-gh-scat="aura" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Aura</button>
+          <button type="button" data-gh-scat="halo" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Halo / Ring</button>
+          <button type="button" data-gh-scat="weapon" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Senjata</button>
         </div>
         <div id="gh-shop-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
@@ -1335,7 +1374,7 @@
     <div class="glass-card rounded-3xl max-w-xs w-full p-6 text-center space-y-4">
       <div class="w-14 h-14 mx-auto rounded-2xl accent-btn flex items-center justify-center text-2xl shadow-lg">🛡️</div>
       <div>
-        <h2 class="text-xl font-extrabold tracking-tight text-white">APEX HUB</h2>
+        <h2 class="text-xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">APEX HUB <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 tracking-normal">v97</span></h2>
         <p class="text-[11px] text-slate-400 mt-1">Masukkan PIN 4–8 Digit (Terenkripsi SHA-256)</p>
       </div>
       <input
@@ -1517,7 +1556,7 @@
         </div>
 
         <!-- Stage with Auto-Layered Cosmetics -->
-        <div id="monster-stage" class="relative h-56 rounded-2xl bg-slate-950/65 border border-white/10 flex items-center justify-center overflow-hidden cursor-pointer select-none">
+        <div id="monster-stage" class="relative h-64 pt-10 rounded-2xl bg-slate-950/65 border border-white/10 flex items-center justify-center overflow-hidden cursor-pointer select-none">
           <div id="layer-aura" class="hidden"></div>
           <div id="layer-aura-ring" class="hidden"></div>
           <img id="layer-aura-img" alt="" class="hidden absolute left-1/2 top-1/2 pointer-events-none object-contain z-0" />
@@ -1525,13 +1564,11 @@
           <div id="monster-core" class="relative z-10 monster-idle flex items-center justify-center">
             <img id="monster-gif-img" alt="Monster" class="hidden w-36 h-36 object-contain drop-shadow-2xl pointer-events-none" />
             <div id="monster-fallback-visual" class="text-[5.5rem] leading-none drop-shadow-2xl">🦎</div>
+            <div id="layer-halo-css" class="hidden z-20"></div>
+            <img id="layer-halo-img" alt="" class="hidden absolute left-1/2 pointer-events-none object-contain z-20" />
+            <div id="layer-weapon-txt" class="hidden z-20"></div>
+            <img id="layer-weapon-img" alt="" class="hidden absolute pointer-events-none object-contain z-20" />
           </div>
-
-          <div id="layer-halo-css" class="hidden z-20"></div>
-          <img id="layer-halo-img" alt="" class="hidden absolute left-1/2 top-2 pointer-events-none object-contain z-20" />
-
-          <div id="layer-weapon-txt" class="hidden z-20"></div>
-          <img id="layer-weapon-img" alt="" class="hidden absolute pointer-events-none object-contain z-20" />
 
           <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-semibold text-slate-300">
             <span id="stage-metrics">4.2 kg • 38 cm</span>
@@ -1566,37 +1603,78 @@
         </div>
       </div>
 
-      <!-- Daily Check-in -->
-      <div class="glass-card rounded-3xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-xs font-bold text-white">📅 Check-In Harian (<span id="streak-count">0</span>/7)</h3>
-            <p class="text-[10px] text-slate-400">+25 🪙 & +2 ⚡ tiap hari • Bonus hari ke-7!</p>
-          </div>
-          <button id="checkin-btn" type="button" class="accent-btn px-3.5 py-2 rounded-xl text-[11px] font-bold shrink-0">Ambil Hadiah</button>
-        </div>
-        <div id="streak-dots" class="grid grid-cols-7 gap-1.5 text-center"></div>
+      <!-- v95: Sub-Menu Tabs inside Pet (rapi & tidak perlu scroll jauh!) -->
+      <div id="pet-sub-tabs" class="grid grid-cols-3 gap-1.5 glass-card p-1.5 rounded-2xl">
+        <button type="button" data-pet-sub="hero" class="py-2 rounded-xl text-[11px] font-extrabold bg-sky-500 text-white">🐉 Hero</button>
+        <button type="button" data-pet-sub="item" class="py-2 rounded-xl text-[11px] font-extrabold bg-transparent text-slate-300">🎒 Item</button>
+        <button type="button" data-pet-sub="daily" class="py-2 rounded-xl text-[11px] font-extrabold bg-transparent text-slate-300">📅 Harian</button>
       </div>
 
-      <!-- Galeri Monster Ringkas (dengan Label Rank & Indikator Kekuatan) -->
-      <div class="glass-card rounded-3xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-xs font-extrabold text-white">🏆 Galeri Monster (<span id="gallery-count">0</span>/1000)</h3>
-            <p class="text-[10px] text-slate-400">Rank Immortal terbuka setelah 1.000 monster diupload.</p>
+      <div id="pet-sub-hero" class="space-y-4">
+        <!-- Galeri Monster Ringkas (dengan Label Rank & Indikator Kekuatan) -->
+        <div class="glass-card rounded-3xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold text-white">🏆 Galeri Monster (<span id="gallery-count">0</span>/1000)</h3>
+              <p class="text-[10px] text-slate-400">Rank Immortal terbuka setelah 1.000 monster diupload.</p>
+            </div>
+            <button type="button" data-jump-tab="admin" class="text-[10px] font-bold accent-text">+ Upload</button>
           </div>
-          <button type="button" data-jump-tab="admin" class="text-[10px] font-bold accent-text">+ Upload</button>
+          <input id="pet-hero-search" type="search" placeholder="🔍 Cari hero / monster..." class="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-1.5 text-[11px] text-white focus:outline-none" />
+          <div id="pet-hero-filters" class="flex gap-1.5 overflow-x-auto pb-0.5">
+            <button type="button" data-pet-hrank="all" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-sky-500 text-white">Semua</button>
+            <button type="button" data-pet-hrank="master" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Master</button>
+            <button type="button" data-pet-hrank="epic" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Epic</button>
+            <button type="button" data-pet-hrank="legend" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Legend</button>
+            <button type="button" data-pet-hrank="mythic" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Mythic</button>
+            <button type="button" data-pet-hrank="glory" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Glory</button>
+            <button type="button" data-pet-hrank="immortal" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Immortal</button>
+          </div>
+          <div id="home-gallery-grid" class="grid grid-cols-2 gap-2"></div>
         </div>
-        <div id="home-gallery-grid" class="grid grid-cols-2 gap-2"></div>
       </div>
 
-      <!-- Equipped Preview -->
-      <div class="glass-card rounded-3xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold text-white">🎒 Item Aktif (Bonus HP & Kekuatan)</h3>
-          <button type="button" data-jump-tab="shop" class="text-[10px] font-bold accent-text">Atur ▸</button>
+      <div id="pet-sub-item" class="hidden space-y-4">
+        <!-- Equipped Preview -->
+        <div class="glass-card rounded-3xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-white">🎒 Item Aktif (Bonus HP & Kekuatan)</h3>
+          </div>
+          <div id="home-equipped-pills" class="flex flex-wrap gap-1.5 text-[10px]"></div>
         </div>
-        <div id="home-equipped-pills" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+
+        <!-- Pasang Item yang Sudah Dibeli Langsung di Menu Pet -->
+        <div class="glass-card rounded-3xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-white">🎒 Pasang Item ke Pet</h3>
+              <p class="text-[10px] text-slate-400">Halo di atas kepala • Aura di belakang • Senjata di samping.</p>
+            </div>
+            <span id="pet-owned-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-sky-300">0 item</span>
+          </div>
+          <input id="pet-item-search" type="search" placeholder="🔍 Cari item yang dibeli..." class="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-1.5 text-[11px] text-white focus:outline-none" />
+          <div id="pet-item-filters" class="flex gap-1.5 overflow-x-auto pb-0.5">
+            <button type="button" data-pet-icat="all" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-sky-500 text-white">Semua</button>
+            <button type="button" data-pet-icat="aura" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Aura</button>
+            <button type="button" data-pet-icat="halo" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Halo / Ring</button>
+            <button type="button" data-pet-icat="weapon" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Senjata</button>
+          </div>
+          <div id="pet-owned-items-grid" class="grid grid-cols-1 gap-2"></div>
+        </div>
+      </div>
+
+      <div id="pet-sub-daily" class="hidden space-y-4">
+        <!-- Daily Check-in -->
+        <div class="glass-card rounded-3xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold text-white">📅 Check-In Harian (<span id="streak-count">0</span>/7)</h3>
+              <p class="text-[10px] text-slate-400">+25 🪙 & +2 ⚡ tiap hari • Bonus hari ke-7!</p>
+            </div>
+            <button id="checkin-btn" type="button" class="accent-btn px-3.5 py-2 rounded-xl text-[11px] font-bold shrink-0">Ambil Hadiah</button>
+          </div>
+          <div id="streak-dots" class="grid grid-cols-7 gap-1.5 text-center"></div>
+        </div>
       </div>
 
       <!-- Theme Switcher for Mobile -->
@@ -1734,6 +1812,14 @@
       </div>
 
       <div id="admin-panel" class="space-y-4">
+        <!-- v95: Sub-Menu Tabs inside Kelola (Hero / Item / Background — zero long scrolling!) -->
+        <div id="adm-sub-tabs" class="grid grid-cols-3 gap-1.5 glass-card p-1.5 rounded-2xl">
+          <button type="button" data-adm-sub="hero" class="py-2 rounded-xl text-[11px] font-extrabold bg-sky-500 text-white">🐉 Hero</button>
+          <button type="button" data-adm-sub="item" class="py-2 rounded-xl text-[11px] font-extrabold bg-transparent text-slate-300">✨ Item</button>
+          <button type="button" data-adm-sub="bg" class="py-2 rounded-xl text-[11px] font-extrabold bg-transparent text-slate-300">🌌 Background</button>
+        </div>
+
+        <div id="adm-sub-bg" class="hidden space-y-4">
                 <!-- Custom Fantasy Background Upload -->
         <div class="glass-card rounded-3xl p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -1753,7 +1839,9 @@
           </div>
           <p id="bg-status-lbl" class="text-[10px] text-slate-400"></p>
         </div>
+        </div>
 
+        <div id="adm-sub-hero" class="space-y-4">
         <!-- Upload Monster -->
         <!-- Roaming Controls -->
         <div class="glass-card rounded-3xl p-4 space-y-2.5">
@@ -1802,14 +1890,26 @@
         <!-- Monster Collection List -->
         <div class="glass-card rounded-3xl p-4 space-y-2.5">
           <h3 class="text-xs font-extrabold text-white">📚 Koleksi & Galeri Monster (<span id="admin-m-count">0</span>)</h3>
+          <input id="adm-hero-search" type="search" placeholder="🔍 Cari hero / monster..." class="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-1.5 text-[11px] text-white focus:outline-none" />
+          <div id="adm-hero-filters" class="flex gap-1.5 overflow-x-auto pb-0.5">
+            <button type="button" data-adm-hrank="all" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-sky-500 text-white">Semua</button>
+            <button type="button" data-adm-hrank="master" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Master</button>
+            <button type="button" data-adm-hrank="epic" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Epic</button>
+            <button type="button" data-adm-hrank="legend" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Legend</button>
+            <button type="button" data-adm-hrank="mythic" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Mythic</button>
+            <button type="button" data-adm-hrank="glory" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Glory</button>
+            <button type="button" data-adm-hrank="immortal" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Immortal</button>
+          </div>
           <div id="admin-monster-list" class="space-y-2"></div>
         </div>
+        </div>
 
+        <div id="adm-sub-item" class="hidden space-y-4">
         <!-- Upload New Item -->
         <div class="glass-card rounded-3xl p-4 space-y-3">
           <h3 class="text-xs font-extrabold text-white">✨ Upload Item Baru (PNG / WebP / GIF Transparan)</h3>
           <div class="grid grid-cols-2 gap-2">
-            <input id="up-i-name" type="text" placeholder="Nama item (opsional jika banyak)" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+            <input id="up-i-name" type="text" placeholder="Nama item (kosong = otomatis)" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
             <select id="up-i-cat" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white">
               <option value="aura">Aura (+HP & +ATK)</option>
               <option value="halo">Halo / Ring (+HP & +DEF)</option>
@@ -1817,7 +1917,7 @@
             </select>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <input id="up-i-price" type="number" value="60" placeholder="Harga Koin" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+            <input id="up-i-price" type="number" value="10000" min="10000" step="500" placeholder="Harga Koin (min 10000)" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
             <input id="up-i-scale" type="number" step="0.1" value="1.0" placeholder="Skala (1.0)" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -1837,7 +1937,15 @@
         <!-- Uploaded Items List -->
         <div class="glass-card rounded-3xl p-4 space-y-2.5">
           <h3 class="text-xs font-extrabold text-white">🧩 Item Tersimpan (<span id="admin-i-count">0</span>)</h3>
+          <input id="adm-item-search" type="search" placeholder="🔍 Cari item tersimpan..." class="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-1.5 text-[11px] text-white focus:outline-none" />
+          <div id="adm-item-filters" class="flex gap-1.5 overflow-x-auto pb-0.5">
+            <button type="button" data-adm-icat="all" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-sky-500 text-white">Semua</button>
+            <button type="button" data-adm-icat="aura" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Aura</button>
+            <button type="button" data-adm-icat="halo" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Halo / Ring</button>
+            <button type="button" data-adm-icat="weapon" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Senjata</button>
+          </div>
           <div id="admin-item-list" class="space-y-2"></div>
+        </div>
         </div>
       </div>
     </section>
@@ -1916,13 +2024,13 @@
 
     // Built-in items NOW GRANT HP & ATK/DEF bonuses!
     const BUILTIN_ITEMS = [
-      { id: 'aura_cyan',    category: 'aura',   name: 'Aura Petir Cyan',  price: 40,  hpBonus: 18, atkBonus: 5,  defBonus: 2, icon: '💠', desc: 'Energi listrik biru di belakang tubuh.', cssBg: 'radial-gradient(circle, rgba(56,189,248,0.55) 0%, rgba(14,165,233,0.18) 48%, transparent 72%)', ringColor: 'rgba(56,189,248,0.55)' },
-      { id: 'aura_crimson', category: 'aura',   name: 'Aura Api Merah',   price: 65,  hpBonus: 26, atkBonus: 7,  defBonus: 3, icon: '🔥', desc: 'Energi bara merah membara.', cssBg: 'radial-gradient(circle, rgba(248,113,113,0.6) 0%, rgba(234,88,12,0.22) 50%, transparent 72%)', ringColor: 'rgba(249,115,22,0.55)' },
-      { id: 'aura_gold',    category: 'aura',   name: 'Aura Emas Kosmik', price: 120, hpBonus: 40, atkBonus: 12, defBonus: 6, icon: '🌟', desc: 'Aura legendaris emas berputar.', cssBg: 'radial-gradient(circle, rgba(251,191,36,0.65) 0%, rgba(245,158,11,0.24) 52%, transparent 74%)', ringColor: 'rgba(251,191,36,0.75)' },
-      { id: 'halo_neon',    category: 'halo',   name: 'Halo Ring Neon',   price: 50,  hpBonus: 15, atkBonus: 2,  defBonus: 6, icon: '⭕', desc: 'Ring cahaya di atas kepala.', borderColor: '#38bdf8', glow: '0 0 18px rgba(56,189,248,0.85), inset 0 0 10px rgba(56,189,248,0.65)' },
-      { id: 'halo_gold',    category: 'halo',   name: 'Halo Sovereign',   price: 140, hpBonus: 32, atkBonus: 5,  defBonus: 12, icon: '👑', desc: 'Ring emas juara Arena.', borderColor: '#fbbf24', glow: '0 0 24px rgba(251,191,36,0.95), inset 0 0 14px rgba(254,240,138,0.75)' },
-      { id: 'wpn_blade',    category: 'weapon', name: 'Pedang Plasma',    price: 60,  hpBonus: 8,  atkBonus: 10, defBonus: 2, icon: '🗡️', desc: 'Senjata melayang di samping monster.' },
-      { id: 'wpn_shield',   category: 'weapon', name: 'Perisai Holo',     price: 75,  hpBonus: 28, atkBonus: 2,  defBonus: 10, icon: '🛡️', desc: 'Perisai holo mengambang di samping.' }
+      { id: 'aura_cyan',    category: 'aura',   name: 'Aura Petir Cyan',  price: 5000, hpBonus: 18, atkBonus: 5,  defBonus: 2, icon: '💠', desc: 'Energi listrik biru di belakang tubuh.', cssBg: 'radial-gradient(circle, rgba(56,189,248,0.55) 0%, rgba(14,165,233,0.18) 48%, transparent 72%)', ringColor: 'rgba(56,189,248,0.55)' },
+      { id: 'aura_crimson', category: 'aura',   name: 'Aura Api Merah',   price: 6500, hpBonus: 26, atkBonus: 7,  defBonus: 3, icon: '🔥', desc: 'Energi bara merah membara.', cssBg: 'radial-gradient(circle, rgba(248,113,113,0.6) 0%, rgba(234,88,12,0.22) 50%, transparent 72%)', ringColor: 'rgba(249,115,22,0.55)' },
+      { id: 'aura_gold',    category: 'aura',   name: 'Aura Emas Kosmik', price: 8500, hpBonus: 40, atkBonus: 12, defBonus: 6, icon: '🌟', desc: 'Aura legendaris emas berputar.', cssBg: 'radial-gradient(circle, rgba(251,191,36,0.65) 0%, rgba(245,158,11,0.24) 52%, transparent 74%)', ringColor: 'rgba(251,191,36,0.75)' },
+      { id: 'halo_neon',    category: 'halo',   name: 'Halo Ring Neon',   price: 5500, hpBonus: 15, atkBonus: 2,  defBonus: 6, icon: '⭕', desc: 'Ring cahaya di atas kepala.', borderColor: '#38bdf8', glow: '0 0 18px rgba(56,189,248,0.85), inset 0 0 10px rgba(56,189,248,0.65)' },
+      { id: 'halo_gold',    category: 'halo',   name: 'Halo Sovereign',   price: 9000, hpBonus: 32, atkBonus: 5,  defBonus: 12, icon: '👑', desc: 'Ring emas juara Arena.', borderColor: '#fbbf24', glow: '0 0 24px rgba(251,191,36,0.95), inset 0 0 14px rgba(254,240,138,0.75)' },
+      { id: 'wpn_blade',    category: 'weapon', name: 'Pedang Plasma',    price: 6000, hpBonus: 8,  atkBonus: 10, defBonus: 2, icon: '🗡️', desc: 'Senjata melayang di samping monster.' },
+      { id: 'wpn_shield',   category: 'weapon', name: 'Perisai Holo',     price: 7200, hpBonus: 28, atkBonus: 2,  defBonus: 10, icon: '🛡️', desc: 'Perisai holo mengambang di samping.' }
     ];
 
     const FALLBACK_BOT = { id: 'bot_shadow', name: 'Shadow Slime', hp: 100, atk: 16, def: 10, gif_url: '', is_bot: true, bot_tier: 'master' };
@@ -1988,6 +2096,11 @@
 
     let cloudMonsters = [];
     let cloudItems = [];
+    let petItemFilter = 'all', petItemQuery = '';
+    let petHeroFilter = 'all', petHeroQuery = '';
+    let ghShopFilter = 'all', ghShopQuery = '';
+    let admHeroFilter = 'all', admHeroQuery = '';
+    let admItemFilter = 'all', admItemQuery = '';
     let adminUnlocked = true;
     let currentShopCat = 'all';
     let toastTimer = null;
@@ -2045,8 +2158,8 @@
 
     function getAllShopItems() {
       const dynamic = cloudItems.map(ci => {
-        const price = Number(ci.price || 50);
-        const tierBoost = Math.max(1, Math.round(price / 25));
+        const price = Number(ci.price || 10000);
+        const tierBoost = Math.min(18, Math.max(1, Math.round(price / 1500)));
         const hpBonus = ci.category === 'aura' ? 14 + tierBoost * 5 : (ci.category === 'halo' ? 12 + tierBoost * 4 : 6 + tierBoost * 2);
         const atkBonus = ci.category === 'weapon' ? 6 + tierBoost * 3 : (ci.category === 'aura' ? 4 + tierBoost * 2 : 2 + tierBoost);
         const defBonus = ci.category === 'halo' ? 5 + tierBoost * 2 : 2 + tierBoost;
@@ -2223,10 +2336,33 @@
         pickWaypoint(f);
         return f;
       });
-      layer.innerHTML = flyingEntities.map((f, i) => `
-        <img id="fly-m-${i}" data-fly-idx="${i}" src="${escapeHtml(f.gif)}" alt="${escapeHtml(f.name)}"
-          style="left:${f.x}px;top:${f.y}px;width:68px;height:68px;transform-origin:center center;"
-          class="absolute object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)] pointer-events-auto cursor-pointer will-change-transform" />`).join('');
+      const _allItRoam = (typeof getAllShopItems === 'function') ? getAllShopItems() : [];
+      const _eqAuraRoam = _allItRoam.find(x => state.equipped && x.id === state.equipped.aura) || null;
+      const _eqHaloRoam = _allItRoam.find(x => state.equipped && x.id === state.equipped.halo) || null;
+      const _eqWpnRoam  = _allItRoam.find(x => state.equipped && x.id === state.equipped.weapon) || null;
+      layer.innerHTML = flyingEntities.map((f, i) => {
+        const isActiveHero = f.id === state.activeMonsterId;
+        if (!isActiveHero) {
+          return `<img id="fly-m-${i}" data-fly-idx="${i}" src="${escapeHtml(f.gif)}" alt="${escapeHtml(f.name)}"
+            style="left:${f.x}px;top:${f.y}px;width:68px;height:68px;transform-origin:center center;"
+            class="absolute object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)] pointer-events-auto cursor-pointer will-change-transform" />`;
+        }
+        const auraEl = (_eqAuraRoam && _eqAuraRoam.isCloud && _eqAuraRoam.image_url)
+          ? `<img src="${escapeHtml(_eqAuraRoam.image_url)}" alt="" style="position:absolute;left:50%;top:50%;width:82px;height:82px;transform:translate(-50%,-50%);opacity:0.7;z-index:0;pointer-events:none;object-fit:contain;" />`
+          : (_eqAuraRoam ? `<div style="position:absolute;left:50%;top:50%;width:72px;height:72px;border-radius:9999px;transform:translate(-50%,-50%);background:${_eqAuraRoam.cssBg || 'radial-gradient(circle,rgba(56,189,248,0.45),transparent 70%)'};z-index:0;pointer-events:none;"></div>` : '');
+        const haloEl = (_eqHaloRoam && _eqHaloRoam.isCloud && _eqHaloRoam.image_url)
+          ? `<img src="${escapeHtml(_eqHaloRoam.image_url)}" alt="" style="position:absolute;left:50%;top:-12px;width:24px;height:24px;transform:translateX(-50%);z-index:3;pointer-events:none;object-fit:contain;" />`
+          : (_eqHaloRoam ? `<div style="position:absolute;left:50%;top:-8px;width:30px;height:10px;border-radius:9999px;transform:translateX(-50%);border:2px solid ${_eqHaloRoam.borderColor || '#38bdf8'};box-shadow:${_eqHaloRoam.glow || '0 0 8px #38bdf8'};z-index:3;pointer-events:none;"></div>` : '');
+        const wpnEl = (_eqWpnRoam && _eqWpnRoam.isCloud && _eqWpnRoam.image_url)
+          ? `<img src="${escapeHtml(_eqWpnRoam.image_url)}" alt="" style="position:absolute;right:-16px;top:24%;width:28px;height:28px;z-index:3;pointer-events:none;object-fit:contain;" />`
+          : (_eqWpnRoam ? `<span style="position:absolute;right:-14px;top:22%;font-size:18px;z-index:3;pointer-events:none;">${_eqWpnRoam.icon || '🗡️'}</span>` : '');
+        return `<div id="fly-m-${i}" data-fly-idx="${i}" style="position:absolute;left:${f.x}px;top:${f.y}px;width:68px;height:68px;transform-origin:center center;" class="pointer-events-auto cursor-pointer will-change-transform">
+          ${auraEl}
+          <img src="${escapeHtml(f.gif)}" alt="${escapeHtml(f.name)}" style="position:relative;width:68px;height:68px;z-index:1;" class="object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)] pointer-events-none" />
+          ${haloEl}
+          ${wpnEl}
+        </div>`;
+      }).join('');
       if (!flyingEntities.length) return;
       flyingInterval = setInterval(() => {
         if (document.hidden) return;
@@ -2267,8 +2403,16 @@
           db.from('monsters').select('*').order('created_at', { ascending: false }),
           db.from('items').select('*').order('created_at', { ascending: false })
         ]);
-        if (!mRes.error && Array.isArray(mRes.data)) cloudMonsters = mRes.data;
-        if (!iRes.error && Array.isArray(iRes.data)) cloudItems = iRes.data;
+        if (!mRes.error && Array.isArray(mRes.data)) {
+          let mOv = {};
+          try { mOv = JSON.parse(localStorage.getItem('apex_monster_rank_overrides_v1') || '{}'); } catch (e) {}
+          cloudMonsters = mRes.data.map(m => mOv[m.id] ? { ...m, bot_tier: mOv[m.id] } : m);
+        }
+        if (!iRes.error && Array.isArray(iRes.data)) {
+          let iOv = {};
+          try { iOv = JSON.parse(localStorage.getItem('apex_item_overrides_v1') || '{}'); } catch (e) {}
+          cloudItems = iRes.data.map(it => iOv[it.id] ? { ...it, ...iOv[it.id] } : it);
+        }
         if (!state.activeMonsterId && cloudMonsters.length > 0) {
           state.activeMonsterId = cloudMonsters[0].id;
           state.monsterName = cloudMonsters[0].name;
@@ -2342,14 +2486,17 @@
         const aBack = document.getElementById('layer-aura');
         const aRing = document.getElementById('layer-aura-ring');
         const aImg = document.getElementById('layer-aura-img');
+        const mCore = document.getElementById('monster-core');
+        if (mCore) mCore.style.zIndex = '10';
         aBack.className = 'hidden'; aRing.className = 'hidden'; aImg.className = 'hidden';
         if (aura) {
           if (aura.isCloud && aura.image_url) {
             aImg.src = aura.image_url;
-            aImg.style.width = Math.round(180 * aura.scale) + 'px';
-            aImg.style.height = Math.round(180 * aura.scale) + 'px';
-            aImg.style.transform = `translate(calc(-50% + ${aura.offset_x}px), calc(-50% + ${aura.offset_y}px))`;
-            aImg.className = 'absolute left-1/2 top-1/2 pointer-events-none object-contain z-0 opacity-90';
+            aImg.style.width = Math.round(180 * (aura.scale || 1)) + 'px';
+            aImg.style.height = Math.round(180 * (aura.scale || 1)) + 'px';
+            aImg.style.zIndex = '0';
+            aImg.style.transform = `translate(calc(-50% + ${aura.offset_x || 0}px), calc(-50% + ${aura.offset_y || 0}px))`;
+            aImg.className = 'absolute left-1/2 top-1/2 pointer-events-none object-contain opacity-90';
           } else {
             aBack.className = 'aura-back'; aBack.style.background = aura.cssBg;
             aRing.className = 'aura-ring'; aRing.style.borderColor = aura.ringColor;
@@ -2360,13 +2507,27 @@
         hCss.className = 'hidden'; hImg.className = 'hidden';
         if (halo) {
           if (halo.isCloud && halo.image_url) {
+            // v95: Guarantee Halo ALWAYS hovers compactly right ABOVE the hero's head & moves WITH #monster-core!
+            const _hOv = (() => {
+              try { const m = JSON.parse(localStorage.getItem('apex_item_overrides_v1') || '{}'); return m[halo.rawId] || {}; } catch (e) { return {}; }
+            })();
+            const _hScale = (typeof _hOv.haloScale === 'number') ? _hOv.haloScale : Math.min(1.05, Math.max(0.55, (halo.scale || 1) * 0.85));
+            const _hSz = Math.round(38 * _hScale);
+            const _hTop = (typeof _hOv.haloY === 'number') ? _hOv.haloY : -18;
             hImg.src = halo.image_url;
-            hImg.style.width = Math.round(78 * halo.scale) + 'px';
-            hImg.style.height = Math.round(78 * halo.scale) + 'px';
-            hImg.style.transform = `translate(calc(-50% + ${halo.offset_x}px), ${halo.offset_y}px)`;
-            hImg.className = 'absolute left-1/2 top-2 pointer-events-none object-contain z-20';
+            hImg.style.position = 'absolute';
+            hImg.style.left = '50%';
+            hImg.style.top = _hTop + 'px';
+            hImg.style.bottom = 'auto';
+            hImg.style.width = _hSz + 'px';
+            hImg.style.height = _hSz + 'px';
+            hImg.style.zIndex = '30';
+            hImg.style.setProperty('--halo-ox', `${halo.offset_x || 0}px`);
+            hImg.style.transform = '';
+            hImg.className = 'halo-img-follow pointer-events-none object-contain drop-shadow-lg';
           } else {
-            hCss.className = 'halo-css z-20';
+            hCss.className = 'halo-css';
+            hCss.style.zIndex = '30';
             hCss.style.border = `5px solid ${halo.borderColor}`;
             hCss.style.boxShadow = halo.glow;
           }
@@ -2377,11 +2538,12 @@
         if (wpn) {
           if (wpn.isCloud && wpn.image_url) {
             wImg.src = wpn.image_url;
-            wImg.style.width = Math.round(74 * wpn.scale) + 'px';
-            wImg.style.height = Math.round(74 * wpn.scale) + 'px';
-            wImg.style.right = `calc(10% - ${wpn.offset_x}px)`;
-            wImg.style.top = `calc(32% + ${wpn.offset_y}px)`;
-            wImg.className = 'weapon-float object-contain z-20';
+            const _wSz = Math.round(58 * (wpn.scale || 1));
+            wImg.style.width = _wSz + 'px';
+            wImg.style.height = _wSz + 'px';
+            wImg.style.right = (-42 - (wpn.offset_x || 0)) + 'px';
+            wImg.style.top = `calc(24% + ${wpn.offset_y || 0}px)`;
+            wImg.className = 'absolute pointer-events-none object-contain z-20 drop-shadow-lg';
           } else {
             wTxt.className = 'weapon-float text-[2.4rem] z-20';
             wTxt.textContent = wpn.icon;
@@ -2486,6 +2648,39 @@
         return eq ? `<span class="px-2.5 py-1 rounded-full accent-bg-soft accent-text font-bold border border-white/10">${eq.isCloud ? '✨' : eq.icon} ${escapeHtml(eq.name)} <span class="text-emerald-300">+${eq.hpBonus}HP</span></span>` : '';
       }).filter(Boolean);
       document.getElementById('home-equipped-pills').innerHTML = pills.length ? pills.join('') : '<span class="text-slate-400">Belum ada item aktif.</span>';
+      // v92: Render owned items directly inside Menu Pet for 1-tap equip/unequip
+      const petGrid = document.getElementById('pet-owned-items-grid');
+      const petCnt = document.getElementById('pet-owned-count');
+      if (petGrid) {
+        const ownedList = items.filter(it => Array.isArray(state.ownedItems) && state.ownedItems.includes(it.id))
+          .filter(it => petItemFilter === 'all' || it.category === petItemFilter)
+          .filter(it => !petItemQuery || String(it.name || '').toLowerCase().includes(petItemQuery));
+        if (petCnt) petCnt.textContent = `${ownedList.length} item`;
+        if (!ownedList.length) {
+          petGrid.innerHTML = '<p class="text-[10px] text-slate-400 text-center py-2">Belum ada item yang dibeli. Beli dulu di menu Game → Toko.</p>';
+        } else {
+          petGrid.innerHTML = ownedList.map(it => {
+            const isEq = state.equipped && state.equipped[it.category] === it.id;
+            const slotLbl = it.category === 'aura' ? 'Aura (Belakang)' : (it.category === 'halo' ? 'Halo (Atas Kepala)' : 'Senjata (Samping)');
+            const thumb = it.isCloud && it.image_url
+              ? `<img src="${escapeHtml(it.image_url)}" class="w-10 h-10 object-contain rounded-lg bg-slate-950/70 shrink-0" alt="" />`
+              : `<div class="w-10 h-10 rounded-lg bg-slate-950/70 flex items-center justify-center text-xl shrink-0">${it.icon}</div>`;
+            const actBtn = isEq
+              ? `<button type="button" data-unequip="${it.category}" class="px-3 py-1.5 rounded-xl text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/35 shrink-0">Lepas</button>`
+              : `<button type="button" data-equip="${it.id}" class="px-3 py-1.5 rounded-xl text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 shrink-0">Pasang</button>`;
+            return `<div class="bg-slate-900/80 border ${isEq ? 'border-sky-400/60' : 'border-white/10'} rounded-2xl p-2.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${thumb}
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-white truncate">${escapeHtml(it.name)}</p>
+                  <p class="text-[9px] text-sky-300 font-semibold">${slotLbl}${isEq ? ' • Aktif' : ''}</p>
+                </div>
+              </div>
+              ${actBtn}
+            </div>`;
+          }).join('');
+        }
+      }
     }
 
     function renderHomeGallery() {
@@ -2495,7 +2690,14 @@
         box.innerHTML = '<p class="col-span-2 text-[11px] text-slate-500 text-center py-2">Belum ada monster di galeri.</p>';
         return;
       }
-      box.innerHTML = cloudMonsters.map(m => {
+      const filtPetHeroes = cloudMonsters
+        .filter(m => petHeroFilter === 'all' || String(m.bot_tier || 'master').toLowerCase() === petHeroFilter)
+        .filter(m => !petHeroQuery || String(m.name || '').toLowerCase().includes(petHeroQuery));
+      if (!filtPetHeroes.length) {
+        box.innerHTML = '<p class="col-span-2 text-[11px] text-slate-500 text-center py-2">Tidak ada hero yang cocok dengan filter/pencarian.</p>';
+        return;
+      }
+      box.innerHTML = filtPetHeroes.map(m => {
         const rk = getRankMeta(m.bot_tier);
         const pwr = computeMonsterPower(m);
         const pct = Math.min(100, Math.max(12, Math.round((pwr / 260) * 100)));
@@ -2653,8 +2855,11 @@
       document.getElementById('admin-m-count').textContent = cloudMonsters.length;
       document.getElementById('admin-i-count').textContent = cloudItems.length;
 
-      document.getElementById('admin-monster-list').innerHTML = cloudMonsters.length
-        ? cloudMonsters.map(m => {
+      const filtAdmHeroes = cloudMonsters
+        .filter(m => admHeroFilter === 'all' || String(m.bot_tier || 'master').toLowerCase() === admHeroFilter)
+        .filter(m => !admHeroQuery || String(m.name || '').toLowerCase().includes(admHeroQuery));
+      document.getElementById('admin-monster-list').innerHTML = filtAdmHeroes.length
+        ? filtAdmHeroes.map(m => {
           const rk = getRankMeta(m.bot_tier);
           const pwr = computeMonsterPower(m);
           const pct = Math.min(100, Math.max(12, Math.round((pwr / 260) * 100)));
@@ -2677,6 +2882,12 @@
                 <button type="button" data-del-monster="${m.id}" class="px-2 py-1 rounded-lg text-[9px] font-bold bg-rose-500/20 text-rose-300">🗑</button>
               </div>
             </div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <span class="text-[9px] text-slate-400">Rank/Level Hero:</span>
+              <select data-monster-rank="${m.id}" class="bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-[9px] font-bold text-amber-200">
+                ${['master','epic','legend','mythic','glory','immortal'].map(rkKey => `<option value="${rkKey}" ${(m.bot_tier||'master').toLowerCase()===rkKey?'selected':''}>${getRankMeta(rkKey).label}</option>`).join('')}
+              </select>
+            </div>
             <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
               <div class="h-full accent-btn" style="width:${pct}%"></div>
             </div>
@@ -2684,17 +2895,45 @@
         }).join('')
         : '<p class="text-[11px] text-slate-500 text-center py-2">Belum ada monster diupload. Upload 1 dulu di form atas!</p>';
 
-      document.getElementById('admin-item-list').innerHTML = cloudItems.length
-        ? cloudItems.map(i => `
-          <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <img src="${escapeHtml(i.image_url)}" class="w-9 h-9 object-contain rounded-lg bg-slate-950/60 shrink-0" alt="" />
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-white truncate">${escapeHtml(i.name)}</p>
-                <p class="text-[9px] text-slate-400">${i.category} • ${i.price} 🪙 • x:${i.offset_x} y:${i.offset_y}</p>
+      const filtAdmItems = cloudItems
+        .filter(i => admItemFilter === 'all' || String(i.category || 'aura') === admItemFilter)
+        .filter(i => !admItemQuery || String(i.name || '').toLowerCase().includes(admItemQuery));
+      document.getElementById('admin-item-list').innerHTML = filtAdmItems.length
+        ? filtAdmItems.map(i => `
+          <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <img src="${escapeHtml(i.image_url)}" class="w-10 h-10 object-contain rounded-lg bg-slate-950/60 shrink-0" alt="" />
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-white truncate">${escapeHtml(i.name)}</p>
+                  <p class="text-[9px] text-slate-400">${escapeHtml(i.category || 'aura')} • ${Number(i.price || 10000).toLocaleString('id-ID')} 🪙 • x:${i.offset_x} y:${i.offset_y}</p>
+                </div>
               </div>
+              <button type="button" data-del-item="${i.id}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-500/20 text-rose-300 shrink-0">Hapus</button>
             </div>
-            <button type="button" data-del-item="${i.id}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-500/20 text-rose-300">Hapus</button>
+            <div class="flex items-center gap-1.5">
+              <select data-item-cat="${i.id}" class="bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-[9px] font-bold text-sky-200">
+                <option value="aura" ${i.category==='aura'?'selected':''}>Aura</option>
+                <option value="halo" ${i.category==='halo'?'selected':''}>Halo / Ring</option>
+                <option value="weapon" ${i.category==='weapon'?'selected':''}>Senjata</option>
+              </select>
+              <input data-item-price="${i.id}" type="number" min="100" step="500" value="${Number(i.price || 10000)}" class="flex-1 min-w-0 bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-[10px] text-amber-300 font-bold" />
+              <button type="button" data-save-item="${i.id}" class="px-2.5 py-1 rounded-lg text-[9px] font-extrabold bg-emerald-600 text-white shrink-0">Simpan</button>
+            </div>
+            ${i.category === 'halo' ? (() => {
+              let _ov = {};
+              try { _ov = JSON.parse(localStorage.getItem('apex_item_overrides_v1') || '{}')[i.id] || {}; } catch (e) {}
+              const _hy = typeof _ov.haloY === 'number' ? _ov.haloY : -18;
+              const _hs = typeof _ov.haloScale === 'number' ? _ov.haloScale : 0.9;
+              return `<div class="grid grid-cols-2 gap-2 pt-1 text-[9px] text-sky-200">
+                <label>Tinggi Halo: <span id="hy-lbl-${i.id}">${_hy}px</span>
+                  <input type="range" data-halo-y="${i.id}" min="-80" max="16" step="2" value="${_hy}" class="w-full accent-sky-400" />
+                </label>
+                <label>Ukuran Halo: <span id="hs-lbl-${i.id}">${_hs.toFixed(2)}×</span>
+                  <input type="range" data-halo-scale="${i.id}" min="0.3" max="1.4" step="0.05" value="${_hs}" class="w-full accent-sky-400" />
+                </label>
+              </div>`;
+            })() : ''}
           </div>`).join('')
         : '<p class="text-[11px] text-slate-500 text-center py-2">Belum ada item custom diupload.</p>';
     }
@@ -2710,6 +2949,7 @@
       renderDuelHeroPicker();
       renderAdminLists();
       if (!document.getElementById('detail-modal').classList.contains('hidden')) renderDetailModal();
+      if (typeof rebuildRoamingMonsters === 'function' && cloudMonsters.length) rebuildRoamingMonsters();
       const shareInp = document.getElementById('share-arena-url');
       if (shareInp) shareInp.value = `${location.origin}${location.pathname}?mode=games`;
     }
@@ -3656,16 +3896,29 @@
       await loadCloudData();
     }
 
+    function generateCoolItemName(cat) {
+      const prefixes = {
+        aura: ['Aura Nova', ' Aura Kosmik', 'Aura Petir', 'Aura Bara', 'Aura Astral', 'Aura Neon'],
+        halo: ['Halo Sovereign', 'Ring Kristal', 'Halo Mythic', 'Mahkota Cahaya', 'Halo Plasma', 'Ring Emas'],
+        weapon: ['Pedang Nova', 'Blade Void', 'Tombak Petir', 'Perisai Holo', 'Saber Astral', 'Sabit Kosmik']
+      };
+      const suffixes = ['Alpha', 'Omega', 'Prime', 'Vortex', 'Ignis', 'Lumen', 'Zero', 'Apex', 'Rex', 'Lux'];
+      const list = prefixes[cat] || prefixes.aura;
+      const p = list[Math.floor(Math.random() * list.length)].trim();
+      const s = suffixes[Math.floor(Math.random() * suffixes.length)];
+      return `${p} ${s}`;
+    }
+
     async function uploadItem() {
       if (!db) return showToast('Supabase belum terhubung.');
       const input = document.getElementById('up-i-file');
       const files = Array.from(input.files || []);
       const baseName = document.getElementById('up-i-name').value.trim();
       if (!files.length) return showToast('Pilih satu atau banyak file PNG/WebP/GIF dulu.');
-      if (files.length === 1 && !baseName) return showToast('Isi nama item dulu (atau pilih banyak file untuk auto-nama).');
       const btn = document.getElementById('up-i-btn');
       const catVal = document.getElementById('up-i-cat').value;
-      const priceVal = parseInt(document.getElementById('up-i-price').value || '60', 10);
+      const rawPrice = parseInt(document.getElementById('up-i-price').value || '10000', 10);
+      const priceVal = isNaN(rawPrice) || rawPrice < 10000 ? 10000 : rawPrice;
       const scaleVal = parseFloat(document.getElementById('up-i-scale').value || '1.0');
       const offXVal = parseInt(document.getElementById('up-i-offx').value || '0', 10);
       const offYVal = parseInt(document.getElementById('up-i-offy').value || '0', 10);
@@ -3674,9 +3927,9 @@
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         btn.textContent = `⏳ Mengunggah ${i + 1}/${files.length}...`;
-        const itemName = files.length === 1
-          ? baseName
-          : (baseName ? `${baseName} #${i + 1}` : cleanNameFromFilename(file.name));
+        const itemName = baseName
+          ? (files.length === 1 ? baseName : `${baseName} #${i + 1}`)
+          : generateCoolItemName(catVal);
         const ext = (file.name.split('.').pop() || 'png').toLowerCase();
         const path = `items/${Date.now()}_${i}_${Math.random().toString(36).slice(2,6)}.${ext}`;
         const { error: upErr } = await db.storage.from(BUCKET).upload(path, file);
@@ -4058,10 +4311,142 @@
         await db.from('monsters').delete().eq('id', delM.dataset.delMonster);
         showToast('Monster dihapus.'); await loadCloudData(); return;
       }
+      const saveI = e.target.closest('[data-save-item]');
+      if (saveI) {
+        const id = saveI.dataset.saveItem;
+        const catEl = document.querySelector(`[data-item-cat="${id}"]`);
+        const priceEl = document.querySelector(`[data-item-price="${id}"]`);
+        const newCat = catEl ? catEl.value : 'aura';
+        const newPrice = Math.max(100, parseInt(priceEl ? priceEl.value : '10000', 10) || 10000);
+        // Save local override immediately so UI & Pet Stage always reflect the change even if Supabase RLS blocks UPDATE
+        let iOv = {};
+        try { iOv = JSON.parse(localStorage.getItem('apex_item_overrides_v1') || '{}'); } catch (er) {}
+        iOv[id] = { category: newCat, price: newPrice };
+        try { localStorage.setItem('apex_item_overrides_v1', JSON.stringify(iOv)); } catch (er) {}
+        const idxLoc = cloudItems.findIndex(x => String(x.id) === String(id));
+        if (idxLoc >= 0) { cloudItems[idxLoc] = { ...cloudItems[idxLoc], category: newCat, price: newPrice }; }
+        // Auto-move equipped item to the new slot (e.g., aura -> halo above head!)
+        const cloudKey = 'cloud_' + id;
+        if (state.equipped) {
+          let wasEquipped = false;
+          ['aura', 'halo', 'weapon'].forEach(slot => {
+            if (state.equipped[slot] === cloudKey) { state.equipped[slot] = null; wasEquipped = true; }
+          });
+          if (wasEquipped) { state.equipped[newCat] = cloudKey; saveState(); }
+        }
+        let cloudOk = false;
+        if (db) {
+          const { data: updRows, error } = await db.from('items').update({ category: newCat, price: newPrice }).eq('id', id).select();
+          cloudOk = !error && Array.isArray(updRows) && updRows.length > 0;
+          if (cloudOk) {
+            delete iOv[id];
+            try { localStorage.setItem('apex_item_overrides_v1', JSON.stringify(iOv)); } catch (er) {}
+          }
+        }
+        renderAll();
+        showToast(cloudOk
+          ? `Item diperbarui di cloud: ${newCat.toUpperCase()} • ${newPrice.toLocaleString('id-ID')} 🪙`
+          : `Item diperbarui: ${newCat.toUpperCase()} • ${newPrice.toLocaleString('id-ID')} 🪙 (tersimpan lokal di HP ini)`);
+        return;
+      }
       const delI = e.target.closest('[data-del-item]');
       if (delI && db) {
         await db.from('items').delete().eq('id', delI.dataset.delItem);
         showToast('Item dihapus.'); await loadCloudData(); return;
+      }
+    });
+    document.addEventListener('change', async e => {
+      const rkSel = e.target.closest('[data-monster-rank]');
+      if (rkSel) {
+        const id = rkSel.dataset.monsterRank;
+        const newRank = rkSel.value;
+        let mOv = {};
+        try { mOv = JSON.parse(localStorage.getItem('apex_monster_rank_overrides_v1') || '{}'); } catch (er) {}
+        mOv[id] = newRank;
+        try { localStorage.setItem('apex_monster_rank_overrides_v1', JSON.stringify(mOv)); } catch (er) {}
+        const idxM = cloudMonsters.findIndex(x => String(x.id) === String(id));
+        if (idxM >= 0) cloudMonsters[idxM] = { ...cloudMonsters[idxM], bot_tier: newRank };
+        let cloudOk = false;
+        if (db) {
+          const { data: updRows, error } = await db.from('monsters').update({ bot_tier: newRank }).eq('id', id).select();
+          cloudOk = !error && Array.isArray(updRows) && updRows.length > 0;
+          if (cloudOk) {
+            delete mOv[id];
+            try { localStorage.setItem('apex_monster_rank_overrides_v1', JSON.stringify(mOv)); } catch (er) {}
+          }
+        }
+        renderAll();
+        showToast(cloudOk
+          ? `Rank hero diubah ke ${getRankMeta(newRank).label.toUpperCase()}!`
+          : `Rank hero diubah ke ${getRankMeta(newRank).label.toUpperCase()} (tersimpan lokal di HP ini)`);
+      }
+    });
+    // v94: Sub-menu filter pills & search handlers for Pet, Toko, and Kelola
+    const setFilterPillActive = (containerSel, attr, activeVal) => {
+      document.querySelectorAll(`${containerSel} [${attr}]`).forEach(b => {
+        const on = b.getAttribute(attr) === activeVal;
+        b.className = `shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold ${on ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-300'}`;
+      });
+    };
+    document.addEventListener('click', e => {
+      const pi = e.target.closest('[data-pet-icat]');
+      if (pi) { petItemFilter = pi.dataset.petIcat; setFilterPillActive('#pet-item-filters', 'data-pet-icat', petItemFilter); renderMonsterStage(); return; }
+      const ph = e.target.closest('[data-pet-hrank]');
+      if (ph) { petHeroFilter = ph.dataset.petHrank; setFilterPillActive('#pet-hero-filters', 'data-pet-hrank', petHeroFilter); renderHomeGallery(); return; }
+      const gs = e.target.closest('[data-gh-scat]');
+      if (gs) { ghShopFilter = gs.dataset.ghScat; setFilterPillActive('#gh-shop-filters', 'data-gh-scat', ghShopFilter); if (typeof ghRenderHubShop === 'function') ghRenderHubShop(); return; }
+      const ah = e.target.closest('[data-adm-hrank]');
+      if (ah) { admHeroFilter = ah.dataset.admHrank; setFilterPillActive('#adm-hero-filters', 'data-adm-hrank', admHeroFilter); renderAdminLists(); return; }
+      const ai = e.target.closest('[data-adm-icat]');
+      if (ai) { admItemFilter = ai.dataset.admIcat; setFilterPillActive('#adm-item-filters', 'data-adm-icat', admItemFilter); renderAdminLists(); return; }
+      const pSub = e.target.closest('[data-pet-sub]');
+      if (pSub) {
+        const val = pSub.dataset.petSub;
+        document.querySelectorAll('#pet-sub-tabs [data-pet-sub]').forEach(b => {
+          const on = b.dataset.petSub === val;
+          b.className = `py-2 rounded-xl text-[11px] font-extrabold ${on ? 'bg-sky-500 text-white' : 'bg-transparent text-slate-300'}`;
+        });
+        ['hero', 'item', 'daily'].forEach(k => {
+          const el = document.getElementById('pet-sub-' + k);
+          if (el) el.classList.toggle('hidden', k !== val);
+        });
+        return;
+      }
+      const aSub = e.target.closest('[data-adm-sub]');
+      if (aSub) {
+        const val = aSub.dataset.admSub;
+        document.querySelectorAll('#adm-sub-tabs [data-adm-sub]').forEach(b => {
+          const on = b.dataset.admSub === val;
+          b.className = `py-2 rounded-xl text-[11px] font-extrabold ${on ? 'bg-sky-500 text-white' : 'bg-transparent text-slate-300'}`;
+        });
+        ['hero', 'item', 'bg'].forEach(k => {
+          const el = document.getElementById('adm-sub-' + k);
+          if (el) el.classList.toggle('hidden', k !== val);
+        });
+      }
+    });
+    document.addEventListener('input', e => {
+      if (e.target.id === 'pet-item-search') { petItemQuery = e.target.value.trim().toLowerCase(); renderMonsterStage(); }
+      else if (e.target.id === 'pet-hero-search') { petHeroQuery = e.target.value.trim().toLowerCase(); renderHomeGallery(); }
+      else if (e.target.id === 'gh-shop-search') { ghShopQuery = e.target.value.trim().toLowerCase(); if (typeof ghRenderHubShop === 'function') ghRenderHubShop(); }
+      else if (e.target.id === 'adm-hero-search') { admHeroQuery = e.target.value.trim().toLowerCase(); renderAdminLists(); }
+      else if (e.target.id === 'adm-item-search') { admItemQuery = e.target.value.trim().toLowerCase(); renderAdminLists(); }
+      else if (e.target.dataset && e.target.dataset.haloY) {
+        const id = e.target.dataset.haloY;
+        const val = parseInt(e.target.value, 10);
+        const lbl = document.getElementById('hy-lbl-' + id); if (lbl) lbl.textContent = val + 'px';
+        let ov = {}; try { ov = JSON.parse(localStorage.getItem('apex_item_overrides_v1') || '{}'); } catch (er) {}
+        ov[id] = { ...(ov[id] || {}), haloY: val };
+        try { localStorage.setItem('apex_item_overrides_v1', JSON.stringify(ov)); } catch (er) {}
+        renderMonsterStage();
+      } else if (e.target.dataset && e.target.dataset.haloScale) {
+        const id = e.target.dataset.haloScale;
+        const val = parseFloat(e.target.value);
+        const lbl = document.getElementById('hs-lbl-' + id); if (lbl) lbl.textContent = val.toFixed(2) + '×';
+        let ov = {}; try { ov = JSON.parse(localStorage.getItem('apex_item_overrides_v1') || '{}'); } catch (er) {}
+        ov[id] = { ...(ov[id] || {}), haloScale: val };
+        try { localStorage.setItem('apex_item_overrides_v1', JSON.stringify(ov)); } catch (er) {}
+        renderMonsterStage();
       }
     });
 
@@ -7985,6 +8370,21 @@
     }
 
     function ghPopulateTradeAssets() {
+      const myHero = cloudMonsters.find(m => m.id === state.activeMonsterId) || cloudMonsters[0] || null;
+      const thEl = document.getElementById('tr-my-hero-thumb');
+      const nmEl = document.getElementById('tr-my-hero-name');
+      const mtEl = document.getElementById('tr-my-hero-meta');
+      if (thEl) {
+        thEl.innerHTML = myHero && myHero.gif_url
+          ? `<img src="${escapeHtml(myHero.gif_url)}" class="w-full h-full object-contain" alt="" />`
+          : '🐉';
+      }
+      if (nmEl) nmEl.textContent = (myHero ? myHero.name : state.monsterName) || 'Hero Utama';
+      if (mtEl) {
+        const rk = getRankMeta(myHero ? myHero.bot_tier : 'master');
+        const pwr = myHero ? computeMonsterPower(myHero) : 120;
+        mtEl.textContent = `${rk.label} • ${pwr} PWR`;
+      }
       const kind = document.getElementById('tr-kind-sel')?.value || 'monster';
       const sel = document.getElementById('tr-asset-sel');
       if (!sel) return;
@@ -8001,19 +8401,30 @@
       const box = document.getElementById('tr-listings-box');
       if (!box) return;
       if (!ghMarketListings.length) {
-        box.innerHTML = `<div class="bg-slate-900/60 border border-white/10 rounded-2xl p-4 text-center text-[11px] text-slate-400">Belum ada iklan di pasar. Jadilah yang pertama memasang monster atau item untuk dijual / dibarter!</div>`;
+        box.innerHTML = `<div class="bg-slate-900/60 border border-white/10 rounded-2xl p-4 text-center text-[11px] text-slate-400">Belum ada iklan di pasar. Pajang Hero Utama atau item kamu di atas!</div>`;
         return;
       }
-      box.innerHTML = ghMarketListings.map(l => {
+      const sorted = ghMarketListings.slice().sort((a, b) => (b.isFeaturedHero ? 1 : 0) - (a.isFeaturedHero ? 1 : 0));
+      box.innerHTML = sorted.map(l => {
         const mine = l.sellerKey === state.playerKey;
         const priceLabel = l.tradeType === 'barter'
           ? `🔄 Barter: ${escapeHtml(l.ask)}`
-          : (l.tradeType === 'diamonds' ? `💎 ${Number(l.ask) || 0} Diamond` : `🪙 ${Number(l.ask) || 0} Koin`);
-        return `<div class="bg-slate-900/90 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-xs font-extrabold text-white truncate">${l.kind === 'monster' ? '🐉' : '🎒'} ${escapeHtml(l.assetName)}</p>
-            <p class="text-[10px] text-amber-300 font-bold">${priceLabel}</p>
-            <p class="text-[9px] text-slate-400">Oleh: ${escapeHtml(l.sellerName || 'Pemain')}</p>
+          : (l.tradeType === 'diamonds' ? `💎 ${Number(l.ask).toLocaleString('id-ID')} Diamond` : `🪙 ${Number(l.ask).toLocaleString('id-ID')} Koin`);
+        const thumb = l.imgUrl
+          ? `<img src="${escapeHtml(l.imgUrl)}" class="w-11 h-11 object-contain rounded-xl bg-slate-950/70 shrink-0" alt="" />`
+          : `<div class="w-11 h-11 rounded-xl bg-slate-950/70 flex items-center justify-center text-xl shrink-0">${l.kind === 'monster' ? '🐉' : '🎒'}</div>`;
+        const featBadge = l.isFeaturedHero ? '<span class="text-[8px] font-black px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950">DISPLAY UTAMA</span>' : '';
+        return `<div class="${l.isFeaturedHero ? 'bg-gradient-to-r from-amber-500/15 to-slate-900/95 border border-amber-400/50' : 'bg-slate-900/90 border border-white/10'} rounded-2xl p-3 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${thumb}
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <p class="text-xs font-extrabold text-white truncate">${escapeHtml(l.assetName)}</p>
+                ${featBadge}
+              </div>
+              <p class="text-[11px] text-amber-300 font-black">${priceLabel}</p>
+              <p class="text-[9px] text-slate-400">Oleh: ${escapeHtml(l.sellerName || 'Pemain')}</p>
+            </div>
           </div>
           <div class="flex gap-1.5 shrink-0">
             ${mine
@@ -8027,41 +8438,58 @@
     }
 
     function getGhShopCatalog() {
-      const defaults = [
-        { id: 'itm_ember', name: 'Pedang Bara', rarity: 'Common', price: 55, curr: 'coins', desc: '+4 ATK permanen untuk hero' },
-        { id: 'itm_aegis', name: 'Perisai Petir', rarity: 'Common', price: 65, curr: 'coins', desc: '+4 DEF permanen untuk hero' },
-        { id: 'itm_elixir', name: 'Ramuan Energi', rarity: 'Common', price: 45, curr: 'coins', desc: '+20 HP maksimum hero' },
-        { id: 'itm_crown', name: 'Mahkota Mythic', rarity: 'Rare', price: 14, curr: 'diamonds', desc: '+8 ATK & +6 DEF' },
-        { id: 'itm_aura_nova', name: 'Aura Nova Emas', rarity: 'Legendary', price: 28, curr: 'diamonds', desc: '+15 ATK, +10 DEF, +40 HP' }
-      ];
-      if (Array.isArray(cloudItems) && cloudItems.length) {
-        const mapped = cloudItems.slice(0, 12).map(it => ({
-          id: it.id, name: it.name, rarity: it.rarity || 'Rare',
-          price: Number(it.price || 120), curr: (Number(it.price || 0) >= 200 ? 'diamonds' : 'coins'),
-          desc: it.description || 'Item koleksi APEX',
-          img: it.image_url || ''
-        }));
-        return [...defaults, ...mapped];
-      }
-      return defaults;
+      return getAllShopItems().map(it => ({
+        id: it.id,
+        category: it.category || 'aura',
+        name: it.name,
+        rarity: it.isCloud ? 'Custom' : (it.price >= 8000 ? 'Legendary' : 'Rare'),
+        price: Number(it.price || (it.isCloud ? 10000 : 5000)),
+        curr: 'coins',
+        desc: `+${it.hpBonus || 0} HP • +${it.atkBonus || 0} ATK • +${it.defBonus || 0} DEF`,
+        img: it.image_url || '',
+        icon: it.icon || '✨',
+        isCloud: !!it.isCloud
+      }));
     }
 
     function ghRenderHubShop() {
       const grid = document.getElementById('gh-shop-grid');
       if (!grid) return;
-      const catalog = getGhShopCatalog();
+      const catalog = getGhShopCatalog()
+        .filter(it => ghShopFilter === 'all' || it.category === ghShopFilter)
+        .filter(it => !ghShopQuery || String(it.name || '').toLowerCase().includes(ghShopQuery));
+      if (!catalog.length) {
+        grid.innerHTML = '<div class="col-span-full bg-slate-900/60 border border-white/10 rounded-2xl p-4 text-center text-[11px] text-slate-400">Tidak ada item yang cocok dengan filter/pencarian.</div>';
+        return;
+      }
       grid.innerHTML = catalog.map(it => {
-        const badge = it.curr === 'diamonds' ? `💎 ${it.price}` : `🪙 ${it.price}`;
-        const clr = it.curr === 'diamonds' ? 'text-cyan-300 border-cyan-400/40 bg-cyan-500/15' : 'text-amber-300 border-amber-400/40 bg-amber-500/15';
-        return `<div class="bg-slate-900/90 border border-white/10 rounded-2xl p-3 flex flex-col justify-between gap-2">
-          <div class="space-y-1">
-            <div class="flex items-center justify-between gap-1">
-              <p class="text-xs font-extrabold text-white truncate">${escapeHtml(it.name)}</p>
-              <span class="text-[8px] font-black px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(it.rarity)}</span>
+        const owned = Array.isArray(state.ownedItems) && state.ownedItems.includes(it.id);
+        const equipped = state.equipped && state.equipped[it.category] === it.id;
+        const catTag = it.category === 'aura' ? 'Aura' : (it.category === 'halo' ? 'Halo' : 'Senjata');
+        const thumb = it.img
+          ? `<img src="${escapeHtml(it.img)}" class="w-14 h-14 object-contain rounded-xl bg-slate-950/70 p-1 shrink-0" alt="${escapeHtml(it.name)}" />`
+          : `<div class="w-14 h-14 rounded-xl bg-slate-950/70 flex items-center justify-center text-3xl shrink-0">${it.icon}</div>`;
+        let actionBtn = '';
+        if (!owned) {
+          actionBtn = `<button type="button" data-gh-buy="${escapeHtml(it.id)}" class="w-full py-2 rounded-xl border text-[11px] font-extrabold text-amber-300 border-amber-400/40 bg-amber-500/15">Beli 🪙 ${it.price.toLocaleString('id-ID')}</button>`;
+        } else if (equipped) {
+          actionBtn = `<button type="button" data-gh-unequip="${escapeHtml(it.category)}" class="w-full py-2 rounded-xl border text-[11px] font-extrabold text-rose-200 border-rose-400/40 bg-rose-500/20">Lepas (${catTag})</button>`;
+        } else {
+          actionBtn = `<button type="button" data-gh-equip="${escapeHtml(it.id)}" class="w-full py-2 rounded-xl border text-[11px] font-extrabold text-emerald-200 border-emerald-400/40 bg-emerald-500/20">Pasang ke Hero</button>`;
+        }
+        return `<div class="bg-slate-900/90 border ${equipped ? 'border-sky-400/70' : 'border-white/10'} rounded-2xl p-3 flex flex-col justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            ${thumb}
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center justify-between gap-1">
+                <p class="text-xs font-extrabold text-white truncate">${escapeHtml(it.name)}</p>
+                <span class="text-[8px] font-black px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 shrink-0">${catTag}</span>
+              </div>
+              <p class="text-[10px] text-emerald-300 font-bold">${escapeHtml(it.desc)}</p>
+              ${equipped ? '<span class="inline-block text-[8px] font-black px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200">AKTIF DIPAKAI</span>' : ''}
             </div>
-            <p class="text-[10px] text-slate-400">${escapeHtml(it.desc)}</p>
           </div>
-          <button type="button" data-gh-buy="${escapeHtml(it.id)}" class="w-full py-2 rounded-xl border text-[11px] font-extrabold ${clr}">Beli ${badge}</button>
+          ${actionBtn}
         </div>`;
       }).join('');
     }
@@ -8864,7 +9292,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v90 • ${rankInfo.shortLabel}` : `1v1 v90 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v97 • ${rankInfo.shortLabel}` : `1v1 v97 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
@@ -9335,9 +9763,34 @@
         const el = document.createElement('div');
         el.className = isBrawl ? 'cl-hero-dom' : 'cl-hero-dom cl-hero-big';
         el.style.height = isVert ? '7.5%' : (isBrawl ? '11%' : '21%'); // Bigger zoomed heroes in By One 1v1!
+        if (isPlayer && typeof getAllShopItems === 'function' && state && state.equipped) {
+          const _arAll = getAllShopItems();
+          const _arAura = _arAll.find(x => x.id === state.equipped.aura);
+          const _arHalo = _arAll.find(x => x.id === state.equipped.halo);
+          const _arWpn  = _arAll.find(x => x.id === state.equipped.weapon);
+          if (_arAura) {
+            const ae = _arAura.isCloud && _arAura.image_url ? document.createElement('img') : document.createElement('div');
+            if (_arAura.isCloud && _arAura.image_url) { ae.src = _arAura.image_url; ae.alt = ''; ae.draggable = false; ae.style.objectFit = 'contain'; }
+            else { ae.style.borderRadius = '9999px'; ae.style.background = _arAura.cssBg || 'radial-gradient(circle,rgba(56,189,248,0.45),transparent 70%)'; }
+            ae.style.cssText += 'position:absolute;left:50%;top:50%;width:128%;height:128%;transform:translate(-50%,-50%);opacity:0.65;z-index:0;pointer-events:none;';
+            el.appendChild(ae);
+          }
+          if (_arHalo) {
+            const he = _arHalo.isCloud && _arHalo.image_url ? document.createElement('img') : document.createElement('div');
+            if (_arHalo.isCloud && _arHalo.image_url) { he.src = _arHalo.image_url; he.alt = ''; he.draggable = false; he.style.cssText = 'position:absolute;left:50%;top:-20%;width:40%;height:40%;transform:translateX(-50%);object-fit:contain;z-index:5;pointer-events:none;'; }
+            else { he.style.cssText = `position:absolute;left:50%;top:-12%;width:52%;height:16%;border-radius:9999px;transform:translateX(-50%);border:2px solid ${_arHalo.borderColor || '#38bdf8'};box-shadow:${_arHalo.glow || '0 0 8px #38bdf8'};z-index:5;pointer-events:none;`; }
+            el.appendChild(he);
+          }
+          if (_arWpn) {
+            const we = _arWpn.isCloud && _arWpn.image_url ? document.createElement('img') : document.createElement('span');
+            if (_arWpn.isCloud && _arWpn.image_url) { we.src = _arWpn.image_url; we.alt = ''; we.draggable = false; we.style.cssText = 'position:absolute;right:-26%;top:22%;width:42%;height:42%;object-fit:contain;z-index:5;pointer-events:none;'; }
+            else { we.textContent = _arWpn.icon || '🗡️'; we.style.cssText = 'position:absolute;right:-22%;top:20%;font-size:15px;z-index:5;pointer-events:none;'; }
+            el.appendChild(we);
+          }
+        }
         if (url) {
           const im = document.createElement('img');
-          im.src = url; im.alt = ''; im.draggable = false;
+          im.src = url; im.alt = ''; im.draggable = false; im.style.position = 'relative'; im.style.zIndex = '2';
           el.appendChild(im);
         } else {
           const fb = document.createElement('div');
@@ -9383,9 +9836,14 @@
 
       const units = [];
       let player;
+      // v97: Apply equipped item bonuses to player AND mirror equal bonus to bots for fair balanced gameplay!
+      const _eqBonus = (typeof getItemBonuses === 'function') ? getItemBonuses() : { hp: 0, atk: 0, def: 0 };
+      const _itemHpAdd = Math.min(240, Math.round((_eqBonus.hp || 0) + (_eqBonus.def || 0) * 2));
+      const _itemAtkAdd = Math.min(28, Math.round(_eqBonus.atk || 0));
+
       if (isBrawl) {
         const aBal = matchBal.ally, eBal = matchBal.enemy;
-        player = makeHero('ally', isVert ? 270 : Math.round(W * 0.20), isVert ? 790 : Math.round(H * 0.78), 280 * aBal.hpMult, 26 * aBal.atkMult, 94, true, hero.name || 'Kamu', hero.gif, 1);
+        player = makeHero('ally', isVert ? 270 : Math.round(W * 0.20), isVert ? 790 : Math.round(H * 0.78), (280 + _itemHpAdd) * aBal.hpMult, (26 + _itemAtkAdd) * aBal.atkMult, 94, true, hero.name || 'Kamu', hero.gif, 1);
         units.push(player);
         const allySlots = isVert ? [
           [0.36, 0.82, 260, 22, 86, 'Sekutu A'],
@@ -9403,7 +9861,7 @@
         player.rewardScale = allyHeroRewardScale;
         for (let ai = 0; ai < extraAllyBots; ai++) {
           const [fx, fy, bhp, batk, bspd, aname] = allySlots[ai];
-          const _ah = makeHero('ally', Math.round(W * fx), Math.round(H * fy), bhp * aBal.hpMult, batk * aBal.atkMult, bspd, false, aname, pickUrl(ai), 1); _ah.rewardScale = allyHeroRewardScale; units.push(_ah);
+          const _ah = makeHero('ally', Math.round(W * fx), Math.round(H * fy), (bhp + Math.round(_itemHpAdd * 0.85)) * aBal.hpMult, (batk + Math.round(_itemAtkAdd * 0.85)) * aBal.atkMult, bspd, false, aname, pickUrl(ai), 1); _ah.rewardScale = allyHeroRewardScale; units.push(_ah);
         }
         const enSlots = isVert ? [
           [0.50, 0.17, 275, 24, 86, 'Lawan 1'],
@@ -9422,14 +9880,18 @@
         const enHeroRewardScale = 3 / totalEnHeroes;
         for (let ei = 0; ei < totalEnHeroes; ei++) {
           const [fx, fy, bhp, batk, bspd, ename] = enSlots[ei];
-          const _eh = makeHero('enemy', Math.round(W * fx), Math.round(H * fy), bhp * eBal.hpMult, batk * eBal.atkMult, bspd, false, ename, pickUrl(2 + ei), -1); _eh.rewardScale = enHeroRewardScale; units.push(_eh);
+          const _eh = makeHero('enemy', Math.round(W * fx), Math.round(H * fy), (bhp + Math.round(_itemHpAdd * 0.90)) * eBal.hpMult, (batk + Math.round(_itemAtkAdd * 0.90)) * eBal.atkMult, bspd, false, ename, pickUrl(2 + ei), -1); _eh.rewardScale = enHeroRewardScale; units.push(_eh);
         }
       } else {
         // By One 1v1 (v82): Spawn & respawn BEHIND own turret/Base + Learned & Locked 3 Battle Spell Slots
-        player = makeHero('ally', Math.round(W * 0.042), laneY, 850, 26, 100, true, hero.name || 'Kamu', hero.gif, 1);
+        player = makeHero('ally', Math.round(W * 0.042), laneY, 850 + _itemHpAdd, 26 + _itemAtkAdd, 100, true, hero.name || 'Kamu', hero.gif, 1);
         player.spells = playerSpells.map(sp => sp.id);
         units.push(player);
-        const enBot = makeHero('enemy', Math.round(W * 0.958), laneY, 850, 27, 100, false, 'Lawan PRO', pickUrl(0), -1);
+        const _1v1Pool = otherPool.length ? otherPool : pool;
+        const _1v1Candidates = _1v1Pool.length > 1 ? _1v1Pool.filter(m => m.gif_url !== window.__last1v1BotUrl) : _1v1Pool;
+        const _picked1v1 = _1v1Candidates.length ? _1v1Candidates[Math.floor(Math.random() * _1v1Candidates.length)] : null;
+        if (_picked1v1) window.__last1v1BotUrl = _picked1v1.gif_url;
+        const enBot = makeHero('enemy', Math.round(W * 0.958), laneY, 850 + _itemHpAdd, 27 + _itemAtkAdd, 100, false, (_picked1v1 && _picked1v1.name) ? _picked1v1.name : 'Lawan PRO', _picked1v1 ? _picked1v1.gif_url : pickUrl(0), -1);
         const _botChoice = (() => {
           const BRAIN_KEY = 'apex_moba_bot_brain_v1';
           const pool = ['execute', 'flicker', 'inspire', 'aegis'];
@@ -10602,7 +11064,9 @@
           // Smart Bot AI
           const eList = u.team === 'ally' ? enemyTurrets : allyTurrets;
           const frontSt = getFrontEnemyStructure(u.team);
-          const insideDanger = (!isBrawl && u.hp / u.maxHp < 0.62 && Math.hypot(u.x - (u.team === 'ally' ? enBase.x : myBase.x), u.y - (u.team === 'ally' ? enBase.y : myBase.y)) < TURRET_RANGE + 26) || isBrawl && eList.some(et => et.alive && Math.hypot(u.x - et.x, u.y - et.y) < TURRET_RANGE + 8 && !hasMinionInTurret(et, u.team));
+          const _enBase1v1 = u.team === 'ally' ? enBase : myBase;
+          const _1v1TurretDanger = !isBrawl && _enBase1v1.alive && Math.hypot(u.x - _enBase1v1.x, u.y - _enBase1v1.y) < TURRET_RANGE + 32 && !hasMinionInTurret(_enBase1v1, u.team);
+          const insideDanger = _1v1TurretDanger || (isBrawl && eList.some(et => et.alive && Math.hypot(u.x - et.x, u.y - et.y) < TURRET_RANGE + 8 && !hasMinionInTurret(et, u.team)));
           // Emergency Base Defense check: rush out even if not 100% HP when Main Base is critically threatened
           const oppTeamCheck = u.team === 'ally' ? 'enemy' : 'ally';
           const baseHpRatio = ownBase.hp / ownBase.maxHp;
@@ -10634,10 +11098,26 @@
 
           let tgt = null, bestD = 9999;
           if (!isBrawl) {
+            const _enBaseRef = u.team === 'ally' ? enBase : myBase;
             for (const o of units) {
               if (!o.alive || o.team === u.team) continue;
+              // Do NOT chase player into their turret/base if no minion is tanking!
+              const _tgtUnderTurret = _enBaseRef.alive && Math.hypot(o.x - _enBaseRef.x, o.y - _enBaseRef.y) < TURRET_RANGE + 18 && !hasMinionInTurret(_enBaseRef, u.team);
+              if (_tgtUnderTurret) continue;
               const d = Math.hypot(o.x - u.x, o.y - u.y);
               if (d < bestD) { bestD = d; tgt = o; }
+            }
+            if (!tgt) {
+              // Hold safely outside enemy turret range until enemy comes out or minion arrives
+              const safeX = _enBaseRef.x + (u.team === 'ally' ? -(TURRET_RANGE + 75) : (TURRET_RANGE + 75));
+              const safeY = laneY;
+              const ds = Math.hypot(safeX - u.x, safeY - u.y);
+              if (ds > 22) {
+                const _spdSafe = getHeroMoveSpeed(u);
+                u.x += ((safeX - u.x) / ds) * _spdSafe * dt;
+                u.y += ((safeY - u.y) / ds) * _spdSafe * dt;
+              }
+              continue;
             }
           } else {
             // v84 Smart 3v3 Pro AI: HP/LV threat scoring, Buff contest priority, Teamwork & Fast EXP!
@@ -11139,9 +11619,13 @@
             continue;
           }
           if (cl.cdAtk > 0) cl.cdAtk -= dt;
-          // Prioritize enemy hero anywhere on the map, fallback to nearest enemy/base
-          let tgt = findNearestEnemyForHero(cl, 1200);
-          if (!tgt) tgt = cl.team === 'ally' ? enBase : myBase;
+          // v92: Clones/Summons strictly hunt enemy HEROES — NEVER attack turret/base!
+          let tgt = null, _bestClD = 9999;
+          for (const _o of units) {
+            if (!_o.alive || _o.team === cl.team || _o.kind !== 'hero') continue;
+            const _d = Math.hypot(_o.x - cl.x, _o.y - cl.y);
+            if (_d < _bestClD) { _bestClD = _d; tgt = _o; }
+          }
           if (tgt && tgt.alive) {
             const dx = tgt.x - cl.x, dy = tgt.y - cl.y;
             const d = Math.hypot(dx, dy) || 1;
@@ -11159,7 +11643,7 @@
             cl.x = Math.max(36, Math.min(W - 36, cl.x));
             cl.y = Math.max(46, Math.min(H - 36, cl.y));
             if (d <= atkRng + 75 && cl.cdAtk <= 0) {
-              fireShot(cl, tgt, cl.atk, 330, 4.5, '#e879f9', 220);
+              shots.push({ team: cl.team, attacker: cl, isCloneShot: true, x: cl.x, y: cl.y, vx: (dx / d) * 330, vy: (dy / d) * 330, dmg: cl.atk, r: 4.5, color: '#e879f9', dist: 0, maxDist: 220 });
               cl.cdAtk = 0.50;
             }
           }
@@ -11214,7 +11698,7 @@
               if (Math.hypot(m.x - sh.x, m.y - sh.y) < m.r + sh.r) { applyDamage(m, sh.dmg, sh.attacker); hit = true; break; }
             }
           }
-          if (!hit) {
+          if (!hit && !sh.isCloneShot) {
             const st = getFrontEnemyStructure(sh.team);
             if (st && st.alive && Math.hypot(st.x - sh.x, st.y - sh.y) < st.r + sh.r) {
               applyDamage(st, sh.dmg, sh.attacker); hit = true;
@@ -11444,6 +11928,33 @@
 
         // Trade listeners
         document.getElementById('tr-kind-sel')?.addEventListener('change', ghPopulateTradeAssets);
+        document.getElementById('tr-hero-post-btn')?.addEventListener('click', () => {
+          const myHero = cloudMonsters.find(m => m.id === state.activeMonsterId) || cloudMonsters[0] || null;
+          const heroName = (myHero ? myHero.name : state.monsterName) || 'Hero Utama';
+          const price = Number(document.getElementById('tr-hero-price')?.value || 0);
+          const curr = document.getElementById('tr-hero-curr')?.value || 'coins';
+          if (!price || price <= 0) return showToast('Masukkan harga jual hero yang valid!');
+          const rk = getRankMeta(myHero ? myHero.bot_tier : 'master');
+          const listing = {
+            id: 'tr_hero_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            kind: 'monster',
+            tradeType: curr,
+            assetId: myHero ? myHero.id : 'hero',
+            assetName: `${heroName} (${rk.label})`,
+            ask: String(price),
+            imgUrl: myHero && myHero.gif_url ? myHero.gif_url : '',
+            isFeaturedHero: true,
+            sellerKey: state.playerKey,
+            sellerName: heroName
+          };
+          ghMarketListings.unshift(listing);
+          saveMarketListings();
+          ghRenderMarketListings();
+          if (ghMarketChannel) {
+            try { ghMarketChannel.send({ type: 'broadcast', event: 'market', payload: { type: 'listing', item: listing } }); } catch (e) {}
+          }
+          showToast(`🏆 "${heroName}" dipajang di Display Trade seharga ${price.toLocaleString('id-ID')} ${curr === 'diamonds' ? '💎' : '🪙'}!`);
+        });
         document.getElementById('tr-post-btn')?.addEventListener('click', () => {
           const kind = document.getElementById('tr-kind-sel').value;
           const tradeType = document.getElementById('tr-type-sel').value;
@@ -11505,23 +12016,40 @@
           }
         });
 
-        // Hub Item Shop Buy Listener
+        // Hub Item Shop Buy / Equip / Unequip Listener (fixed: actually owns & equips!)
         document.getElementById('gh-shop-grid')?.addEventListener('click', e => {
-          const btn = e.target.closest('[data-gh-buy]');
-          if (!btn) return;
-          const it = getGhShopCatalog().find(x => x.id === btn.dataset.ghBuy);
-          if (!it) return;
-          ensureEconomyState();
-          if (it.curr === 'diamonds') {
-            if (state.diamonds < it.price) return showToast('Diamond tidak cukup!');
-            state.diamonds -= it.price;
-          } else {
+          const buyBtn = e.target.closest('[data-gh-buy]');
+          if (buyBtn) {
+            const it = getGhShopCatalog().find(x => x.id === buyBtn.dataset.ghBuy);
+            if (!it) return;
+            ensureEconomyState();
             if (state.coins < it.price) return showToast('Koin tidak cukup!');
             state.coins -= it.price;
+            if (!Array.isArray(state.ownedItems)) state.ownedItems = [];
+            if (!state.ownedItems.includes(it.id)) state.ownedItems.push(it.id);
+            if (!state.equipped) state.equipped = { aura: null, halo: null, weapon: null };
+            state.equipped[it.category] = it.id;
+            state.exp += 10;
+            saveState(); renderAll(); updateGhCurrencyUI(); ghRenderHubShop();
+            showToast(`✅ ${it.name} dibeli & langsung dipasang ke Hero!`);
+            return;
           }
-          state.exp += 10;
-          saveState(); renderAll(); updateGhCurrencyUI();
-          showToast(`✅ Berhasil membeli ${it.name}!`);
+          const eqBtn = e.target.closest('[data-gh-equip]');
+          if (eqBtn) {
+            const it = getGhShopCatalog().find(x => x.id === eqBtn.dataset.ghEquip);
+            if (!it) return;
+            if (!state.equipped) state.equipped = { aura: null, halo: null, weapon: null };
+            state.equipped[it.category] = it.id;
+            saveState(); renderAll(); ghRenderHubShop();
+            showToast(`✅ ${it.name} dipasang ke Hero!`);
+            return;
+          }
+          const uneqBtn = e.target.closest('[data-gh-unequip]');
+          if (uneqBtn) {
+            if (state.equipped) state.equipped[uneqBtn.dataset.ghUnequip] = null;
+            saveState(); renderAll(); ghRenderHubShop();
+            showToast('Item dilepas dari Hero.');
+          }
         });
 
         // Auto-open Game Hub for guest links (?mode=games&room=XXXX)
