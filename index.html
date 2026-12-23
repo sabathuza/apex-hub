@@ -1374,7 +1374,7 @@
     <div class="glass-card rounded-3xl max-w-xs w-full p-6 text-center space-y-4">
       <div class="w-14 h-14 mx-auto rounded-2xl accent-btn flex items-center justify-center text-2xl shadow-lg">🛡️</div>
       <div>
-        <h2 class="text-xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">APEX HUB <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 tracking-normal">v97</span></h2>
+        <h2 class="text-xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">APEX HUB <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 tracking-normal">v98</span></h2>
         <p class="text-[11px] text-slate-400 mt-1">Masukkan PIN 4–8 Digit (Terenkripsi SHA-256)</p>
       </div>
       <input
@@ -9292,7 +9292,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v97 • ${rankInfo.shortLabel}` : `1v1 v97 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v98 • ${rankInfo.shortLabel}` : `1v1 v98 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
@@ -9305,19 +9305,298 @@
         } catch (e) {}
         return mobaAudioCtx;
       };
-      const mobaAnnounce = (text) => {
-        if (mobaMuted) return;
+      // ===== v98 Live Football-Style Commentator (Phonon 4.5M 12MB + Web Speech Fallback) =====
+      const COMM_MODE_KEY = 'apex_moba_comm_mode_v1';
+      let commMode = localStorage.getItem(COMM_MODE_KEY) || 'phonon'; // 'phonon' | 'device' | 'off'
+      if (!['phonon', 'device', 'off'].includes(commMode)) commMode = 'phonon';
+      const elCommBtn = document.getElementById('cl-comm-btn');
+      const elCommCap = document.getElementById('cl-comm-caption');
+      let commCapTimer = null;
+      let commSpeaking = false;
+      let commLastEndAt = 0;
+      let commCurrentPrio = 0;
+      let commCurrentAudio = null;
+      let commLastLine = '';
+      let commTickCd = 5.5;
+      let commKickoffDone = false;
+      let commLowHpMyT = -30, commLowHpEnT = -30;
+      let commBaseWarnAlly = { 75: false, 50: false, 25: false };
+      let commBaseWarnEn = { 75: false, 50: false, 25: false };
+
+      if (!window.__apexPhonon) {
+        window.__apexPhonon = { tts: null, loading: false, failed: false, ready: false };
+      }
+      const updateCommBtnUI = () => {
+        if (!elCommBtn) return;
+        const ph = window.__apexPhonon;
+        if (commMode === 'off') {
+          elCommBtn.textContent = '🎙️ OFF';
+          elCommBtn.className = 'px-1.5 py-1 rounded-lg bg-slate-800/80 border border-white/15 text-[10px] font-bold text-slate-400 active:scale-95 shrink-0 whitespace-nowrap';
+        } else if (commMode === 'device') {
+          elCommBtn.textContent = '🎙️ HP';
+          elCommBtn.className = 'px-1.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-bold text-emerald-100 active:scale-95 shrink-0 whitespace-nowrap';
+        } else {
+          elCommBtn.textContent = ph.ready ? '🎙️ AI●' : (ph.loading ? '🎙️ AI…' : (ph.failed ? '🎙️ HP*' : '🎙️ AI'));
+          elCommBtn.className = 'px-1.5 py-1 rounded-lg bg-indigo-500/25 border border-indigo-400/55 text-[10px] font-bold text-indigo-100 active:scale-95 shrink-0 whitespace-nowrap';
+        }
+      };
+      const showCommCaption = (text) => {
+        if (!elCommCap || !text || text.length <= 2) return;
+        elCommCap.textContent = `🎙️ ${text}`;
+        elCommCap.classList.remove('hidden');
+        if (commCapTimer) clearTimeout(commCapTimer);
+        commCapTimer = setTimeout(() => {
+          if (elCommCap) elCommCap.classList.add('hidden');
+        }, 4200);
+      };
+      const loadPhononEngine = () => {
+        const ph = window.__apexPhonon;
+        if (ph.ready || ph.loading || ph.failed || commMode !== 'phonon') return;
+        ph.loading = true;
+        updateCommBtnUI();
+        (async () => {
+          try {
+            const mod = await import('https://cdn.jsdelivr.net/npm/phonon-tts/+esm');
+            const PhononTTS = mod.PhononTTS || mod.default?.PhononTTS || mod.default;
+            if (!PhononTTS || typeof PhononTTS.load !== 'function') throw new Error('PhononTTS API missing');
+            const tts = await PhononTTS.load({
+              lang: 'en',
+              model: {
+                weights: { q8: './models/phonon-4.5m/model.q8.gguf' },
+                tokenizer: './models/phonon-4.5m/tokenizer.json',
+                config: './models/phonon-4.5m/config.json',
+              },
+            });
+            ph.tts = tts;
+            ph.ready = true;
+            ph.loading = false;
+            updateCommBtnUI();
+          } catch (err) {
+            console.warn('Phonon 4.5M fallback to device voice:', err);
+            ph.loading = false;
+            ph.failed = true;
+            updateCommBtnUI();
+          }
+        })();
+      };
+      const stopCommentator = () => {
         try {
-          if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(text);
-            u.lang = 'en-US';
-            u.rate = 0.96;
-            u.pitch = 0.88;
-            u.volume = 0.95;
-            window.speechSynthesis.speak(u);
+          if (commCurrentAudio) {
+            commCurrentAudio.pause();
+            commCurrentAudio.src = '';
+            commCurrentAudio = null;
           }
         } catch (e) {}
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (e) {}
+        commSpeaking = false;
+        commCurrentPrio = 0;
+        if (commCapTimer) { clearTimeout(commCapTimer); commCapTimer = null; }
+        if (elCommCap) elCommCap.classList.add('hidden');
+      };
+      if (elCommBtn) {
+        updateCommBtnUI();
+        elCommBtn.onclick = () => {
+          commMode = commMode === 'phonon' ? 'device' : (commMode === 'device' ? 'off' : 'phonon');
+          localStorage.setItem(COMM_MODE_KEY, commMode);
+          if (commMode === 'off') stopCommentator();
+          if (commMode === 'phonon') {
+            window.__apexPhonon.failed = false;
+            loadPhononEngine();
+          }
+          updateCommBtnUI();
+          if (commMode !== 'off' && !mobaMuted) {
+            mobaAnnounce(commMode === 'phonon' ? 'AI commentary active!' : 'Voice commentary active!', 3);
+          }
+        };
+      }
+      if (commMode === 'phonon' && !mobaMuted) loadPhononEngine();
+
+      const speakWithDevice = (text) => {
+        try {
+          if (!('speechSynthesis' in window)) { commSpeaking = false; commCurrentPrio = 0; return; }
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-US';
+          u.rate = 1.03;
+          u.pitch = 0.94;
+          u.volume = 0.95;
+          u.onend = () => { commSpeaking = false; commCurrentPrio = 0; commLastEndAt = performance.now(); };
+          u.onerror = () => { commSpeaking = false; commCurrentPrio = 0; commLastEndAt = performance.now(); };
+          window.speechSynthesis.speak(u);
+        } catch (e) {
+          commSpeaking = false;
+          commCurrentPrio = 0;
+        }
+      };
+
+      const mobaAnnounce = (text, priority = 2) => {
+        if (mobaMuted || commMode === 'off' || !text) return;
+        const nowMs = performance.now();
+        if (commSpeaking && priority < commCurrentPrio) return;
+        if (commSpeaking && priority === 1) return;
+        if (priority === 1 && (nowMs - commLastEndAt) < 2200) return;
+
+        commSpeaking = true;
+        commCurrentPrio = priority;
+        commLastLine = text;
+        showCommCaption(text);
+
+        if (priority >= 3) {
+          try { if (commCurrentAudio) { commCurrentAudio.pause(); commCurrentAudio = null; } } catch (e) {}
+          try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        }
+
+        const ph = window.__apexPhonon;
+        if (commMode === 'phonon' && ph.ready && ph.tts && typeof ph.tts.synthWav === 'function') {
+          (async () => {
+            try {
+              const wav = await ph.tts.synthWav(text);
+              if (mobaMuted || s.ended || commMode !== 'phonon') {
+                commSpeaking = false; commCurrentPrio = 0; return;
+              }
+              const url = URL.createObjectURL(wav);
+              const audio = new Audio(url);
+              audio.volume = 0.95;
+              commCurrentAudio = audio;
+              audio.onended = () => {
+                URL.revokeObjectURL(url);
+                if (commCurrentAudio === audio) commCurrentAudio = null;
+                commSpeaking = false; commCurrentPrio = 0; commLastEndAt = performance.now();
+              };
+              audio.onerror = () => {
+                URL.revokeObjectURL(url);
+                if (commCurrentAudio === audio) commCurrentAudio = null;
+                speakWithDevice(text);
+              };
+              await audio.play();
+            } catch (err) {
+              speakWithDevice(text);
+            }
+          })();
+        } else {
+          if (commMode === 'phonon' && !ph.loading && !ph.failed) loadPhononEngine();
+          speakWithDevice(text);
+        }
+      };
+
+      const pickCommLine = (arr) => {
+        if (!arr || !arr.length) return '';
+        const filtered = arr.length > 1 ? arr.filter(x => x !== commLastLine) : arr;
+        return filtered[Math.floor(Math.random() * filtered.length)];
+      };
+
+      const commentatorTick = (dt) => {
+        if (mobaMuted || commMode === 'off' || s.ended) return;
+        // Kick-off opener
+        if (!commKickoffDone && s.elapsed >= 1.2) {
+          commKickoffDone = true;
+          commTickCd = 7.5;
+          mobaAnnounce(pickCommLine([
+            'And we are underway here in the Arena! Both sides charging out of spawn.',
+            'Kick off! Let us see who takes early control of the midfield!',
+            'The battle begins! All eyes on the opening clash!'
+          ]), 2);
+          return;
+        }
+        // Base HP milestone alerts
+        if (enBase && enBase.alive) {
+          const ep = (enBase.hp / enBase.maxHp) * 100;
+          for (const thr of [75, 50, 25]) {
+            if (!commBaseWarnEn[thr] && ep <= thr) {
+              commBaseWarnEn[thr] = true;
+              mobaAnnounce(pickCommLine([
+                `Heavy pressure on the enemy base! Down to ${thr} percent!`,
+                `The enemy crystal is cracking! Huge push right now!`
+              ]), 2);
+              commTickCd = 6.5;
+              return;
+            }
+          }
+        }
+        if (myBase && myBase.alive) {
+          const mp = (myBase.hp / myBase.maxHp) * 100;
+          for (const thr of [75, 50, 25]) {
+            if (!commBaseWarnAlly[thr] && mp <= thr) {
+              commBaseWarnAlly[thr] = true;
+              mobaAnnounce(pickCommLine([
+                `Danger at the back! Your base is down to ${thr} percent!`,
+                `Watch out! The opponents are hammering your base!`
+              ]), 2);
+              commTickCd = 6.5;
+              return;
+            }
+          }
+        }
+        commTickCd -= dt;
+        if (commTickCd > 0 || commSpeaking) return;
+        commTickCd = 7.0 + Math.random() * 3.5;
+
+        const enemies = units.filter(u => u.alive && u.team === 'enemy' && u.kind === 'hero');
+        const nearestEn = enemies.reduce((best, u) => {
+          const d = Math.hypot(u.x - player.x, u.y - player.y);
+          return (!best || d < best.d) ? { u, d } : best;
+        }, null);
+
+        // Priority play-by-play based on live match state
+        if (player.alive && player.hp / player.maxHp < 0.28 && (s.elapsed - commLowHpMyT > 22)) {
+          commLowHpMyT = s.elapsed;
+          mobaAnnounce(pickCommLine([
+            'Running on fumes! Can you survive that escape?',
+            'Critical health! Time to fall back and recover!',
+            'Oh, that was razor close! Low health right now!'
+          ]), 1);
+          return;
+        }
+        if (nearestEn && nearestEn.u.hp / nearestEn.u.maxHp < 0.28 && nearestEn.d < 360 && (s.elapsed - commLowHpEnT > 20)) {
+          commLowHpEnT = s.elapsed;
+          mobaAnnounce(pickCommLine([
+            `${nearestEn.u.name} is hurt bad! Finish the play!`,
+            `There is the opening! ${nearestEn.u.name} is hanging by a thread!`,
+            'What a chance to secure the knockout!'
+          ]), 1);
+          return;
+        }
+        if (player.alive && nearestEn && nearestEn.d < 235) {
+          mobaAnnounce(pickCommLine([
+            `Head to head in the center! Trading shots with ${nearestEn.u.name}!`,
+            'Fast footwork, nonstop pressure! What a duel!',
+            'Nobody backing down here! Intense exchange in the lane!',
+            'Shoulder to shoulder in the fight! Pure energy!'
+          ]), 1);
+          return;
+        }
+        if (player.alive && (player.blueT > 0 || player.redT > 0)) {
+          mobaAnnounce(pickCommLine([
+            player.redT > 0 ? 'Powered up with the red buff! Big damage on the field!' : 'Flying across the pitch with that green speed buff!',
+            'Buff secured and moving with serious confidence!'
+          ]), 1);
+          return;
+        }
+        // Scoreboard flow commentary
+        if (s.allyScore > s.enemyScore + 1) {
+          mobaAnnounce(pickCommLine([
+            `Commanding lead at ${s.allyScore} to ${s.enemyScore}! Keep the tempo high!`,
+            `Dominating possession right now, ${s.allyScore} to ${s.enemyScore}!`
+          ]), 1);
+        } else if (s.enemyScore > s.allyScore + 1) {
+          mobaAnnounce(pickCommLine([
+            `Trailing ${s.allyScore} to ${s.enemyScore}, looking for a big comeback play!`,
+            'Behind on the board, time to turn the tide!'
+          ]), 1);
+        } else if (s.allyScore === s.enemyScore && s.allyScore > 0) {
+          mobaAnnounce(pickCommLine([
+            `Deadlocked at ${s.allyScore} apiece! Anyone could take this!`,
+            'Neck and neck in the Arena! Pure tension!'
+          ]), 1);
+        } else {
+          mobaAnnounce(pickCommLine([
+            'Steady buildup here, waiting for the next big break.',
+            'Both sides jockeying for position across the map.',
+            'Smart spacing right now as the wave pushes forward.'
+          ]), 1);
+        }
       };
       const playHeroShotSfx = () => {
         if (mobaMuted) return;
@@ -10209,14 +10488,14 @@
               s.normKills = (s.normKills || 0) + heroScale;
               s.streak = (s.elapsed - s.lastKillAt <= 16) ? s.streak + 1 : 1;
               s.lastKillAt = s.elapsed;
-              if (!s.firstBloodDone) { s.firstBloodDone = true; showStreak('🩸 FIRST BLOOD!'); mobaAnnounce('First Blood!'); }
-              else if (s.streak === 2) { showStreak('🔥 DOUBLE KILL!'); mobaAnnounce('Double Kill!'); }
-              else if (s.streak === 3) { showStreak('⚡ TRIPLE KILL!'); mobaAnnounce('Triple Kill!'); }
-              else if (s.streak >= 4) { showStreak('👑 LEGENDARY!'); mobaAnnounce('Legendary!'); }
-              else mobaAnnounce('You have slain an enemy!');
+              if (!s.firstBloodDone) { s.firstBloodDone = true; showStreak('🩸 FIRST BLOOD!'); mobaAnnounce('First Blood! What an opening strike!', 3); }
+              else if (s.streak === 2) { showStreak('🔥 DOUBLE KILL!'); mobaAnnounce('Double Kill! Unstoppable form!', 3); }
+              else if (s.streak === 3) { showStreak('⚡ TRIPLE KILL!'); mobaAnnounce('Triple Kill! Pure brilliance!', 3); }
+              else if (s.streak >= 4) { showStreak('👑 LEGENDARY!'); mobaAnnounce('Legendary! What a performance!', 3); }
+              else mobaAnnounce('Boom! You knocked them down!', 3);
               grantHeroExp(attacker, (85 + Math.max(0, (target.lv - attacker.lv) * 15)) * heroScale);
             } else {
-              if (!s.firstBloodDone) { s.firstBloodDone = true; showStreak('🩸 FIRST BLOOD!'); mobaAnnounce('First Blood!'); }
+              if (!s.firstBloodDone) { s.firstBloodDone = true; showStreak('🩸 FIRST BLOOD!'); mobaAnnounce('First Blood! What an opening strike!', 3); }
               if (attacker && attacker.kind === 'hero') grantHeroExp(attacker, 85 * heroScale);
               if (player.alive && Math.hypot(player.x - target.x, player.y - target.y) < 320) {
                 s.assists++; gainExp(22 * heroScale);
@@ -10229,7 +10508,7 @@
             if (attacker && attacker.kind === 'hero') grantHeroExp(attacker, 85);
             if (target.isPlayer) {
               s.deaths++; s.streak = 0;
-              mobaAnnounce('You have been slain!');
+              mobaAnnounce('Oh! Caught out and taken down!', 3);
               showFeed(`💔 Kamu tumbang oleh ${killerName}!`);
               s.log.unshift(`💔 Kamu tumbang oleh ${killerName} (${s.allyScore}-${s.enemyScore})`);
             } else {
@@ -10264,6 +10543,7 @@
               s.jungleKills++;
               s.bonusCoins = (s.bonusCoins || 0) + 12;
               showFeed(target.buff === 'blue' ? '🟢 Buff Hijau! +35% Speed, +30% ASPD, Regen & +12🪙' : '🔴 Buff Merah! +40% ATK, Perisai 120 & +12🪙');
+              mobaAnnounce(target.buff === 'blue' ? 'Green buff captured! Big speed boost!' : 'Red buff secured! Massive attack power!', 2);
             } else {
               showFeed(`🐾 ${attacker.name} mengambil ${target.name} (+38 EXP)!`);
             }
@@ -10275,8 +10555,9 @@
           playExplosionSfx();
           if (target.team === 'enemy') {
             showFeed(`💥 Turret T${target.tier} lawan hancur! (+65 EXP tim)`);
+            mobaAnnounce(`Goal! Enemy turret tier ${target.tier} destroyed!`, 3);
             for (const al of units) if (al.team === 'ally') grantHeroExp(al, 65);
-          } else showFeed(`⚠️ Turret T${target.tier} kita hancur!`);
+          } else { showFeed(`⚠️ Turret T${target.tier} kita hancur!`); mobaAnnounce(`Trouble! Your tier ${target.tier} turret has fallen!`, 3); }
         } else if (target.kind === 'base') {
           fxRings.push({ x: target.x, y: target.y, r: 16, maxR: 120, col: '#facc15' });
           playExplosionSfx();
@@ -10711,7 +10992,7 @@
       };
 
       document.getElementById('cl-exit-btn').onclick = () => {
-        s.ended = true; cleanupListeners(); ghClearLoops(); ov.classList.add('hidden'); ghOpenLobby();
+        s.ended = true; stopMobaBgm(); stopCommentator(); cleanupListeners(); ghClearLoops(); ov.classList.add('hidden'); ghOpenLobby();
       };
 
       const finish = (win, reason) => {
@@ -10722,7 +11003,7 @@
           if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
           if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
         } catch (e) {}
-        stopMobaBgm(); mobaAnnounce(win ? 'Victory!' : 'Defeat!'); document.removeEventListener('visibilitychange', onVisChange); cleanupListeners(); ghClearLoops(); ov.classList.add('hidden');
+        stopMobaBgm(); mobaAnnounce(win ? 'Full time! Victory is yours!' : 'Full time! Defeat this round, rematch soon!', 3); document.removeEventListener('visibilitychange', onVisChange); cleanupListeners(); ghClearLoops(); ov.classList.add('hidden');
         const baseCoins = (isBrawl ? 90 : 64) + (s.bonusCoins || 0) * 3 + Math.max(rankInfo.coinBonus || 0, matchBal.ally.coinBonus || 0);
         const baseExp = (isBrawl ? 140 : 90) + Math.round((isBrawl ? (s.normKills || 0) : s.kills) * 15) + s.jungleKills * 20;
         const bonusDm = isBrawl ? 3 : 2;
@@ -10920,13 +11201,13 @@
           if (n >= 1 && n !== lastCdShown) {
             lastCdShown = n;
             if (elCountdownNum) elCountdownNum.textContent = String(n);
-            mobaAnnounce(String(n));
+            mobaAnnounce(String(n), 3);
           }
           if (countdownT <= 0) {
             countdownGoT = 0.7;
             if (elCountdownLbl) elCountdownLbl.textContent = 'MULAI!';
             if (elCountdownNum) elCountdownNum.textContent = '⚔️';
-            mobaAnnounce('Battle Start!');
+            mobaAnnounce('Battle Start!', 3);
           }
         } else {
           if (countdownGoT > 0) {
@@ -10936,6 +11217,7 @@
             elCountdownBox.classList.add('hidden');
           }
           s.elapsed += dt;
+          commentatorTick(dt);
         }
 
         if (!inCountdown) {
@@ -12186,6 +12468,7 @@ window.closeGameHubSafe = function() {
           <span id="cl-score-enemy" class="text-sm font-black text-rose-200 leading-none">0</span>
           <span class="text-[9px] text-rose-300 uppercase">Lawan</span>
         </div>
+        <button id="cl-comm-btn" type="button" title="Komentator (Phonon AI / HP / Off)" class="px-1.5 py-1 rounded-lg bg-indigo-500/25 border border-indigo-400/50 text-[10px] font-bold text-indigo-100 active:scale-95 shrink-0 whitespace-nowrap">🎙️ AI</button>
         <button id="cl-sound-btn" type="button" title="Suara / Musik" class="px-2 py-1 rounded-lg bg-slate-800/80 border border-white/20 text-[11px] text-slate-100 active:scale-95 shrink-0">🔊</button>
         <button id="cl-exit-btn" type="button" class="hidden px-2 py-1 rounded-lg bg-rose-900/75 border border-rose-400/40 text-[10px] text-rose-100 active:scale-95 shrink-0">✕</button>
       </div>
@@ -12194,6 +12477,7 @@ window.closeGameHubSafe = function() {
     <!-- Main Playfield Stage (Locked 16:9 Viewport + Native Animated DOM Sprites) -->
     <div id="cl-stage" class="relative flex-1 min-h-0 w-full bg-slate-950 flex items-center justify-center overflow-hidden">
       <div id="cl-orient-hint" class="hidden absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/50 text-[10px] font-bold text-amber-100 pointer-events-none z-40 whitespace-nowrap">📱 Putar HP menyamping untuk layar penuh</div>
+      <div id="cl-comm-caption" class="hidden absolute top-2 left-1/2 -translate-x-1/2 max-w-[82%] px-3 py-1 rounded-full bg-slate-950/75 border border-indigo-400/45 text-[10px] font-semibold text-indigo-100 pointer-events-none z-30 truncate shadow-lg backdrop-blur-sm">🎙️</div>
 
       <div id="cl-viewport">
         <canvas id="cl-canvas" width="960" height="540" class="w-full h-full block touch-none"></canvas>
