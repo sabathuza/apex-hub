@@ -1374,7 +1374,7 @@
     <div class="glass-card rounded-3xl max-w-xs w-full p-6 text-center space-y-4">
       <div class="w-14 h-14 mx-auto rounded-2xl accent-btn flex items-center justify-center text-2xl shadow-lg">🛡️</div>
       <div>
-        <h2 class="text-xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">APEX HUB <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 tracking-normal">v98</span></h2>
+        <h2 class="text-xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">APEX HUB <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 tracking-normal">v100</span></h2>
         <p class="text-[11px] text-slate-400 mt-1">Masukkan PIN 4–8 Digit (Terenkripsi SHA-256)</p>
       </div>
       <input
@@ -1743,7 +1743,7 @@
         </div>
 
         <div class="grid grid-cols-2 gap-1.5">
-          <button id="mode-bot-btn" type="button" class="py-2 rounded-xl text-[11px] font-bold accent-btn">🤖 Lawan Bot</button>
+          <button id="mode-bot-btn" type="button" class="py-2 rounded-xl text-[11px] font-bold accent-btn">⚔️ Duel Cepat</button>
           <button id="mode-pvp-btn" type="button" class="py-2 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 border border-white/10">🌐 Lawan Online</button>
         </div>
 
@@ -3963,6 +3963,7 @@
     // ---- Reflex Mini Game ----
     let reflexActive = false, reflexHits = 0, reflexTimer = null;
     function startReflexGame() {
+      window.apexComm?.startGameCommentary('reflex');
       if (reflexActive) return;
       reflexActive = true; reflexHits = 0;
       const st = document.getElementById('reflex-stage');
@@ -6545,8 +6546,291 @@
       }
     }
 
+    // ===== v100 Global Live Play-by-Play Commentator (All Games: Phonon 4.5M 12MB + Device Fallback) =====
+    window.apexComm = (() => {
+      const MODE_KEY = 'apex_moba_comm_mode_v1';
+      let mode = localStorage.getItem(MODE_KEY) || 'phonon';
+      if (!['phonon', 'device', 'off'].includes(mode)) mode = 'phonon';
+      if (!window.__apexPhonon) {
+        window.__apexPhonon = { tts: null, loading: false, failed: false, ready: false, lastErr: '' };
+      }
+      let speaking = false, lastEndAt = 0, currentPrio = 0, currentAudio = null, lastLine = '';
+      let capTimer = null, miniTimer = null, miniGameId = null;
+
+      const GAME_LINES = {
+        shadow: [
+          'Shadow Duel underway! Sharp timing makes all the difference!',
+          'Both fighters circling closely, looking for the decisive strike!',
+          'Quick reflexes needed here! One clean hit can swing the round!'
+        ],
+        cards: [
+          'Cards on the table! Who holds the winning hand this round?',
+          'High tension in the card duel! Play it smart and read your rival!',
+          'Every flip counts! Big momentum up for grabs right now!'
+        ],
+        beam: [
+          'Beam Clash heating up! Tap faster to push the energy back!',
+          'Power levels surging! Keep that pressure on the clash line!',
+          'Pure raw power in the middle! Do not let up for a second!'
+        ],
+        mines: [
+          'Stepping carefully across the board! One wrong tile changes everything!',
+          'Nerves of steel! How far will you push your luck on the next pick?',
+          'Calculated moves right now! Clear tiles and build that multiplier!'
+        ],
+        dice: [
+          'Dice are rolling! Big swing coming up on this turn!',
+          'All eyes on the next roll! Fortune favors the bold!',
+          'Neck and neck in the dice showdown! Let us see the numbers!'
+        ],
+        boss: [
+          'The giant boss stands tall! Keep attacking and dodge the heavy blows!',
+          'Relentless pressure on the boss! Every hit brings victory closer!',
+          'Huge damage windows opening up! Stay aggressive and stay alive!'
+        ],
+        tower: [
+          'Climbing the endless tower! Tougher challengers waiting ahead!',
+          'Steady climb! Clear this floor and keep your streak alive!',
+          'One floor at a time! The summit is calling!'
+        ],
+        race: [
+          'Blazing speed on the course! Weave cleanly through every gap!',
+          'Fast pacing right now! Keep your rhythm and chase that high score!',
+          'Flying past obstacles! What a thrilling run!'
+        ],
+        meteor: [
+          'Incoming meteors! Stay locked in and protect your line!',
+          'Heavy shower overhead! Fast reactions keeping you in the game!',
+          'Clearing the skies! Keep that defense airtight!'
+        ],
+        catch: [
+          'Energy orbs dropping fast! Keep moving and rack up the combo!',
+          'Great footwork! Grab every golden surge while dodging the hazards!',
+          'Momentum building nicely! Keep that streak rolling!'
+        ],
+        match: [
+          'Fast eyes on the board! Chain those elements for massive combos!',
+          'Great flow! Keep spotting pairs and push the score higher!',
+          'Smart matches right now! Every combo keeps the clock alive!'
+        ],
+        jump: [
+          'Leaping from cloud to cloud! Keep climbing higher and higher!',
+          'Smooth landings! Stay balanced and aim for a new record height!',
+          'Soaring above the skyline! Do not miss that next platform!'
+        ],
+        reflex: [
+          'Reflex arena live! Lock onto every target the instant it pops!',
+          'Lightning quick hands! Keep your focus razor sharp!',
+          'Pure speed and precision! Push that reaction score to the limit!'
+        ],
+        _default: [
+          'Great action underway! Keep the tempo high!',
+          'Stay focused and seize the next big opening!',
+          'Pure competitive energy right here!'
+        ]
+      };
+
+      const ensureGlobalUI = () => {
+        if (!document.getElementById('gh-comm-caption')) {
+          const cap = document.createElement('div');
+          cap.id = 'gh-comm-caption';
+          cap.className = 'hidden fixed top-14 left-1/2 -translate-x-1/2 max-w-[88vw] px-3 py-1 rounded-full bg-slate-950/80 border border-indigo-400/45 text-[10px] font-semibold text-indigo-100 pointer-events-none z-[120] truncate shadow-lg backdrop-blur-sm';
+          document.body.appendChild(cap);
+        }
+        if (!document.getElementById('gh-comm-fab')) {
+          const btn = document.createElement('button');
+          btn.id = 'gh-comm-fab';
+          btn.type = 'button';
+          btn.title = 'Komentator Global (AI / HP / OFF)';
+          btn.className = 'hidden fixed bottom-3 left-3 z-[120] px-2.5 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/55 text-[10px] font-bold text-indigo-100 shadow-lg backdrop-blur-sm active:scale-95';
+          btn.onclick = () => cycleMode();
+          document.body.appendChild(btn);
+        }
+      };
+
+      const getCaptionEl = () => {
+        const mobaCap = document.getElementById('cl-comm-caption');
+        const ov = document.getElementById('cl-fullscreen-overlay');
+        if (mobaCap && ov && !ov.classList.contains('hidden')) return mobaCap;
+        return document.getElementById('gh-comm-caption');
+      };
+
+      const syncBtns = () => {
+        ensureGlobalUI();
+        const ph = window.__apexPhonon;
+        const label = mode === 'off' ? '🎙️ OFF' : (mode === 'device' ? '🎙️ HP' : (ph.ready ? '🎙️ AI●' : (ph.loading ? '🎙️ AI…' : (ph.failed ? '🎙️ HP*' : '🎙️ AI'))));
+        const cls = mode === 'off'
+          ? 'bg-slate-800/80 border-white/15 text-slate-400'
+          : (mode === 'device' ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-100' : 'bg-indigo-500/25 border-indigo-400/55 text-indigo-100');
+        const mobaBtn = document.getElementById('cl-comm-btn');
+        if (mobaBtn) {
+          mobaBtn.textContent = label;
+          mobaBtn.className = `px-1.5 py-1 rounded-lg border text-[10px] font-bold active:scale-95 shrink-0 whitespace-nowrap ${cls}`;
+        }
+        const fab = document.getElementById('gh-comm-fab');
+        if (fab) {
+          fab.textContent = label;
+          fab.className = `fixed bottom-3 left-3 z-[120] px-2.5 py-1 rounded-full border text-[10px] font-bold shadow-lg backdrop-blur-sm active:scale-95 ${cls} ${miniGameId ? '' : 'hidden'}`;
+        }
+      };
+
+      const showCaption = (text) => {
+        ensureGlobalUI();
+        const el = getCaptionEl();
+        if (!el || !text || text.length <= 2) return;
+        el.textContent = `🎙️ ${text}`;
+        el.classList.remove('hidden');
+        if (capTimer) clearTimeout(capTimer);
+        capTimer = setTimeout(() => {
+          document.getElementById('gh-comm-caption')?.classList.add('hidden');
+          document.getElementById('cl-comm-caption')?.classList.add('hidden');
+        }, 4200);
+      };
+
+      const loadPhonon = () => {
+        const ph = window.__apexPhonon;
+        if (ph.ready || ph.loading || ph.failed || mode !== 'phonon') return;
+        ph.loading = true;
+        ph.lastErr = '';
+        syncBtns();
+        (async () => {
+          try {
+            const baseDir = new URL('models/phonon-4.5m/', window.location.href).href;
+            const cfgUrl = baseDir + 'config.json';
+            const tokUrl = baseDir + 'tokenizer.json';
+            const wgtUrl = baseDir + 'model.q8.gguf';
+            const chk = await fetch(cfgUrl, { method: 'HEAD' }).catch(() => null);
+            if (chk && !chk.ok) throw new Error(`config.json HTTP ${chk.status}`);
+            let mod = null;
+            try {
+              mod = await import('https://cdn.jsdelivr.net/npm/phonon-tts/+esm');
+            } catch (e1) {
+              mod = await import('https://esm.sh/phonon-tts');
+            }
+            const PhononTTS = mod.PhononTTS || mod.default?.PhononTTS || mod.default;
+            if (!PhononTTS || typeof PhononTTS.load !== 'function') throw new Error('PhononTTS API missing');
+            const tts = await PhononTTS.load({
+              lang: 'en',
+              model: { weights: { q8: wgtUrl }, tokenizer: tokUrl, config: cfgUrl },
+            });
+            ph.tts = tts; ph.ready = true; ph.loading = false;
+            syncBtns();
+            showCaption('Phonon 4.5M AI siap!');
+          } catch (err) {
+            const msg = (err && (err.message || String(err))) || 'Unknown error';
+            ph.lastErr = msg; ph.loading = false; ph.failed = true;
+            syncBtns();
+            showCaption(`AI error -> pakai HP: ${msg.slice(0, 72)}`);
+          }
+        })();
+      };
+
+      const speakDevice = (text) => {
+        try {
+          if (!('speechSynthesis' in window)) { speaking = false; currentPrio = 0; return; }
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-US';
+          u.rate = 1.03; u.pitch = 0.94; u.volume = 0.95;
+          u.onend = () => { speaking = false; currentPrio = 0; lastEndAt = performance.now(); };
+          u.onerror = () => { speaking = false; currentPrio = 0; lastEndAt = performance.now(); };
+          window.speechSynthesis.speak(u);
+        } catch (e) { speaking = false; currentPrio = 0; }
+      };
+
+      const say = (text, priority = 2, opts = {}) => {
+        if (mode === 'off' || !text) return;
+        const clean = String(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/[`*_#<>]/g, '').replace(/\s+/g, ' ').trim();
+        if (!clean) return;
+        const nowMs = performance.now();
+        if (speaking && priority < currentPrio) return;
+        if (speaking && priority === 1) return;
+        if (priority === 1 && (nowMs - lastEndAt) < 2200) return;
+
+        speaking = true; currentPrio = priority; lastLine = clean;
+        showCaption(clean);
+        if (priority >= 3) {
+          try { if (currentAudio) { currentAudio.pause(); currentAudio = null; } } catch (e) {}
+          try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        const ph = window.__apexPhonon;
+        if (mode === 'phonon' && ph.ready && ph.tts && typeof ph.tts.synthWav === 'function') {
+          (async () => {
+            try {
+              const wav = await ph.tts.synthWav(clean);
+              if (mode !== 'phonon' || (opts.isCancelled && opts.isCancelled())) {
+                speaking = false; currentPrio = 0; return;
+              }
+              const url = URL.createObjectURL(wav);
+              const audio = new Audio(url);
+              audio.volume = 0.95;
+              currentAudio = audio;
+              audio.onended = () => { URL.revokeObjectURL(url); if (currentAudio === audio) currentAudio = null; speaking = false; currentPrio = 0; lastEndAt = performance.now(); };
+              audio.onerror = () => { URL.revokeObjectURL(url); if (currentAudio === audio) currentAudio = null; speakDevice(clean); };
+              await audio.play();
+            } catch (err) { speakDevice(clean); }
+          })();
+        } else {
+          if (mode === 'phonon' && !ph.loading && !ph.failed) loadPhonon();
+          speakDevice(clean);
+        }
+      };
+
+      const stop = () => {
+        try { if (currentAudio) { currentAudio.pause(); currentAudio.src = ''; currentAudio = null; } } catch (e) {}
+        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        speaking = false; currentPrio = 0;
+        if (capTimer) { clearTimeout(capTimer); capTimer = null; }
+        document.getElementById('gh-comm-caption')?.classList.add('hidden');
+        document.getElementById('cl-comm-caption')?.classList.add('hidden');
+      };
+
+      const stopGameCommentary = () => {
+        if (miniTimer) { clearInterval(miniTimer); miniTimer = null; }
+        miniGameId = null;
+        syncBtns();
+      };
+
+      const startGameCommentary = (gameId) => {
+        stopGameCommentary();
+        miniGameId = gameId || '_default';
+        syncBtns();
+        if (mode === 'phonon') loadPhonon();
+        const pool = GAME_LINES[miniGameId] || GAME_LINES._default;
+        const pick = () => {
+          const opts = pool.length > 1 ? pool.filter(x => x !== lastLine) : pool;
+          return opts[Math.floor(Math.random() * opts.length)];
+        };
+        if (mode !== 'off') say(pick(), 2);
+        miniTimer = setInterval(() => {
+          if (mode === 'off' || !miniGameId || speaking) return;
+          say(pick(), 1);
+        }, 10500);
+      };
+
+      const cycleMode = () => {
+        mode = mode === 'phonon' ? 'device' : (mode === 'device' ? 'off' : 'phonon');
+        localStorage.setItem(MODE_KEY, mode);
+        if (mode === 'off') stop();
+        if (mode === 'phonon') { window.__apexPhonon.failed = false; loadPhonon(); }
+        syncBtns();
+        if (mode !== 'off') say(mode === 'phonon' ? 'AI commentary active!' : 'Voice commentary active!', 3);
+      };
+
+      return {
+        getMode: () => mode,
+        say, stop, loadPhonon, syncBtns, cycleMode,
+        startGameCommentary, stopGameCommentary
+      };
+    })();
+
     function speakApexAi(rawText, mode = 'commentator') {
-      if (!aiVoiceOn || !('speechSynthesis' in window) || !rawText) return;
+      if (!aiVoiceOn || !rawText) return;
+      if (mode === 'commentator' && window.apexComm && window.apexComm.getMode() !== 'off') {
+        window.apexComm.say(rawText, 2);
+        return;
+      }
+      if (!('speechSynthesis' in window)) return;
       const clean = String(rawText)
         .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
         .replace(/[`*_#<>]/g, '')
@@ -7165,7 +7449,7 @@
         gainC = isSolo ? 0 : 3;
         gainExp = Math.round(exp * 0.25);
         ptsDelta = isSolo ? -6 : -10;
-        noteTxt = isSolo ? 'Kalah lawan bot tidak memberi koin (0 🪙) & poin rank berkurang -6.' : 'Kalah PvP: +3 🪙 hiburan & poin rank berkurang -10.';
+        noteTxt = isSolo ? 'Kalah duel tidak memberi koin (0 🪙) & poin rank berkurang -6.' : 'Kalah PvP: +3 🪙 hiburan & poin rank berkurang -10.';
         state.coins += gainC;
         state.exp += gainExp;
         state.rankPoints = Math.max(0, state.rankPoints + ptsDelta);
@@ -7175,6 +7459,7 @@
       }
       saveState(); checkEvolution(); renderAll();
       updateGhCurrencyUI();
+      window.apexComm?.stopGameCommentary();
       ghShowEndActions(win, ghActiveGame);
       ghShowMatchSummary({
         win, gameId: ghActiveGame, lv: playedLv, isSolo,
@@ -7199,7 +7484,7 @@
         const disabledPvp = ghMode === 'pvp' && !g.pvp;
         const badge = g.pvp
           ? `<span class="text-[8px] font-black px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">SOLO + PVP</span>`
-          : `<span class="text-[8px] font-black px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/30">SOLO AI</span>`;
+          : `<span class="text-[8px] font-black px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/30">SOLO</span>`;
         const lvM = ghGetLvlMeta(g.id);
         const lvBadge = g.id === 'arena' ? '' : ` • LV ${lvM.selected}/${lvM.unlocked}`;
         const extra = (g.id === 'race' && bestFly > 0 ? ` • Rekor: ${bestFly}` : '') + lvBadge;
@@ -7228,6 +7513,7 @@
     }
 
     function ghOpenLobby() {
+      window.apexComm?.stopGameCommentary();
       ghClearLoops();
       ghActiveGame = null;
       ghGameState = null;
@@ -7393,6 +7679,7 @@
 
     // ---- GAME 1: SHADOW DUEL (3-Lane Clash + AI 1x Pattern) ----
     async function ghStartShadowDuel() {
+      window.apexComm?.startGameCommentary('shadow');
       const hero = ghGetHero();
       const opp = ghMode === 'pvp' && ghOpp ? { ...ghOpp, maxHp: ghOpp.hp } : ghGetBot();
       const pMax = Math.round(hero.hp * 1.65);
@@ -7406,7 +7693,7 @@
       };
       ghRenderShadowUI();
       if (ghMode === 'solo') {
-        ghSetBanner('🤖 AI sedang meracik gaya bertarung lawan (1× saja di awal)...');
+        ghSetBanner('⚔️ Mencari lawan yang seimbang...');
         const raw = await quickAiCall(
           'Balas HANYA JSON: {"atk":[0,1,2,0,1],"def":[1,2,0,1,2],"taunt":"kalimat pendek <= 10 kata"} (0=Atas,1=Tengah,2=Bawah).',
           `Lawan: ${opp.name} (${opp.elem}) vs ${hero.name}.`, 100
@@ -7525,6 +7812,7 @@
     ];
 
     async function ghStartCardsGame() {
+      window.apexComm?.startGameCommentary('cards');
       const hero = ghGetHero();
       const opp = ghMode === 'pvp' && ghOpp ? { ...ghOpp, maxHp: ghOpp.hp } : ghGetBot();
       const pMax = Math.round(hero.hp * 1.65);
@@ -7632,6 +7920,7 @@
 
     // ---- GAME 3: ADU SINAR ENERGI (Beam Clash) ----
     function ghStartBeamClash() {
+      window.apexComm?.startGameCommentary('beam');
       const hero = ghGetHero();
       const opp = ghMode === 'pvp' && ghOpp ? ghOpp : ghGetBot();
       ghGameState = { hero, opp, myTaps: 0, oppTaps: 0, surge: 0, freezeOpp: 0, timeLeft: 14, over: false };
@@ -7717,6 +8006,7 @@
 
     // ---- GAME 4: TEBAK BOM ELEMEN (Arena Mines 4x4) ----
     function ghStartMinesGame() {
+      window.apexComm?.startGameCommentary('mines');
       const hero = ghGetHero();
       const opp = ghMode === 'pvp' && ghOpp ? { ...ghOpp, maxHp: ghOpp.hp } : ghGetBot();
       const bombs = new Set();
@@ -7842,6 +8132,7 @@
     }
 
     function ghStartDiceGame() {
+      window.apexComm?.startGameCommentary('dice');
       const hero = ghGetHero();
       const opp = ghMode === 'pvp' && ghOpp ? { ...ghOpp, maxHp: ghOpp.hp } : ghGetBot();
       const pMax = Math.round(hero.hp * 1.6);
@@ -8025,6 +8316,7 @@
 
     // ---- GAME 6: BOSS RAID BERFASE (AI 1x at Start!) ----
     async function ghStartBossRaid() {
+      window.apexComm?.startGameCommentary('boss');
       const hero = ghGetHero();
       const boss = ghGetBot('Titan Obsidian', 'Api', 2.3);
       ghGameState = {
@@ -8094,6 +8386,7 @@
 
     // ---- GAME 7: MENARA TANTANGAN (5-Floor Survival, AI 1x at Start!) ----
     async function ghStartTowerGame() {
+      window.apexComm?.startGameCommentary('tower');
       const hero = ghGetHero();
       ghGameState = {
         hero, pHp: hero.hp, pMax: hero.hp, floor: 1, opp: ghGetBot('Penjaga Lantai 1', 'Api', 0.65),
@@ -8152,6 +8445,7 @@
 
     // ---- GAME 8: BALAP TERBANG MONSTER (Canvas Flappy Flight) ----
     function ghStartFlyRace() {
+      window.apexComm?.startGameCommentary('race');
       const hero = ghGetHero();
       const body = document.getElementById('gh-game-body');
       body.innerHTML = `
@@ -8540,6 +8834,7 @@
 
     // ---- NEW GAME 9: ☄️ METEOR DEFENSE (Mobile Legends Layla-style Shooter!) ----
     function ghStartMeteorDefense() {
+      window.apexComm?.startGameCommentary('meteor');
       const hero = ghGetHero();
       const { lv, hpMult } = ghDiffMult('meteor');
       const targetKills = 10 + lv * 4;
@@ -8649,6 +8944,7 @@
 
     // ---- NEW GAME 10: 🍎 TANGKAP ENERGI (Pou Food Drop Adaptation!) ----
     function ghStartCatchEnergy() {
+      window.apexComm?.startGameCommentary('catch');
       const hero = ghGetHero();
       const { lv } = ghDiffMult('catch');
       const goal = 10 + lv * 3;
@@ -8711,6 +9007,7 @@
 
     // ---- NEW GAME 11: 🎨 SAMAKAN ELEMEN (Pou Color Match + Animated Gladiator Attacks!) ----
     function ghStartElementMatch() {
+      window.apexComm?.startGameCommentary('match');
       const hero = ghGetHero();
       const { lv, hpMult } = ghDiffMult('match');
       const opp = ghGetBot(`Guard LV${lv}`, lv % 2 ? 'Api' : 'Petir', hpMult);
@@ -8773,6 +9070,7 @@
 
     // ---- NEW GAME 12: 🐸 LOMPAT AWAN (Harder: Moving, Fragile, Spike & Spring Clouds!) ----
     function ghStartCloudJump() {
+      window.apexComm?.startGameCommentary('jump');
       const hero = ghGetHero();
       const { lv } = ghDiffMult('jump');
       const goalH = 90 + lv * 45;
@@ -9292,7 +9590,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v98 • ${rankInfo.shortLabel}` : `1v1 v98 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v100 • ${rankInfo.shortLabel}` : `1v1 v100 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
@@ -9353,33 +9651,55 @@
         const ph = window.__apexPhonon;
         if (ph.ready || ph.loading || ph.failed || commMode !== 'phonon') return;
         ph.loading = true;
+        ph.lastErr = '';
         updateCommBtnUI();
         (async () => {
           try {
-            const mod = await import('https://cdn.jsdelivr.net/npm/phonon-tts/+esm');
+            // v99: Resolve FULL absolute URLs so Web Worker inside CDN module finds GitHub Pages files properly
+            const baseDir = new URL('models/phonon-4.5m/', window.location.href).href;
+            const cfgUrl = baseDir + 'config.json';
+            const tokUrl = baseDir + 'tokenizer.json';
+            const wgtUrl = baseDir + 'model.q8.gguf';
+
+            // Quick existence check on config.json first to give a clear error if path/deploy is missing
+            const chk = await fetch(cfgUrl, { method: 'HEAD' }).catch(() => null);
+            if (chk && !chk.ok) throw new Error(`File config.json HTTP ${chk.status}`);
+
+            let mod = null;
+            try {
+              mod = await import('https://cdn.jsdelivr.net/npm/phonon-tts/+esm');
+            } catch (e1) {
+              mod = await import('https://esm.sh/phonon-tts');
+            }
             const PhononTTS = mod.PhononTTS || mod.default?.PhononTTS || mod.default;
-            if (!PhononTTS || typeof PhononTTS.load !== 'function') throw new Error('PhononTTS API missing');
+            if (!PhononTTS || typeof PhononTTS.load !== 'function') throw new Error('PhononTTS API tidak ditemukan');
+
             const tts = await PhononTTS.load({
               lang: 'en',
               model: {
-                weights: { q8: './models/phonon-4.5m/model.q8.gguf' },
-                tokenizer: './models/phonon-4.5m/tokenizer.json',
-                config: './models/phonon-4.5m/config.json',
+                weights: { q8: wgtUrl },
+                tokenizer: tokUrl,
+                config: cfgUrl,
               },
             });
             ph.tts = tts;
             ph.ready = true;
             ph.loading = false;
             updateCommBtnUI();
+            showCommCaption('Phonon 4.5M AI siap!');
           } catch (err) {
+            const msg = (err && (err.message || String(err))) || 'Unknown error';
             console.warn('Phonon 4.5M fallback to device voice:', err);
+            ph.lastErr = msg;
             ph.loading = false;
             ph.failed = true;
             updateCommBtnUI();
+            showCommCaption(`AI error -> pakai HP: ${msg.slice(0, 72)}`);
           }
         })();
       };
       const stopCommentator = () => {
+        window.apexComm?.stop();
         try {
           if (commCurrentAudio) {
             commCurrentAudio.pause();
@@ -9396,8 +9716,8 @@
         if (elCommCap) elCommCap.classList.add('hidden');
       };
       if (elCommBtn) {
-        updateCommBtnUI();
-        elCommBtn.onclick = () => {
+        if (window.apexComm) window.apexComm.syncBtns(); else updateCommBtnUI();
+        elCommBtn.onclick = () => { if (window.apexComm) { window.apexComm.cycleMode(); commMode = window.apexComm.getMode(); return; }
           commMode = commMode === 'phonon' ? 'device' : (commMode === 'device' ? 'off' : 'phonon');
           localStorage.setItem(COMM_MODE_KEY, commMode);
           if (commMode === 'off') stopCommentator();
@@ -9411,7 +9731,7 @@
           }
         };
       }
-      if (commMode === 'phonon' && !mobaMuted) loadPhononEngine();
+      if (window.apexComm) { window.apexComm.stopGameCommentary(); commMode = window.apexComm.getMode(); if (commMode === 'phonon' && !mobaMuted) window.apexComm.loadPhonon(); window.apexComm.syncBtns(); } else if (commMode === 'phonon' && !mobaMuted) loadPhononEngine();
 
       const speakWithDevice = (text) => {
         try {
@@ -9438,9 +9758,13 @@
         if (commSpeaking && priority === 1) return;
         if (priority === 1 && (nowMs - commLastEndAt) < 2200) return;
 
+        commLastLine = text;
+        if (window.apexComm && !mobaMuted && window.apexComm.getMode() !== 'off') {
+          window.apexComm.say(text, priority, { isCancelled: () => mobaMuted || s.ended });
+          return;
+        }
         commSpeaking = true;
         commCurrentPrio = priority;
-        commLastLine = text;
         showCommCaption(text);
 
         if (priority >= 3) {
@@ -10266,7 +10590,7 @@
           const _bIcons = _eb.spells.map(id => (GH_MOBA_SPELLS.find(x => x.id === id) || {}).icon || '✨').join(' ');
           const _bm = _eb.brainMeta || { mode: 'RISET', matchNo: 1, wrPct: 0, games: 0 };
           const _tag = _bm.mode === 'META' ? `META ${_bm.wrPct}% WR (${_bm.games}×)` : `RISET #${_bm.matchNo}`;
-          showFeed(`🤖 Lawan PRO [${_tag}]: ${_bIcons}`);
+          showFeed(`⚔️ Lawan [${_tag}]: ${_bIcons}`);
           lastFeedT = 3.6; // Keep visible through the 3s countdown!
         }
       }
@@ -12453,10 +12777,10 @@ window.closeGameHubSafe = function() {
         <div class="flex items-center gap-1.5 leading-none">
           <span id="cl-fs-mode-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[9px] text-amber-200">3v3 v80</span>
           <span class="text-emerald-300 text-xs font-black tracking-wide">⏱️ <span id="cl-time">00:00</span></span>
-          <span id="cl-bot-badge" class="hidden px-1.5 py-0.5 rounded bg-purple-600/80 border border-purple-300/60 text-[8.5px] font-black text-white">🤖 BOT</span>
+          <span id="cl-bot-badge" class="hidden px-1.5 py-0.5 rounded bg-purple-600/80 border border-purple-300/60 text-[8.5px] font-black text-white">⚡ AUTO</span>
         </div>
         <div class="cl-top-subrow flex items-center gap-2 mt-0.5 leading-none text-[9px]">
-          <span class="text-amber-300 font-bold">PRO BOT</span>
+          <span class="text-sky-300 font-bold">ARENA</span>
           <span class="text-slate-300">K/D <span id="cl-kd" class="text-white">0/0</span></span>
         </div>
       </div>
