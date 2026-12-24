@@ -1374,7 +1374,7 @@
     <div class="glass-card rounded-3xl max-w-xs w-full p-6 text-center space-y-4">
       <div class="w-14 h-14 mx-auto rounded-2xl accent-btn flex items-center justify-center text-2xl shadow-lg">🛡️</div>
       <div>
-        <h2 class="text-xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">APEX HUB <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 tracking-normal">v100</span></h2>
+        <h2 class="text-xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">APEX HUB <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 tracking-normal">v106</span></h2>
         <p class="text-[11px] text-slate-400 mt-1">Masukkan PIN 4–8 Digit (Terenkripsi SHA-256)</p>
       </div>
       <input
@@ -6634,7 +6634,7 @@
         if (!document.getElementById('gh-comm-caption')) {
           const cap = document.createElement('div');
           cap.id = 'gh-comm-caption';
-          cap.className = 'hidden fixed top-14 left-1/2 -translate-x-1/2 max-w-[88vw] px-3 py-1 rounded-full bg-slate-950/80 border border-indigo-400/45 text-[10px] font-semibold text-indigo-100 pointer-events-none z-[120] truncate shadow-lg backdrop-blur-sm';
+          cap.className = 'hidden fixed top-3 left-1/2 -translate-x-1/2 max-w-[88vw] px-3 py-1 rounded-full bg-slate-950/85 border border-indigo-400/50 text-[10px] font-semibold text-indigo-100 pointer-events-none z-[140] truncate shadow-lg backdrop-blur-sm';
           document.body.appendChild(cap);
         }
         if (!document.getElementById('gh-comm-fab')) {
@@ -6658,7 +6658,7 @@
       const syncBtns = () => {
         ensureGlobalUI();
         const ph = window.__apexPhonon;
-        const label = mode === 'off' ? '🎙️ OFF' : (mode === 'device' ? '🎙️ HP' : (ph.ready ? '🎙️ AI●' : (ph.loading ? '🎙️ AI…' : (ph.failed ? '🎙️ HP*' : '🎙️ AI'))));
+        const label = mode === 'off' ? '🎙️ OFF' : (mode === 'device' ? '🎙️ HP' : (ph.ready ? '🎙️ AI●' : (ph.loading ? '🎙️ AI…' : (ph.failed ? '🎙️ AI!' : '🎙️ AI'))));
         const cls = mode === 'off'
           ? 'bg-slate-800/80 border-white/15 text-slate-400'
           : (mode === 'device' ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-100' : 'bg-indigo-500/25 border-indigo-400/55 text-indigo-100');
@@ -6692,6 +6692,7 @@
         if (ph.ready || ph.loading || ph.failed || mode !== 'phonon') return;
         ph.loading = true;
         ph.lastErr = '';
+        ph.step = '1/4 cek file';
         syncBtns();
         (async () => {
           try {
@@ -6699,28 +6700,34 @@
             const cfgUrl = baseDir + 'config.json';
             const tokUrl = baseDir + 'tokenizer.json';
             const wgtUrl = baseDir + 'model.q8.gguf';
-            const chk = await fetch(cfgUrl, { method: 'HEAD' }).catch(() => null);
-            if (chk && !chk.ok) throw new Error(`config.json HTTP ${chk.status}`);
-            let mod = null;
-            try {
-              mod = await import('https://cdn.jsdelivr.net/npm/phonon-tts/+esm');
-            } catch (e1) {
-              mod = await import('https://esm.sh/phonon-tts');
+            for (const [nm, u] of [['config.json', cfgUrl], ['tokenizer.json', tokUrl], ['model.q8.gguf', wgtUrl]]) {
+              const chk = await fetch(u, { method: 'HEAD' }).catch(() => null);
+              if (!chk || !chk.ok) throw new Error(`${nm} HTTP ${chk ? chk.status : 'blocked'}`);
             }
+            ph.step = '2/4 load lib';
+            let mod = null;
+            let libErr = '';
+            for (const cdn of ['https://cdn.jsdelivr.net/npm/phonon-tts/+esm', 'https://esm.sh/phonon-tts']) {
+              try { mod = await import(cdn); if (mod) break; } catch (e) { libErr = e?.message || String(e); }
+            }
+            if (!mod) throw new Error(`CDN lib gagal: ${libErr}`);
             const PhononTTS = mod.PhononTTS || mod.default?.PhononTTS || mod.default;
-            if (!PhononTTS || typeof PhononTTS.load !== 'function') throw new Error('PhononTTS API missing');
+            if (!PhononTTS || typeof PhononTTS.load !== 'function') {
+              throw new Error(`Export tidak cocok: ${Object.keys(mod).slice(0, 5).join(',')}`);
+            }
+            ph.step = '3/4 init WASM';
             const tts = await PhononTTS.load({
               lang: 'en',
               model: { weights: { q8: wgtUrl }, tokenizer: tokUrl, config: cfgUrl },
             });
-            ph.tts = tts; ph.ready = true; ph.loading = false;
+            ph.tts = tts; ph.ready = true; ph.loading = false; ph.step = '4/4 siap';
             syncBtns();
             showCaption('Phonon 4.5M AI siap!');
           } catch (err) {
-            const msg = (err && (err.message || String(err))) || 'Unknown error';
+            const msg = `[${ph.step || '?'}] ` + ((err && (err.message || String(err))) || 'Unknown error');
             ph.lastErr = msg; ph.loading = false; ph.failed = true;
             syncBtns();
-            showCaption(`AI error -> pakai HP: ${msg.slice(0, 72)}`);
+            showCaption(`AI error: ${msg.slice(0, 90)}`);
           }
         })();
       };
@@ -6809,12 +6816,23 @@
       };
 
       const cycleMode = () => {
+        const ph = window.__apexPhonon;
         mode = mode === 'phonon' ? 'device' : (mode === 'device' ? 'off' : 'phonon');
         localStorage.setItem(MODE_KEY, mode);
         if (mode === 'off') stop();
-        if (mode === 'phonon') { window.__apexPhonon.failed = false; loadPhonon(); }
+        if (mode === 'phonon') { ph.failed = false; loadPhonon(); }
         syncBtns();
-        if (mode !== 'off') say(mode === 'phonon' ? 'AI commentary active!' : 'Voice commentary active!', 3);
+        if (mode === 'phonon' && ph.failed && ph.lastErr) {
+          try { if (typeof showToast === 'function') showToast(`Phonon AI: ${ph.lastErr}`); } catch (e) {}
+          showCaption(`AI error: ${ph.lastErr.slice(0, 95)}`);
+          return;
+        }
+        if (mode === 'device' && ph.lastErr) {
+          try { alert(`Info Error Phonon AI:\n${ph.lastErr}\n\nSaat ini otomatis pakai suara HP.`); } catch (e) {}
+        }
+        if (mode !== 'off') {
+          say(mode === 'phonon' ? (ph.ready ? 'Phonon AI voice active!' : 'Loading AI voice!') : 'Device voice active!', 3);
+        }
       };
 
       return {
@@ -6826,8 +6844,7 @@
 
     function speakApexAi(rawText, mode = 'commentator') {
       if (!aiVoiceOn || !rawText) return;
-      if (mode === 'commentator' && window.apexComm && window.apexComm.getMode() !== 'off') {
-        window.apexComm.say(rawText, 2);
+      if (window.apexComm && window.apexComm.getMode() !== 'off') {
         return;
       }
       if (!('speechSynthesis' in window)) return;
@@ -7444,7 +7461,8 @@
         if (ghActiveGame && ghActiveGame !== 'arena' && isSolo) ghAdvanceLevel(ghActiveGame);
         if (window.confetti) confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
         playVictorySfx();
-        speakApexAi(msg || 'Kemenangan luar biasa!', 'commentator');
+        if (window.apexComm && window.apexComm.getMode() !== 'off') window.apexComm.say('What a victory! Brilliant finish!', 3);
+        else speakApexAi(msg || 'Kemenangan luar biasa!', 'commentator');
       } else {
         gainC = isSolo ? 0 : 3;
         gainExp = Math.round(exp * 0.25);
@@ -7455,7 +7473,8 @@
         state.rankPoints = Math.max(0, state.rankPoints + ptsDelta);
         state.losses += 1;
         playDefeatSfx();
-        speakApexAi(msg || 'Tetap semangat, coba lagi!', 'commentator');
+        if (window.apexComm && window.apexComm.getMode() !== 'off') window.apexComm.say('Tough loss! Reset and come back stronger!', 3);
+        else speakApexAi(msg || 'Tetap semangat, coba lagi!', 'commentator');
       }
       saveState(); checkEvolution(); renderAll();
       updateGhCurrencyUI();
@@ -7555,6 +7574,7 @@
       }
 
       ghRenderLevelBar(gameId);
+      if (gameId !== 'brawl' && gameId !== 'byone') window.apexComm?.startGameCommentary(gameId);
       if (gameId === 'shadow') ghStartShadowDuel();
       else if (gameId === 'cards') ghStartCardsGame();
       else if (gameId === 'beam') ghStartBeamClash();
@@ -7704,7 +7724,7 @@
           if (Array.isArray(obj.atk) && obj.atk.length >= 3) ghGameState.aiPattern = obj.atk.map(n => Math.abs(Number(n) || 0) % 3);
           if (Array.isArray(obj.def) && obj.def.length >= 3) ghGameState.aiDefPattern = obj.def.map(n => Math.abs(Number(n) || 0) % 3);
           ghSetBanner(`⚔️ ${opp.name}: "${obj.taunt || 'Awas jalur tengahmu!'}"`);
-          speakApexAi(obj.taunt || `${opp.name} siap bertarung!`, opp.elem === 'Petir' ? 'bolt' : 'fire');
+          if (window.apexComm && window.apexComm.getMode() !== 'off') window.apexComm.say(`${opp.name} steps into the ring! Ready for battle!`, 2); else speakApexAi(obj.taunt || `${opp.name} siap bertarung!`, opp.elem === 'Petir' ? 'bolt' : 'fire');
         } catch (e) { ghSetBanner(`⚔️ ${opp.name} memakai gaya Tipuan Bayangan!`); }
       } else {
         ghSetBanner(`🌐 PvP Room ${ghRoomCode}: Melawan ${opp.name}!`);
@@ -8336,7 +8356,7 @@
         if (obj.elem) boss.elem = obj.elem;
         if (Array.isArray(obj.moves) && obj.moves.length >= 3) ghGameState.moves = obj.moves;
         ghSetBanner(`👹 BOSS: ${boss.name} (${boss.elem}) — ${obj.lore || 'Bangkit dari jurang!'}`);
-        speakApexAi(`Bos raksasa ${boss.name} telah muncul!`, boss.elem === 'Petir' ? 'bolt' : 'fire');
+        if (window.apexComm && window.apexComm.getMode() !== 'off') window.apexComm.say(`The giant boss ${boss.name} has entered the arena!`, 3); else speakApexAi(`Bos raksasa ${boss.name} telah muncul!`, boss.elem === 'Petir' ? 'bolt' : 'fire');
       } catch (e) { ghSetBanner(`👹 BOSS: ${boss.name} bangkit!`); }
       ghGameState.log = [`Fase 1 dimulai melawan ${boss.name}!`];
       ghRenderBossUI();
@@ -9590,7 +9610,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v100 • ${rankInfo.shortLabel}` : `1v1 v100 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v106 • ${rankInfo.shortLabel}` : `1v1 v106 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
@@ -9634,7 +9654,7 @@
           elCommBtn.textContent = '🎙️ HP';
           elCommBtn.className = 'px-1.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-bold text-emerald-100 active:scale-95 shrink-0 whitespace-nowrap';
         } else {
-          elCommBtn.textContent = ph.ready ? '🎙️ AI●' : (ph.loading ? '🎙️ AI…' : (ph.failed ? '🎙️ HP*' : '🎙️ AI'));
+          elCommBtn.textContent = ph.ready ? '🎙️ AI●' : (ph.loading ? '🎙️ AI…' : (ph.failed ? '🎙️ AI!' : '🎙️ AI'));
           elCommBtn.className = 'px-1.5 py-1 rounded-lg bg-indigo-500/25 border border-indigo-400/55 text-[10px] font-bold text-indigo-100 active:scale-95 shrink-0 whitespace-nowrap';
         }
       };
@@ -11086,15 +11106,19 @@
       const spawnHeroClone = (caster) => {
         const ultRank = caster.lv >= 12 ? 3 : (caster.lv >= 8 ? 2 : 1);
         const cloneAtkMult = ultRank === 3 ? 0.90 : (ultRank === 2 ? 0.80 : 0.70);
+        const cloneHpMult = ultRank === 3 ? 0.75 : (ultRank === 2 ? 0.65 : 0.55);
         const cloneLife = ultRank === 3 ? 11.0 : (ultRank === 2 ? 9.5 : 8.5);
-        const domRefs = createSpriteEl(caster.gif || '', false, caster.team, `${caster.name} (Bayangan)`);
-        if (domRefs && domRefs.el) domRefs.el.style.opacity = '0.78';
+        const cloneMaxHp = Math.max(180, Math.round((caster.maxHp || 500) * cloneHpMult));
+        const domRefs = createSpriteEl(caster.gif || '', false, caster.team, `${caster.name}`);
+        if (domRefs && domRefs.el) domRefs.el.style.opacity = '1';
         clones.push({
           uid: nextUid++, kind: 'clone', team: caster.team, owner: caster, gif: caster.gif || '',
-          x: Math.max(40, Math.min(W - 40, caster.x + (caster.team === 'ally' ? 28 : -28))),
-          y: Math.max(50, Math.min(H - 42, caster.y - 18)),
+          name: caster.name || '', lv: caster.lv || 1, isPlayerClone: !!caster.isPlayer, alive: true, r: 22,
+          hp: cloneMaxHp, maxHp: cloneMaxHp, shield: 0,
+          x: Math.max(40, Math.min(W - 40, caster.x + (caster.team === 'ally' ? 32 : -32))),
+          y: Math.max(50, Math.min(H - 42, caster.y - 14)),
           atk: Math.max(10, Math.round(caster.atk * cloneAtkMult)),
-          facing: caster.facing, cdAtk: 0.25, life: cloneLife, bobPhase: Math.random() * 6,
+          facing: caster.facing, cdAtk: 0.25, life: cloneLife, maxLife: cloneLife, bobPhase: Math.random() * 6,
           domRefs
         });
         fxRings.push({ x: caster.x, y: caster.y, r: 10, maxR: 68, col: '#e879f9' });
@@ -11128,11 +11152,21 @@
           fxRings.push({ x: player.x, y: player.y, r: 4, maxR: 38, col: '#fef08a' });
           addFloat(player.x, player.y - 24, '✨ FLICKER', '#fef08a');
         } else if (sp.id === 'execute') {
-          const en = units.filter(u => u.alive && u.team === 'enemy' && Math.hypot(u.x - player.x, u.y - player.y) < 190)
-            .sort((a, b) => a.hp - b.hp)[0];
+          const _execCandidates = [
+            ...units.filter(u => u.alive && u.team === 'enemy' && Math.hypot(u.x - player.x, u.y - player.y) < 190),
+            ...clones.filter(cl => cl.alive && cl.team === 'enemy' && Math.hypot(cl.x - player.x, cl.y - player.y) < 190)
+          ];
+          const en = _execCandidates.sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
           if (!en) { addFloat(player.x, player.y - 24, 'Terlalu jauh', '#94a3b8'); return; }
+          const _eDmg = 105 + heroLv * 12;
           fxRings.push({ x: en.x, y: en.y, r: 6, maxR: 48, col: '#ef4444' });
-          applyDamage(en, 105 + heroLv * 12, player, '#fca5a5');
+          if (en.kind === 'clone') {
+            en.hp -= _eDmg;
+            addFloat(en.x, en.y - 20, `-${_eDmg}`, '#fca5a5');
+            if (en.hp <= 0) en.alive = false;
+          } else {
+            applyDamage(en, _eDmg, player, '#fca5a5');
+          }
           addFloat(en.x, en.y - 30, '💀 EXECUTE!', '#fca5a5', true);
         } else if (sp.id === 'revitalize') {
           if (!isBrawl) { addFloat(player.x, player.y - 24, 'NO HEAL 1v1!', '#fca5a5'); return; }
@@ -11705,13 +11739,43 @@
           let tgt = null, bestD = 9999;
           if (!isBrawl) {
             const _enBaseRef = u.team === 'ally' ? enBase : myBase;
+            const _hpPct1 = u.hp / Math.max(1, u.maxHp);
+            const _spd1 = getHeroMoveSpeed(u);
+            // 1) Check REAL enemy hero outside turret first (bot knows real hero vs clone!)
             for (const o of units) {
               if (!o.alive || o.team === u.team) continue;
-              // Do NOT chase player into their turret/base if no minion is tanking!
               const _tgtUnderTurret = _enBaseRef.alive && Math.hypot(o.x - _enBaseRef.x, o.y - _enBaseRef.y) < TURRET_RANGE + 18 && !hasMinionInTurret(_enBaseRef, u.team);
               if (_tgtUnderTurret) continue;
               const d = Math.hypot(o.x - u.x, o.y - u.y);
               if (d < bestD) { bestD = d; tgt = o; }
+            }
+            // 2) v105: Handle opposing Summon/Clone in 1v1! NEVER stand frozen while clone shoots!
+            let _nearCl1 = null, _nearClD1 = 9999;
+            for (const cl of clones) {
+              if (!cl.alive || cl.team === u.team) continue;
+              const dCl = Math.hypot(cl.x - u.x, cl.y - u.y);
+              if (dCl < _nearClD1) { _nearClD1 = dCl; _nearCl1 = cl; }
+            }
+            if (_nearCl1 && _nearClD1 < 250) {
+              if (_hpPct1 < 0.36) {
+                // Low HP: kite/retreat back to own base away from clone
+                const escX = ownBase.x + (u.team === 'ally' ? 28 : -28);
+                const escY = ownBase.y;
+                const dEsc = Math.hypot(escX - u.x, escY - u.y) || 1;
+                u.x = Math.max(36, Math.min(W - 36, u.x + ((escX - u.x) / dEsc) * _spd1 * 1.1 * dt));
+                u.y = Math.max(46, Math.min(H - 36, u.y + ((escY - u.y) / dEsc) * _spd1 * 1.1 * dt));
+                continue;
+              }
+              // Sidestep/dodge away from clone so bot doesn't sit still taking free shots
+              if (_nearClD1 < 185) {
+                const cdx = u.x - _nearCl1.x, cdy = u.y - _nearCl1.y;
+                const cd = Math.hypot(cdx, cdy) || 1;
+                u.x = Math.max(36, Math.min(W - 36, u.x + (cdx / cd) * _spd1 * 0.96 * dt));
+                u.y = Math.max(46, Math.min(H - 36, u.y + (cdy / cd) * _spd1 * 0.96 * dt));
+              }
+              // If real enemy hero is hiding inside turret/dead, shoot the clone down!
+              // Otherwise stay locked on the REAL hero!
+              if (!tgt) tgt = _nearCl1;
             }
             if (!tgt) {
               // Hold safely outside enemy turret range until enemy comes out or minion arrives
@@ -11719,9 +11783,8 @@
               const safeY = laneY;
               const ds = Math.hypot(safeX - u.x, safeY - u.y);
               if (ds > 22) {
-                const _spdSafe = getHeroMoveSpeed(u);
-                u.x += ((safeX - u.x) / ds) * _spdSafe * dt;
-                u.y += ((safeY - u.y) / ds) * _spdSafe * dt;
+                u.x += ((safeX - u.x) / ds) * _spd1 * dt;
+                u.y += ((safeY - u.y) / ds) * _spd1 * dt;
               }
               continue;
             }
@@ -11765,6 +11828,37 @@
               const enKillTeamTtk = totalAlEhp / Math.max(1, enDps + campThreat.minionDps + campThreat.turretDps);
               return hpPct > 0.38 && (teamTtk <= enKillTeamTtk * 1.04);
             };
+
+            // 0) v104 TOP-PRIORITY Summon/Clone Reaction (runs BEFORE buff-wait/retreat continues so bot NEVER stands frozen!)
+            // Bot KNOWS which one is the REAL hero vs clone: kites/dodges clone, prioritizes REAL hero!
+            if (clones.length) {
+              let nearCl = null, nearClD = 9999;
+              for (const cl of clones) {
+                if (!cl.alive || cl.team === u.team) continue;
+                const dCl = Math.hypot(cl.x - u.x, cl.y - u.y);
+                if (dCl < nearClD) { nearClD = dCl; nearCl = cl; }
+              }
+              if (nearCl && nearClD < 250) {
+                if (hpPct < 0.36) {
+                  moveSmartAroundWalls(u, ownBase.x, ownBase.y, mySpdNow * 1.1, dt);
+                  continue;
+                }
+                // Actively strafe/sidestep away from the clone even when waiting/moving!
+                if (nearClD < 185) {
+                  const cdx = u.x - nearCl.x, cdy = u.y - nearCl.y;
+                  const cd = Math.hypot(cdx, cdy) || 1;
+                  u.x = Math.max(36, Math.min(W - 36, u.x + (cdx / cd) * mySpdNow * 0.95 * dt));
+                  u.y = Math.max(46, Math.min(H - 36, u.y + (cdy / cd) * mySpdNow * 0.95 * dt));
+                }
+                // Lock onto REAL enemy hero if alive & close (< 280px); otherwise fight back against the clone directly!
+                const realEn = units.find(o => o.alive && o.team !== u.team && o.kind === 'hero' && Math.hypot(o.x - u.x, o.y - u.y) < 280);
+                if (realEn) {
+                  tgt = realEn;
+                } else {
+                  tgt = nearCl;
+                }
+              }
+            }
 
             // 1) Buff-Contested Priority (v89 team-power & total-threat TTK math!)
             if (activeBuff && nearestEnemy) {
@@ -12218,9 +12312,10 @@
         for (let i = clones.length - 1; i >= 0; i--) {
           const cl = clones[i];
           cl.life -= dt;
-          if (cl.life <= 0) {
+          if (!cl.alive || cl.hp <= 0 || cl.life <= 0) {
+            cl.alive = false;
             if (cl.domRefs && cl.domRefs.el) cl.domRefs.el.remove();
-            fxRings.push({ x: cl.x, y: cl.y, r: 4, maxR: 32, col: '#e879f9' });
+            fxRings.push({ x: cl.x, y: cl.y, r: 4, maxR: 32, col: cl.team === 'ally' ? '#38bdf8' : '#fb7185' });
             clones.splice(i, 1);
             continue;
           }
@@ -12254,13 +12349,28 @@
             }
           }
           if (cl.domRefs) {
-            const { el, hpWrap } = cl.domRefs;
+            const { el, hpWrap, hpFill, lbl } = cl.domRefs;
             const bob = Math.sin(s.elapsed * 6 + cl.bobPhase) * 2;
             el.style.left = `${(cl.x / W) * 100}%`;
             el.style.top = `${((cl.y + bob) / H) * 100}%`;
             const _sx = (cl.facing < 0 ? -1 : 1) * (ghIsHeroFlipped(cl.gif) ? -1 : 1);
             el.style.transform = `translate(-50%, -62%) scaleX(${_sx})`;
-            if (hpWrap) hpWrap.style.display = 'none';
+            if (hpWrap) {
+              hpWrap.style.display = 'flex';
+              hpWrap.style.transform = `translateX(-50%) scaleX(${_sx})`;
+            }
+            const _ownerAlive = cl.owner && cl.owner.alive && cl.owner.hp > 0;
+            const _dispHp = _ownerAlive ? Math.max(0, Math.ceil(cl.owner.hp)) : 0;
+            const _dispMaxHp = (cl.owner && cl.owner.maxHp) ? cl.owner.maxHp : Math.max(1, cl.maxHp);
+            const _dispLv = (cl.owner && cl.owner.lv) ? cl.owner.lv : (cl.lv || 1);
+            if (hpFill) {
+              const pct = _ownerAlive ? Math.max(0, Math.min(100, (_dispHp / Math.max(1, _dispMaxHp)) * 100)) : 0;
+              hpFill.style.width = `${pct}%`;
+            }
+            if (lbl) {
+              lbl.textContent = isBrawl ? `LV${_dispLv} • ${_dispHp}` : `LV${_dispLv} ${cl.isPlayerClone ? '' : cl.name + ' '}${_dispHp}`;
+              lbl.style.transform = `scaleX(${_sx})`;
+            }
           }
         }
 
@@ -12282,7 +12392,18 @@
             continue;
           }
           let hit = false;
-          for (const u of units) {
+          // v102: Clones/Summons have real HP & block shots when standing in front of heroes!
+          for (const cl of clones) {
+            if (!cl.alive || cl.team === sh.team) continue;
+            if (Math.hypot(cl.x - sh.x, cl.y - sh.y) < cl.r + sh.r) {
+              cl.hp -= sh.dmg;
+              addFloat(cl.x, cl.y - 20, `-${Math.round(sh.dmg)}`, sh.color || '#ffffff');
+              fxRings.push({ x: cl.x, y: cl.y, r: 3, maxR: 16, col: sh.color || '#f0abfc' });
+              if (cl.hp <= 0) cl.alive = false;
+              hit = true; break;
+            }
+          }
+          if (!hit) for (const u of units) {
             if (!u.alive || u.team === sh.team) continue;
             if (Math.hypot(u.x - sh.x, u.y - sh.y) < u.r + sh.r) {
               applyDamage(u, sh.dmg, sh.attacker, sh.color);
@@ -12762,7 +12883,7 @@ window.closeGameHubSafe = function() {
   <!-- FULLSCREEN MOBA ARENA (Brawl 3v3 & By One 1v1) v36 MLBB ENGINE -->
   <div id="cl-fullscreen-overlay" class="hidden fixed inset-0 z-[120] bg-slate-950 flex flex-col overflow-hidden select-none touch-none">
     <!-- MLBB-Style Top Scoreboard Bar -->
-    <div id="cl-top-hud" class="flex items-center justify-between gap-2 px-2.5 py-1 bg-slate-950/95 border-b border-white/10 shrink-0 text-[11px] font-extrabold z-30">
+    <div id="cl-top-hud" class="absolute top-0 left-0 right-0 flex items-center justify-between gap-2 px-2.5 py-1 bg-gradient-to-b from-slate-950/65 via-slate-950/25 to-transparent shrink-0 text-[11px] font-extrabold z-40 pointer-events-auto">
       <!-- Left: Blue Team Score + Dead Allies -->
       <div class="flex items-center gap-2 min-w-0 flex-1">
         <div class="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400/50 shrink-0">
@@ -12799,9 +12920,9 @@ window.closeGameHubSafe = function() {
     </div>
 
     <!-- Main Playfield Stage (Locked 16:9 Viewport + Native Animated DOM Sprites) -->
-    <div id="cl-stage" class="relative flex-1 min-h-0 w-full bg-slate-950 flex items-center justify-center overflow-hidden">
+    <div id="cl-stage" class="relative flex-1 min-h-0 w-full bg-slate-950 flex items-start justify-center overflow-hidden">
       <div id="cl-orient-hint" class="hidden absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/50 text-[10px] font-bold text-amber-100 pointer-events-none z-40 whitespace-nowrap">📱 Putar HP menyamping untuk layar penuh</div>
-      <div id="cl-comm-caption" class="hidden absolute top-2 left-1/2 -translate-x-1/2 max-w-[82%] px-3 py-1 rounded-full bg-slate-950/75 border border-indigo-400/45 text-[10px] font-semibold text-indigo-100 pointer-events-none z-30 truncate shadow-lg backdrop-blur-sm">🎙️</div>
+      <div id="cl-comm-caption" class="hidden absolute top-11 left-1/2 -translate-x-1/2 max-w-[82%] px-3 py-1 rounded-full bg-slate-950/75 border border-indigo-400/45 text-[10px] font-semibold text-indigo-100 pointer-events-none z-30 truncate shadow-lg backdrop-blur-sm">🎙️</div>
 
       <div id="cl-viewport">
         <canvas id="cl-canvas" width="960" height="540" class="w-full h-full block touch-none"></canvas>
