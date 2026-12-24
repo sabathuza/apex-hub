@@ -1374,7 +1374,7 @@
     <div class="glass-card rounded-3xl max-w-xs w-full p-6 text-center space-y-4">
       <div class="w-14 h-14 mx-auto rounded-2xl accent-btn flex items-center justify-center text-2xl shadow-lg">🛡️</div>
       <div>
-        <h2 class="text-xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">APEX HUB <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 tracking-normal">v106</span></h2>
+        <h2 class="text-xl font-extrabold tracking-tight text-white flex items-center justify-center gap-2">APEX HUB <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 tracking-normal">v108</span></h2>
         <p class="text-[11px] text-slate-400 mt-1">Masukkan PIN 4–8 Digit (Terenkripsi SHA-256)</p>
       </div>
       <input
@@ -1728,9 +1728,12 @@
             <h2 class="text-sm font-extrabold text-white">🏛️ Arena Gladiator Fullscreen</h2>
             <p class="text-[10px] text-slate-400">4 Serang + 4 Bertahan • 5 Ronde • 🔥 Api vs ⚡ Petir</p>
           </div>
-          <span class="text-[9px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10">
-            ID: <span id="player-key-label">OWNER</span>
-          </span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="window.apexComm?.stopGameCommentary(); const gm = document.getElementById('gamehub-modal'); if (gm) { gm.classList.remove('hidden'); gm.style.display = ''; } if (typeof ghOpenLobby === 'function') ghOpenLobby();" class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-[10px] font-extrabold text-amber-200 active:scale-95 whitespace-nowrap">🎮 Menu Game</button>
+            <span class="text-[9px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10">
+              ID: <span id="player-key-label">OWNER</span>
+            </span>
+          </div>
         </div>
 
         <!-- Hero Selection Picker before Duel -->
@@ -6558,6 +6561,12 @@
       let capTimer = null, miniTimer = null, miniGameId = null;
 
       const GAME_LINES = {
+        arena: [
+          'Welcome to the Gladiator Colosseum! Two champions step onto the sand!',
+          'The crowd roars as the battle heats up in the Colosseum!',
+          'Lightning and fire colliding right in the heart of the arena!',
+          'What a ferocious duel! Neither gladiator willing to back down!'
+        ],
         shadow: [
           'Shadow Duel underway! Sharp timing makes all the difference!',
           'Both fighters circling closely, looking for the decisive strike!',
@@ -7552,6 +7561,7 @@
         const gmArena = document.getElementById('gamehub-modal');
         if (gmArena) { gmArena.classList.add('hidden'); gmArena.style.display = ''; }
         try { switchTab('arena'); } catch (e) {}
+        window.apexComm?.startGameCommentary('arena');
         return;
       }
       const g = GH_GAMES.find(x => x.id === gameId);
@@ -8437,29 +8447,58 @@
           <button type="button" data-tw="guard" ${s.over ? 'disabled' : ''} class="py-4 rounded-2xl bg-emerald-600/35 border border-emerald-400 text-xs font-extrabold text-white">🛡️ Tangkis +18HP</button>
         </div>`;
       body.querySelectorAll('[data-tw]').forEach(btn => btn.onclick = () => {
-        if (btn.dataset.tw === 'hit') s.opp.hp = Math.max(0, s.opp.hp - (24 + Math.round(s.hero.atk * 0.5)));
-        else s.pHp = Math.min(s.pMax, s.pHp + 18);
-        if (s.opp.hp <= 0) {
-          if (s.floor >= 5) {
-            s.over = true;
-            ghSetBanner('🏆 PUNCAK MENARA DITAKLUKKAN! +100🪙 +60EXP');
-            ghReward(true, 100, 60, 'Selamat! Kamu menaklukkan seluruh menara!', 5);
-          } else {
+        if (s.over || s._busy) return;
+        s._busy = true;
+        const isHit = btn.dataset.tw === 'hit';
+        const pDmg = 24 + Math.round(s.hero.atk * 0.5);
+        if (isHit) {
+          try { if (typeof ghPlayArenaFx === 'function') ghPlayArenaFx('player', 'fire', `-${pDmg}`); } catch (e) {}
+          try { playBoltSfx(true); } catch (e) {}
+          s.opp.hp = Math.max(0, s.opp.hp - pDmg);
+          ghSetBanner(`⚔️ Serangan masuk! -${pDmg} HP ke ${s.opp.name}!`);
+        } else {
+          try { if (typeof ghPlayArenaFx === 'function') ghPlayArenaFx('player', 'shield', '+18 HP'); } catch (e) {}
+          try { playShieldSfx(); } catch (e) {}
+          s.pHp = Math.min(s.pMax, s.pHp + 18);
+          ghSetBanner('🛡️ Tangkisan kuat! +18 HP pulih!');
+        }
+        const stageEl = body.querySelector('.gh-mini-stage') || body;
+        stageEl.classList.add('animate-pulse');
+        setTimeout(() => stageEl.classList.remove('animate-pulse'), 260);
+        ghRenderTowerUI();
+        setTimeout(() => {
+          if (ghActiveGame !== 'tower' || !ghGameState) return;
+          if (s.opp.hp <= 0) {
+            try { playExplosionSfx(); } catch (e) {}
+            if (s.floor >= 5) {
+              s.over = true; s._busy = false;
+              ghSetBanner('🏆 PUNCAK MENARA DITAKLUKKAN! +100🪙 +60EXP');
+              ghReward(true, 100, 60, 'Selamat! Kamu menaklukkan seluruh menara!', 5);
+              ghRenderTowerUI();
+              return;
+            }
             s.floor++;
             s.pHp = Math.min(s.pMax, s.pHp + 20);
             s.opp = ghGetBot(`Penjaga Lantai ${s.floor}`, s.floor % 2 ? 'Api' : 'Petir', 0.6 + s.floor * 0.14);
+            window.apexComm?.say(`Floor cleared! Moving up to floor ${s.floor}!`, 2);
             ghSetBanner(`🏰 Naik Lantai ${s.floor}/5: ${s.themes[s.floor - 1]} (+20 HP!)`);
+            s._busy = false;
+            ghRenderTowerUI();
+            return;
           }
-        } else {
-          const bDmg = btn.dataset.tw === 'guard' ? 5 : 10 + s.floor * 3;
+          const bDmg = isHit ? (10 + s.floor * 3) : 5;
+          try { if (typeof ghPlayArenaFx === 'function') ghPlayArenaFx('bot', 'bolt', `-${bDmg}`); } catch (e) {}
+          try { playBoltSfx(false); } catch (e) {}
           s.pHp = Math.max(0, s.pHp - bDmg);
           if (s.pHp <= 0) {
-            s.over = true;
+            s.over = true; s._busy = false;
             ghSetBanner(`💀 Gugur di Lantai ${s.floor}/5!`);
             ghReward(false, 0, 40, `Gugur di lantai ${s.floor}.`);
+          } else {
+            s._busy = false;
           }
-        }
-        ghRenderTowerUI();
+          ghRenderTowerUI();
+        }, 320);
       });
     }
 
@@ -9092,8 +9131,8 @@
     function ghStartCloudJump() {
       window.apexComm?.startGameCommentary('jump');
       const hero = ghGetHero();
-      const { lv } = ghDiffMult('jump');
-      const goalH = 90 + lv * 45;
+      let { lv } = ghDiffMult('jump');
+      let goalH = 90 + lv * 45;
       const body = document.getElementById('gh-game-body');
       body.innerHTML = `
         <div class="flex items-center justify-between text-xs font-extrabold">
@@ -9175,13 +9214,30 @@
             if (clouds[i].y > cv.height + 10) clouds[i] = makeCloud(-12 - Math.random() * 14);
           }
           if (heightM >= goalH) {
-            alive = false;
+            // v107: Nonstop level-up + checkpoint (NO pause / NO modal stop!)
+            const bonusC = 45 + lv * 4;
+            state.coins += bonusC;
+            state.exp += 24;
+            state.diamonds += 1;
             const best = Math.max(heightM, Number(localStorage.getItem('apex_gh_jump_best') || '0'));
             try { localStorage.setItem('apex_gh_jump_best', String(best)); } catch (e) {}
             const meta = ghGetLvlMeta('jump');
-            if (heightM > meta.bestScore) { meta.bestScore = heightM; ghSaveLevels(); }
-            ghSetBanner(`🏆 PUNCAK LV ${lv} (${heightM}m) TERCAPAI!`);
-            ghReward(true, 45 + lv * 4, 24, 'Lompatan luar biasa!');
+            if (heightM > meta.bestScore) { meta.bestScore = heightM; }
+            try { ghAdvanceLevel('jump'); } catch (e) {}
+            try { saveState(); checkEvolution(); updateGhCurrencyUI(); } catch (e) {}
+            try { playVictorySfx(); } catch (e) {}
+            lv += 1;
+            const nextStep = 140 + lv * 35;
+            goalH += nextStep;
+            const jpBestEl = document.getElementById('jp-best');
+            if (jpBestEl) jpBestEl.textContent = best;
+            const jpHEl = document.getElementById('jp-h');
+            if (jpHEl && jpHEl.parentElement) {
+              jpHEl.parentElement.innerHTML = `LV ${lv} • Tinggi: <span id="jp-h">${heightM}</span>/${goalH}m`;
+            }
+            ghSetBanner(`🚩 CHECKPOINT! Naik ke LV ${lv} (+${bonusC}🪙 +1💎) — Lanjut!`);
+            window.apexComm?.say(`Level up! Checkpoint saved at level ${lv}! Keep climbing!`, 2);
+            vy = Math.min(vy, -10.8);
           }
         }
         for (const c of clouds) {
@@ -9610,7 +9666,7 @@
       const rankInfo = ghGetRankInfo();
       // Solo default compares player rankPoints vs baseline Master AI (100 pts); co-op/PvP can pass full team arrays
       const matchBal = ghComputeFairBalance([rankInfo.value, 110, 110], [110, 110, 110]);
-      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v106 • ${rankInfo.shortLabel}` : `1v1 v106 • ${rankInfo.shortLabel}`;
+      elBadge.textContent = isBrawl ? `3v3${isVert ? '📱' : ''} v108 • ${rankInfo.shortLabel}` : `1v1 v108 • ${rankInfo.shortLabel}`;
 
       // ===== v60 Audio Engine: Spoken Announcer + Background Battle BGM + Own-Hero Shot SFX =====
       let mobaMuted = (localStorage.getItem('apex_moba_muted') === '1');
